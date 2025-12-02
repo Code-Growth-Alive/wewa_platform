@@ -8,16 +8,7 @@ class Motorcycle(models.Model):
     
     plate_number = models.CharField(max_length=20, unique=True)
     brand = models.CharField(max_length=100)
-    model = models.CharField(max_length=100)
-    year = models.IntegerField(null=True, blank=True)
     color = models.CharField(max_length=50, null=True, blank=True)
-    
-    last_maintenance = models.DateTimeField(null=True, blank=True)
-    next_maintenance = models.DateTimeField(null=True, blank=True)
-    is_active = models.BooleanField(default=True)
-    
-    insurance_number = models.CharField(max_length=100, null=True, blank=True)
-    insurance_expiry = models.DateField(null=True, blank=True)
     
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
@@ -26,7 +17,7 @@ class Motorcycle(models.Model):
         db_table = 'motorcycles'
         ordering = ['-created_at']
         indexes = [
-            models.Index(fields=['owner', 'is_active']),
+            models.Index(fields=['owner']),
             models.Index(fields=['plate_number']),
         ]
 
@@ -40,13 +31,7 @@ class Motorcycle(models.Model):
         driver.save()
         self.save()
 
-    def needs_maintenance(self):
-        """Vérifier si la maintenance est nécessaire"""
-        if self.next_maintenance:
-            return timezone.now().date() >= self.next_maintenance.date()
-        return False
-
-
+"""
 class Maintenance(models.Model):
     MAINTENANCE_TYPES = [
         ('ROUTINE', 'Entretien de routine'),
@@ -88,9 +73,11 @@ class Maintenance(models.Model):
         return f"Maintenance {self.type} - {self.motorcycle.plate_number}"
 
     def complete_maintenance(self):
-        """Marquer la maintenance comme terminée"""
+        #Marquer la maintenance comme terminée
         self.status = 'COMPLETED'
         self.completed_date = timezone.now()
         self.motorcycle.last_maintenance = self.completed_date
         self.motorcycle.save()
         self.save()
+
+"""
