@@ -24,12 +24,12 @@ INSTALLED_APPS = [
     'drf_spectacular',
     
     # Local apps
-    # 'users',
-    # 'rides',
-    # 'payments',
-    # 'motorcycles',
-    # 'notifications',
-    # 'core',
+    'users',
+    'rides',
+    'payments',
+    'motorcycles',
+    'notifications',
+    'core',
 ]
 
 MIDDLEWARE = [
