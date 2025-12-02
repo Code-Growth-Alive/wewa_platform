@@ -26,7 +26,7 @@ class Rating(models.Model):
         validators=[MinValueValidator(0), MaxValueValidator(5)]
     )
     comment = models.TextField(null=True, blank=True)
-    created_at = models.DateTimeField(default=timezone.now, auto_now_add=True)
+    created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
         db_table = 'ratings'
