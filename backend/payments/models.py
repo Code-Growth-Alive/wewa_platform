@@ -1,3 +1,131 @@
 from django.db import models
+from django.utils import timezone
+from django.db.models import Sum, Q
 
-# Create your models here.
+
+class Payment(models.Model):
+    PAYMENT_METHODS = [
+        ('CASH', 'Espèces'),
+        ('MOBILE_MONEY', 'Mobile Money'),
+        ('CARD', 'Carte bancaire'),
+    ]
+
+    STATUS_CHOICES = [
+        ('PENDING', 'En attente'),
+        ('COMPLETED', 'Complété'),
+        ('FAILED', 'Échoué'),
+        ('REFUNDED', 'Remboursé'),
+    ]
+
+    ride = models.OneToOneField('rides.Ride', on_delete=models.CASCADE, null=True, blank=True, related_name='payment')
+    delivery = models.OneToOneField('rides.Delivery', on_delete=models.CASCADE, null=True, blank=True, related_name='payment')
+    
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    method = models.CharField(max_length=20, choices=PAYMENT_METHODS)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
+    
+    transaction_id = models.CharField(max_length=100, unique=True, null=True, blank=True)
+    payment_date = models.DateTimeField(null=True, blank=True)
+    
+    promotion = models.ForeignKey('core.Promotion', on_delete=models.SET_NULL, null=True, blank=True)
+    discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'payments'
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['status', 'payment_date']),
+            models.Index(fields=['transaction_id']),
+        ]
+
+    def __str__(self):
+        return f"Payment #{self.id} - {self.amount} USD - {self.status}"
+
+    def process_payment(self):
+        """Traiter le paiement"""
+        if self.status == 'PENDING':
+            # Logique de traitement de paiement
+            self.status = 'COMPLETED'
+            self.payment_date = timezone.now()
+            self.save()
+            return True
+        return False
+
+
+class Revenue(models.Model):
+    REVENUE_TYPES = [
+        ('RIDE', 'Course'),
+        ('DELIVERY', 'Livraison'),
+        ('BONUS', 'Bonus'),
+    ]
+
+    driver = models.ForeignKey('users.Driver', on_delete=models.CASCADE, null=True, blank=True, related_name='revenues')
+    owner = models.ForeignKey('users.Owner', on_delete=models.CASCADE, null=True, blank=True, related_name='revenues')
+    
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    period = models.DateField()
+    type = models.CharField(max_length=20, choices=REVENUE_TYPES)
+    
+    ride = models.ForeignKey('rides.Ride', on_delete=models.SET_NULL, null=True, blank=True)
+    delivery = models.ForeignKey('rides.Delivery', on_delete=models.SET_NULL, null=True, blank=True)
+    
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = 'revenues'
+        ordering = ['-period']
+        indexes = [
+            models.Index(fields=['driver', 'period']),
+            models.Index(fields=['owner', 'period']),
+        ]
+
+    def __str__(self):
+        return f"Revenue: {self.amount} USD - {self.period}"
+
+    @staticmethod
+    def calculate_daily(driver=None, owner=None, date=None):
+        """Calculer le revenu journalier"""
+        if date is None:
+            date = timezone.now().date()
+        
+        query = Q(period=date)
+        if driver:
+            query &= Q(driver=driver)
+        if owner:
+            query &= Q(owner=owner)
+        
+        return Revenue.objects.filter(query).aggregate(total=Sum('amount'))['total'] or 0
+
+    @staticmethod
+    def calculate_weekly(driver=None, owner=None, start_date=None):
+        """Calculer le revenu hebdomadaire"""
+        if start_date is None:
+            start_date = timezone.now().date()
+        end_date = start_date + timezone.timedelta(days=7)
+        
+        query = Q(period__gte=start_date, period__lt=end_date)
+        if driver:
+            query &= Q(driver=driver)
+        if owner:
+            query &= Q(owner=owner)
+        
+        return Revenue.objects.filter(query).aggregate(total=Sum('amount'))['total'] or 0
+
+    @staticmethod
+    def calculate_monthly(driver=None, owner=None, year=None, month=None):
+        """Calculer le revenu mensuel"""
+        if year is None:
+            year = timezone.now().year
+        if month is None:
+            month = timezone.now().month
+        
+        query = Q(period__year=year, period__month=month)
+        if driver:
+            query &= Q(driver=driver)
+        if owner:
+            query &= Q(owner=owner)
+        
+        return Revenue.objects.filter(query).aggregate(total=Sum('amount'))['total'] or 0
