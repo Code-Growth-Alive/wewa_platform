@@ -181,9 +181,3 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# API Documentation
-SPECTACULAR_SETTINGS = {
-    'TITLE': 'WEWA API',
-    'DESCRIPTION': 'API pour l\'application WEWA - Transport et Livraison',
-    'VERSION': '1.0.0',
-}
