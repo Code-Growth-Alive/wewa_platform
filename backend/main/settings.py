@@ -24,12 +24,12 @@ INSTALLED_APPS = [
     'drf_spectacular',
     
     # Local apps
-    'users',
-    'rides',
-    'payments',
-    'motorcycles',
-    'notifications',
-    'core',
+    # 'users',
+    # 'rides',
+    # 'payments',
+    # 'motorcycles',
+    # 'notifications',
+    # 'core',
 ]
 
 MIDDLEWARE = [
@@ -81,7 +81,7 @@ DATABASES = {
 }
 
 # Auth
-AUTH_USER_MODEL = 'users.User'
+# AUTH_USER_MODEL = 'users.User'
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
