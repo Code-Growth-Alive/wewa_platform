@@ -105,3 +105,29 @@ class ChangePasswordSerializer(serializers.Serializer):
         if data['new_password'] != data['new_password_confirm']:
             raise serializers.ValidationError("New passwords don't match")
         return data
+    
+class ForgotPasswordSerializer(serializers.Serializer):
+    email = serializers.EmailField(required=False)
+    phone = serializers.CharField(max_length=20, required=False)
+
+    def validate(self, data):
+        if not data.get('email') and not data.get('phone'):
+            raise serializers.ValidationError('Email or phone is required')
+        return data
+
+
+class VerifyOTPSerializer(serializers.Serializer):
+    user_id = serializers.IntegerField()
+    otp = serializers.CharField(max_length=6, min_length=6)
+
+
+class ResetPasswordSerializer(serializers.Serializer):
+    user_id = serializers.IntegerField()
+    reset_token = serializers.CharField()
+    new_password = serializers.CharField(min_length=8, write_only=True)
+    confirm_password = serializers.CharField(min_length=8, write_only=True)
+
+    def validate(self, data):
+        if data['new_password'] != data['confirm_password']:
+            raise serializers.ValidationError('Passwords do not match')
+        return data
