@@ -1,11 +1,12 @@
-from rest_framework import status, generics
+from rest_framework import status, generics, filters
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework_simplejwt.tokens import RefreshToken
-from drf_spectacular.utils import extend_schema, OpenApiResponse
+from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiParameter
 from django.core.cache import cache
 from django.utils.crypto import get_random_string
+from django_filters.rest_framework import DjangoFilterBackend
 from .serializers import (
     ForgotPasswordSerializer, 
     VerifyOTPSerializer, 
@@ -299,3 +300,55 @@ class ResetPasswordView(APIView):
                 {'error': 'User not found'}, 
                 status=status.HTTP_404_NOT_FOUND
             )
+        
+
+class UserListView(generics.ListAPIView):
+    queryset = User.objects.all()
+    serializer_class = UserSerializer
+    permission_classes = [IsAuthenticated]
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    filterset_fields = ['role', 'is_verified', 'is_active']
+    search_fields = ['email', 'phone', 'first_name', 'last_name']
+    ordering_fields = ['created_at', 'email', 'role']
+    ordering = ['-created_at']
+
+    @extend_schema(
+        tags=['User Management'],
+        summary='List all users',
+        description='Get list of all users with filtering by role, verification status, and search',
+        parameters=[
+            OpenApiParameter(
+                name='role',
+                description='Filter by user role (CUSTOMER, DRIVER, OWNER, ADMIN)',
+                required=False,
+                type=str
+            ),
+            OpenApiParameter(
+                name='is_verified',
+                description='Filter by verification status',
+                required=False,
+                type=bool
+            ),
+            OpenApiParameter(
+                name='is_active',
+                description='Filter by active status',
+                required=False,
+                type=bool
+            ),
+            OpenApiParameter(
+                name='search',
+                description='Search by email, phone, first name, or last name',
+                required=False,
+                type=str
+            ),
+            OpenApiParameter(
+                name='ordering',
+                description='Order by field (created_at, email, role). Prefix with - for descending',
+                required=False,
+                type=str
+            ),
+        ],
+        responses={200: UserSerializer(many=True)}
+    )
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)

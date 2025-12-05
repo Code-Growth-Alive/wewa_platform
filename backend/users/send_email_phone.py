@@ -8,7 +8,7 @@ TWILIO_ACCOUNT_SID = 'AC51d49268bfb58915b33b9c9765ef4c43'
 TWILIO_AUTH_TOKEN = 'ff33fec6d5dbc1933353ae5bdbbc064c'
 TWILIO_PHONE_NUMBER = '+19787674127'
 EMAIL_ADDRESS = 'biringaninedestin@gmail.com'
-EMAIL_PASSWORD = 'Destinbaseme2003'
+EMAIL_PASSWORD = ''
 
 def send_email(recipient: str, subject: str, body: str) -> bool:
     """Envoie un email"""
