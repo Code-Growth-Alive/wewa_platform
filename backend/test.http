@@ -1,0 +1,13 @@
+GET https://wewa.havenportail.com/api/auth/profile
+Accept: application/json
+
+###
+POST https://wewa.havenportail.com/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "testuser",
+  "email": "testuser@example.com",
+  "password": "securepassword123"
+  
+}
