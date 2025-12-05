@@ -4,11 +4,16 @@ from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework_simplejwt.tokens import RefreshToken
 from drf_spectacular.utils import extend_schema, OpenApiResponse
+from django.core.cache import cache
+from django.utils.crypto import get_random_string
 from .serializers import (
-    RegisterSerializer, LoginSerializer, UserSerializer, 
+    ForgotPasswordSerializer, 
+    VerifyOTPSerializer, 
+    ResetPasswordSerializer, RegisterSerializer, LoginSerializer, UserSerializer, 
     ChangePasswordSerializer
 )
 from .models import User
+import random
 
 
 class RegisterView(generics.CreateAPIView):
@@ -156,3 +161,141 @@ class ChangePasswordView(APIView):
         user.save()
         
         return Response({'message': 'Password changed successfully'}, status=status.HTTP_200_OK)
+    
+class ForgotPasswordView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(
+        tags=['Authentication'],
+        summary='Request password reset',
+        description='Send OTP to user email/phone for password reset',
+        request=ForgotPasswordSerializer,
+        responses={
+            200: OpenApiResponse(description='OTP sent successfully'),
+            404: OpenApiResponse(description='User not found')
+        }
+    )
+    def post(self, request):
+        serializer = ForgotPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        identifier = serializer.validated_data.get('email') or serializer.validated_data.get('phone')
+        
+        try:
+            if serializer.validated_data.get('email'):
+                user = User.objects.get(email=identifier)
+            else:
+                user = User.objects.get(phone=identifier)
+        except User.DoesNotExist:
+            return Response(
+                {'error': 'User not found'}, 
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        # Generate 6-digit OTP
+        otp = str(random.randint(100000, 999999))
+        
+        # Store OTP in cache for 10 minutes
+        cache_key = f'password_reset_otp_{user.id}'
+        cache.set(cache_key, otp, timeout=600)
+        
+        # TODO: Send OTP via email/SMS
+        # For now, return it in response (REMOVE IN PRODUCTION)
+        
+        return Response({
+            'message': 'OTP sent successfully',
+            'user_id': user.id,
+            'otp': otp  # REMOVE THIS IN PRODUCTION
+        }, status=status.HTTP_200_OK)
+
+
+class VerifyOTPView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(
+        tags=['Authentication'],
+        summary='Verify OTP',
+        description='Verify the OTP sent for password reset',
+        request=VerifyOTPSerializer,
+        responses={
+            200: OpenApiResponse(description='OTP verified successfully'),
+            400: OpenApiResponse(description='Invalid or expired OTP')
+        }
+    )
+    def post(self, request):
+        serializer = VerifyOTPSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        user_id = serializer.validated_data['user_id']
+        otp = serializer.validated_data['otp']
+        
+        cache_key = f'password_reset_otp_{user_id}'
+        cached_otp = cache.get(cache_key)
+        
+        if not cached_otp or cached_otp != otp:
+            return Response(
+                {'error': 'Invalid or expired OTP'}, 
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Generate reset token
+        reset_token = get_random_string(64)
+        reset_token_key = f'password_reset_token_{user_id}'
+        cache.set(reset_token_key, reset_token, timeout=600)  # 10 minutes
+        
+        # Delete OTP
+        cache.delete(cache_key)
+        
+        return Response({
+            'message': 'OTP verified successfully',
+            'reset_token': reset_token
+        }, status=status.HTTP_200_OK)
+
+
+class ResetPasswordView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(
+        tags=['Authentication'],
+        summary='Reset password',
+        description='Reset user password with verified token',
+        request=ResetPasswordSerializer,
+        responses={
+            200: OpenApiResponse(description='Password reset successfully'),
+            400: OpenApiResponse(description='Invalid or expired token')
+        }
+    )
+    def post(self, request):
+        serializer = ResetPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        user_id = serializer.validated_data['user_id']
+        reset_token = serializer.validated_data['reset_token']
+        new_password = serializer.validated_data['new_password']
+        
+        reset_token_key = f'password_reset_token_{user_id}'
+        cached_token = cache.get(reset_token_key)
+        
+        if not cached_token or cached_token != reset_token:
+            return Response(
+                {'error': 'Invalid or expired reset token'}, 
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            user = User.objects.get(id=user_id)
+            user.set_password(new_password)
+            user.save()
+            
+            # Delete reset token
+            cache.delete(reset_token_key)
+            
+            return Response({
+                'message': 'Password reset successfully'
+            }, status=status.HTTP_200_OK)
+            
+        except User.DoesNotExist:
+            return Response(
+                {'error': 'User not found'}, 
+                status=status.HTTP_404_NOT_FOUND
+            )
