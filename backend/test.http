@@ -2,7 +2,7 @@ GET https://wewa.havenportail.com/api/auth/profile
 Accept: application/json
 
 ###
-POST https://wewa.havenportail.com//api/auth/register/
+POST https://wewa.havenportail.com/api/auth/register/
 Content-Type: application/json
 
 # Note: If the API expects file uploads for `photo` and `driver_license`,
@@ -17,8 +17,8 @@ Content-Type: application/json
   "password_confirm": "securepassword123",
   "role": "DRIVER",
   "national_id": "AB1234567",
-  "photo": "",
-  "driver_license": "eyreytiquyoqweuytrq",
+  "photo": null,
+  "driver_license": "null",
   "company_name": "Test Company"
 }
 
