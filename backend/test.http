@@ -10,12 +10,12 @@ Content-Type: application/json
 # multipart example below the JSON body.
 
 {
-  "username": "testuser",
-  "email": "testuser@example.com",
-  "phone": "+33123456789",
+  "username": "testuser2",
+  "email": "testuser2@example.com",
+  "phone": "+33123456780",
   "password": "securepassword123",
   "password_confirm": "securepassword123",
-  "role": "DRIVER",
+  "role": "CUSTOMER",
   "national_id": "AB1234567",
   "photo": null,
   "driver_license": "null",

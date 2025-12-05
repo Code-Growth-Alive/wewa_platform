@@ -305,7 +305,7 @@ class ResetPasswordView(APIView):
 class UserListView(generics.ListAPIView):
     queryset = User.objects.all()
     serializer_class = UserSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = []
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['role', 'is_verified', 'is_active']
     search_fields = ['email', 'phone', 'first_name', 'last_name']
