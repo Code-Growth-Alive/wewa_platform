@@ -22,6 +22,27 @@ Content-Type: application/json
   "company_name": "Test Company"
 }
 
+###
+POST http://127.0.0.1:8000/api/auth/register/
+Content-Type: application/json
+
+# Note: If the API expects file uploads for `photo` and `driver_license`,
+# use a `multipart/form-data` request instead of JSON. See the alternative
+# multipart example below the JSON body.
+
+{
+  "username": "testuser2",
+  "email": "testuser2@example.com",
+  "phone": "+33123456780",
+  "password": "securepassword123",
+  "password_confirm": "securepassword123",
+  "role": "CUSTOMER",
+  "national_id": "AB1234567",
+  "photo": null,
+  "driver_license": "null",
+  "company_name": "Test Company"
+}
+
 ### Multipart example (if files must be uploaded):
 # POST https://wewa.havenportail.com/api/auth/register
 # Content-Type: multipart/form-data; boundary=---011000010111000001101001
