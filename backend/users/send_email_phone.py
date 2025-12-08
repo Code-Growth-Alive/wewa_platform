@@ -47,5 +47,6 @@ def send_sms(phone_number: str, message: str) -> bool:
         print(f"Erreur lors de l'envoi du SMS: {e}")
         return False
 
-send_email('biringaninedestin1@gmail.com', 'Test Email', '<h1>Ceci est un test</h1><p>Envoyé depuis Django.</p>')
-send_sms('+243893027075', 'Ceci est un message de test envoyé depuis Django.')
+# send_sms('+243970075385', 'Ceci est un message de test envoyé depuis Django. Destin vous souhaite une bonne journée! WEWA !')
+# send_sms('+243970137369', 'Ceci est un message de test envoyé depuis Django. Destin vous souhaite une bonne journée! WEWA !')
+send_sms('+243894097071', 'Ceci est un message de test envoyé depuis Django. Destin vous souhaite une bonne journée! WEWA !')
