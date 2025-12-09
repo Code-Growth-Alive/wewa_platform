@@ -8,7 +8,7 @@ djangorestframework-simplejwt==5.3.1
 django-allauth==0.57.0
 
 # Database
-psycopg2-binary==2.9.9
+psycopg2-binary
 django-filter==23.5
 
 # Geolocation
@@ -22,7 +22,7 @@ celery==5.3.4
 redis==5.0.1
 
 # File Upload & Storage
-Pillow==10.1.0
+Pillow
 django-storages==1.14.2
 
 # Payment Integration

@@ -131,3 +131,9 @@ class ResetPasswordSerializer(serializers.Serializer):
         if data['new_password'] != data['confirm_password']:
             raise serializers.ValidationError('Passwords do not match')
         return data
+
+class OwnerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Owner
+        fields = ['id', 'user', 'national_id', 'photo', 'company_name', 'created_at']
+        read_only_fields = ['id', 'created_at']
