@@ -26,11 +26,11 @@ class Motorcycle(models.Model):
 
     def assign_driver(self, driver):
         """Assigner un chauffeur à la moto"""
-        if not assign_driver:
-            self.assigned_driver = driver
-            driver.plate_number = self.plate_number
-            driver.save()
+        self.assigned_driver = driver
+        driver.plate_number = self.plate_number
+        driver.save()
         self.save()
+        return True
 
 """
 class Maintenance(models.Model):
