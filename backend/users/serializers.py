@@ -137,3 +137,9 @@ class OwnerSerializer(serializers.ModelSerializer):
         model = Owner
         fields = ['id', 'user', 'national_id', 'photo', 'company_name', 'created_at']
         read_only_fields = ['id', 'created_at']
+
+class DriverSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Driver
+        fields = ['id', 'user', 'national_id', 'driver_license', 'photo', 'plate_number', 'is_available', 'rating', 'total_rides', 'created_at']
+        read_only_fields = ['id', 'created_at']
