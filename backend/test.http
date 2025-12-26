@@ -5,10 +5,6 @@ Accept: application/json
 POST https://wewa.havenportail.com/api/auth/register/
 Content-Type: application/json
 
-# Note: If the API expects file uploads for `photo` and `driver_license`,
-# use a `multipart/form-data` request instead of JSON. See the alternative
-# multipart example below the JSON body.
-
 {
   "username": "testuser2",
   "email": "testuser2@example.com",
@@ -86,3 +82,34 @@ Content-Type: application/json
 #
 # <binary data>
 # -----011000010111000001101001--
+
+###
+POST https://wewa.havenportail.com/api/auth/register/
+Content-Type: application/json
+
+{
+  "username": "John Doe",
+  "email": "johndoe@example.com",
+  "phone": "+33123456780",
+  "password": "password123",
+  "password_confirm": "password123",
+  "role": "OWNER",
+  "national_id": "AB1234567",
+  "photo": null,
+  "driver_license": "null",
+  "company_name": "Test Company"
+}
+
+###
+POST https://wewa.havenportail.com/api/auth/login/
+Content-Type: application/json
+
+{
+  "email": "johndoe@example.com",
+  "password": "password123"
+}
+
+###
+GET https://wewa.havenportail.com/api/auth/profile
+Accept: application/json
+Authorization: Bearer 
