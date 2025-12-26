@@ -129,7 +129,7 @@ Content-Type: application/json
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzY2NzkyNzQ5LCJpYXQiOjE3NjY3ODkxNDksImp0aSI6IjJkZjcxMjQ0MmYyMDQ3YThiOTg0MmVhOGU0ZTcyMmY4IiwidXNlcl9pZCI6Nn0.viXBDSTX26sE5YE3-FvMbbe8je4-Lgqm40NaPa7j-As
 
 {
-  "brand": "Test Brand",
+  "brand": "Yamaha",
   "color": "Red",
   "plate_number": "ABC123"
 }
