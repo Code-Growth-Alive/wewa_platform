@@ -22,11 +22,17 @@ class MotorcycleViewSet(viewsets.ModelViewSet):
         user = self.request.user
         
         if user.role == 'OWNER':
-            return Motorcycle.objects.filter(owner__user=user)
+            return Motorcycle.objects.filter(owner__user=user).select_related(
+                'owner__user', 'assigned_driver__user'
+            )
         elif user.role == 'DRIVER':
-            return Motorcycle.objects.filter(assigned_driver__user=user)
+            return Motorcycle.objects.filter(assigned_driver__user=user).select_related(
+                'owner__user', 'assigned_driver__user'
+            )
         elif user.role == 'ADMIN':
-            return Motorcycle.objects.all()
+            return Motorcycle.objects.all().select_related(
+                'owner__user', 'assigned_driver__user'
+            )
         
         return Motorcycle.objects.none()
 
@@ -43,10 +49,17 @@ class MotorcycleViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_403_FORBIDDEN
             )
         
+        try:
+            owner = Owner.objects.get(user=request.user)
+        except Owner.DoesNotExist:
+            return Response(
+                {"error": "Profil propriétaire introuvable"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         
-        owner = Owner.objects.get(user=request.user)
         motorcycle = serializer.save(owner=owner)
         
         return Response(
@@ -110,9 +123,7 @@ class MotorcycleViewSet(viewsets.ModelViewSet):
         motorcycle.assigned_driver = None
         motorcycle.save()
         
-        return Response({
-            "message": "Chauffeur désassigné avec succès"
-        })
+        return Response({"message": "Chauffeur désassigné avec succès"})
 
     @action(detail=False, methods=['get'])
     def available(self, request):
