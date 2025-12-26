@@ -84,11 +84,20 @@ class LoginSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True)
 
     def validate(self, data):
-        user = authenticate(email=data['email'], password=data['password'])
+        email = data.get('email')
+        password = data.get('password')
         
-        if not user:
+        # Chercher l'utilisateur par email
+        try:
+            user = User.objects.get(email=email)
+        except User.DoesNotExist:
             raise serializers.ValidationError("Invalid credentials")
         
+        # Vérifier le mot de passe
+        if not user.check_password(password):
+            raise serializers.ValidationError("Invalid credentials")
+        
+        # Vérifier si le compte est actif
         if not user.is_active:
             raise serializers.ValidationError("User account is disabled")
         
