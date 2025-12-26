@@ -105,11 +105,10 @@ POST https://wewa.havenportail.com/api/auth/login/
 Content-Type: application/json
 
 {
-  "email": "johndoe@example.com",
-  "password": "password123"
+  "email": "bblackbierof@gmail.com",
+  "password": "admin@123"
 }
 
 ###
-GET https://wewa.havenportail.com/api/auth/profile
+GET https://wewa.havenportail.com/api/auth/users
 Accept: application/json
-Authorization: Bearer 
