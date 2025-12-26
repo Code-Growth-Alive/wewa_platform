@@ -131,5 +131,5 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiY
 {
   "brand": "Yamaha",
   "color": "Red",
-  "plate_number": "ABC123"
+  "plate_number": "ABtr123"
 }
