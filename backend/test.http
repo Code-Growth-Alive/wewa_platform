@@ -90,7 +90,7 @@ Content-Type: application/json
 {
   "username": "John Doe",
   "email": "johndoe@example.com",
-  "phone": "+33123456780",
+  "phone": "+33123456790",
   "password": "password123",
   "password_confirm": "password123",
   "role": "OWNER",
@@ -112,3 +112,24 @@ Content-Type: application/json
 ###
 GET https://wewa.havenportail.com/api/auth/users
 Accept: application/json
+
+###
+GET https://wewa.havenportail.com/api/auth/profile
+Accept: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzY2NzkyNzQ5LCJpYXQiOjE3NjY3ODkxNDksImp0aSI6IjJkZjcxMjQ0MmYyMDQ3YThiOTg0MmVhOGU0ZTcyMmY4IiwidXNlcl9pZCI6Nn0.viXBDSTX26sE5YE3-FvMbbe8je4-Lgqm40NaPa7j-As
+
+###
+GET https://wewa.havenportail.com/api/motorcycles/motorcycles/
+Accept: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzY2NzkyNzQ5LCJpYXQiOjE3NjY3ODkxNDksImp0aSI6IjJkZjcxMjQ0MmYyMDQ3YThiOTg0MmVhOGU0ZTcyMmY4IiwidXNlcl9pZCI6Nn0.viXBDSTX26sE5YE3-FvMbbe8je4-Lgqm40NaPa7j-As
+
+###
+POST https://wewa.havenportail.com/api/motorcycles/motorcycles/
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzY2NzkyNzQ5LCJpYXQiOjE3NjY3ODkxNDksImp0aSI6IjJkZjcxMjQ0MmYyMDQ3YThiOTg0MmVhOGU0ZTcyMmY4IiwidXNlcl9pZCI6Nn0.viXBDSTX26sE5YE3-FvMbbe8je4-Lgqm40NaPa7j-As
+
+{
+  "brand": "Test Brand",
+  "color": "Red",
+  "plate_number": "ABC123"
+}
