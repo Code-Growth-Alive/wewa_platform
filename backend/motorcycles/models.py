@@ -34,7 +34,6 @@ class Motorcycle(models.Model):
         self.save()
         return True
 
-"""
 class Maintenance(models.Model):
     MAINTENANCE_TYPES = [
         ('ROUTINE', 'Entretien de routine'),
@@ -82,5 +81,3 @@ class Maintenance(models.Model):
         self.motorcycle.last_maintenance = self.completed_date
         self.motorcycle.save()
         self.save()
-
-"""
