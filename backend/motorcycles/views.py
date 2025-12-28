@@ -143,3 +143,220 @@ class MotorcycleViewSet(viewsets.ModelViewSet):
         
         serializer = self.get_serializer(motorcycles, many=True)
         return Response(serializer.data)
+
+class FleetManagementViewSet(viewsets.ModelViewSet):
+    """Gestion de flotte pour propriétaires (US-20)"""
+    serializer_class = MotorcycleSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        
+        if user.role == 'OWNER':
+            return Motorcycle.objects.filter(owner__user=user).select_related(
+                'owner', 'assigned_driver'
+            )
+        elif user.role == 'ADMIN':
+            return Motorcycle.objects.all().select_related('owner', 'assigned_driver')
+        
+        return Motorcycle.objects.none()
+
+    def create(self, request, *args, **kwargs):
+        """Enregistrer une nouvelle moto"""
+        if request.user.role != 'OWNER':
+            return Response(
+                {"error": "Seuls les propriétaires peuvent enregistrer des motos"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        owner = Owner.objects.get(user=request.user)
+        motorcycle = serializer.save(owner=owner)
+        
+        return Response(
+            MotorcycleSerializer(motorcycle).data,
+            status=status.HTTP_201_CREATED
+        )
+
+    @action(detail=True, methods=['post'])
+    def assign_driver(self, request, pk=None):
+        """Assigner un chauffeur à une moto"""
+        motorcycle = self.get_object()
+        driver_id = request.data.get('driver_id')
+        
+        if not driver_id:
+            return Response(
+                {"error": "driver_id requis"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            driver = Driver.objects.get(id=driver_id)
+        except Driver.DoesNotExist:
+            return Response(
+                {"error": "Chauffeur introuvable"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        if hasattr(driver, 'motorcycle') and driver.motorcycle:
+            return Response(
+                {"error": "Ce chauffeur est déjà assigné à une moto"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        motorcycle.assign_driver(driver)
+        
+        return Response({
+            "message": "Chauffeur assigné avec succès",
+            "motorcycle": MotorcycleSerializer(motorcycle).data
+        })
+
+    @action(detail=True, methods=['post'])
+    def unassign_driver(self, request, pk=None):
+        """Retirer le chauffeur assigné"""
+        motorcycle = self.get_object()
+        
+        if not motorcycle.assigned_driver:
+            return Response(
+                {"error": "Aucun chauffeur assigné"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        driver = motorcycle.assigned_driver
+        driver.plate_number = None
+        driver.save()
+        
+        motorcycle.assigned_driver = None
+        motorcycle.save()
+        
+        return Response({"message": "Chauffeur retiré avec succès"})
+
+    @action(detail=False, methods=['get'])
+    def stats(self, request):
+        """Statistiques de la flotte (US-20)"""
+        if request.user.role != 'OWNER':
+            return Response(
+                {"error": "Accès refusé"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        owner = Owner.objects.get(user=request.user)
+        motorcycles = Motorcycle.objects.filter(owner=owner)
+        
+        stats = {
+            'total_motorcycles': motorcycles.count(),
+            'active_motorcycles': motorcycles.filter(is_active=True).count(),
+            'assigned_motorcycles': motorcycles.filter(assigned_driver__isnull=False).count(),
+            'available_motorcycles': motorcycles.filter(
+                assigned_driver__isnull=True, 
+                is_active=True
+            ).count(),
+            'maintenance_pending': Maintenance.objects.filter(
+                motorcycle__owner=owner,
+                status__in=['SCHEDULED', 'IN_PROGRESS']
+            ).count()
+        }
+        
+        serializer = FleetStatsSerializer(stats)
+        return Response(serializer.data)
+
+    @action(detail=False, methods=['get'])
+    def performance(self, request):
+        """Performance de la flotte"""
+        if request.user.role != 'OWNER':
+            return Response(
+                {"error": "Accès refusé"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        owner = Owner.objects.get(user=request.user)
+        motorcycles = Motorcycle.objects.filter(owner=owner).select_related('assigned_driver')
+        
+        performance = []
+        for moto in motorcycles:
+            if moto.assigned_driver:
+                driver = moto.assigned_driver
+                performance.append({
+                    'plate_number': moto.plate_number,
+                    'driver_email': driver.user.email,
+                    'rating': float(driver.rating),
+                    'total_rides': driver.total_rides,
+                    'is_available': driver.is_available
+                })
+        
+        return Response(performance)
+
+
+class MaintenanceViewSet(viewsets.ModelViewSet):
+    """Gestion de maintenance (US-20)"""
+    serializer_class = MaintenanceSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        
+        if user.role == 'OWNER':
+            owner = Owner.objects.get(user=user)
+            return Maintenance.objects.filter(
+                motorcycle__owner=owner
+            ).select_related('motorcycle')
+        elif user.role == 'ADMIN':
+            return Maintenance.objects.all().select_related('motorcycle')
+        
+        return Maintenance.objects.none()
+
+    def create(self, request, *args, **kwargs):
+        """Planifier une maintenance"""
+        if request.user.role not in ['OWNER', 'ADMIN']:
+            return Response(
+                {"error": "Accès refusé"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        # Vérifier que la moto appartient au propriétaire
+        if request.user.role == 'OWNER':
+            motorcycle_id = serializer.validated_data['motorcycle'].id
+            owner = Owner.objects.get(user=request.user)
+            if not Motorcycle.objects.filter(id=motorcycle_id, owner=owner).exists():
+                return Response(
+                    {"error": "Cette moto ne vous appartient pas"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+        
+        maintenance = serializer.save()
+        return Response(
+            MaintenanceSerializer(maintenance).data,
+            status=status.HTTP_201_CREATED
+        )
+
+    @action(detail=True, methods=['post'])
+    def complete(self, request, pk=None):
+        """Marquer la maintenance comme terminée"""
+        maintenance = self.get_object()
+        
+        if maintenance.status == 'COMPLETED':
+            return Response(
+                {"error": "Cette maintenance est déjà terminée"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        maintenance.complete_maintenance()
+        
+        return Response({
+            "message": "Maintenance terminée",
+            "maintenance": MaintenanceSerializer(maintenance).data
+        })
+
+    @action(detail=False, methods=['get'])
+    def pending(self, request):
+        """Liste des maintenances en attente"""
+        queryset = self.get_queryset().filter(
+            status__in=['SCHEDULED', 'IN_PROGRESS']
+        )
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
