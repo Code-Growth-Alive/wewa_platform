@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Motorcycle
+from .models import Motorcycle, Maintenance
 from users.models import Driver
 
 
@@ -68,3 +68,34 @@ class MotorcycleAssignDriverSerializer(serializers.Serializer):
             return value
         except Driver.DoesNotExist:
             raise serializers.ValidationError("Chauffeur introuvable")
+
+
+class DriverBasicSerializer(serializers.ModelSerializer):
+    email = serializers.EmailField(source='user.email', read_only=True)
+    phone = serializers.CharField(source='user.phone', read_only=True)
+    
+    class Meta:
+        model = Driver
+        fields = ['id', 'email', 'phone', 'rating', 'is_available', 'total_rides']
+
+
+class MaintenanceSerializer(serializers.ModelSerializer):
+    motorcycle_plate = serializers.CharField(source='motorcycle.plate_number', read_only=True)
+    
+    class Meta:
+        model = Maintenance
+        fields = [
+            'id', 'motorcycle', 'motorcycle_plate', 'type', 'status',
+            'description', 'cost', 'scheduled_date', 'completed_date',
+            'mechanic_name', 'garage_name', 'notes',
+            'created_at', 'updated_at'
+        ]
+        read_only_fields = ['id', 'created_at', 'updated_at']
+
+
+class FleetStatsSerializer(serializers.Serializer):
+    total_motorcycles = serializers.IntegerField()
+    active_motorcycles = serializers.IntegerField()
+    assigned_motorcycles = serializers.IntegerField()
+    available_motorcycles = serializers.IntegerField()
+    maintenance_pending = serializers.IntegerField()
