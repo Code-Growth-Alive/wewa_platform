@@ -7,11 +7,14 @@ from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiParamet
 from django.core.cache import cache
 from django.utils.crypto import get_random_string
 from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.decorators import api_view, permission_classes
+from motorcycles.models import Motorcycle
+from users.models import Driver
 from .serializers import (
     ForgotPasswordSerializer, 
     VerifyOTPSerializer, 
     ResetPasswordSerializer, RegisterSerializer, LoginSerializer, UserSerializer, 
-    ChangePasswordSerializer
+    ChangePasswordSerializer, DriverSelfManageSerializer
 )
 from .models import User
 import random
@@ -512,3 +515,160 @@ class CustomerListView(generics.ListAPIView):
     )
     def get(self, request, *args, **kwargs):
         return super().get(request, *args, **kwargs)
+    
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def register_own_motorcycle(request):
+    """Driver enregistre sa propre moto"""
+    if request.user.role != 'DRIVER':
+        return Response(
+            {"error": "Seuls les chauffeurs peuvent enregistrer leur propre moto"},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        driver = Driver.objects.get(user=request.user)
+    except Driver.DoesNotExist:
+        return Response(
+            {"error": "Profil chauffeur introuvable"},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    
+    # Vérifier si le chauffeur a déjà une moto
+    if hasattr(driver, 'motorcycle') and driver.motorcycle:
+        return Response(
+            {"error": "Vous avez déjà une moto assignée"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    serializer = DriverSelfManageSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    
+    # Créer la moto auto-gérée
+    motorcycle = Motorcycle.objects.create(
+        plate_number=serializer.validated_data['plate_number'],
+        brand=serializer.validated_data['brand'],
+        color=serializer.validated_data.get('color'),
+        is_self_owned=True,
+        assigned_driver=driver
+    )
+    
+    # Mettre à jour le driver
+    driver.is_self_managed = True
+    driver.plate_number = motorcycle.plate_number
+    driver.own_motorcycle_brand = motorcycle.brand
+    driver.own_motorcycle_color = motorcycle.color
+    driver.save()
+    
+    return Response({
+        "message": "Moto enregistrée avec succès",
+        "motorcycle": {
+            "id": motorcycle.id,
+            "plate_number": motorcycle.plate_number,
+            "brand": motorcycle.brand,
+            "color": motorcycle.color
+        }
+    }, status=status.HTTP_201_CREATED)
+
+
+@api_view(['PUT'])
+@permission_classes([IsAuthenticated])
+def update_own_motorcycle(request):
+    """Driver met à jour sa moto"""
+    if request.user.role != 'DRIVER':
+        return Response(
+            {"error": "Accès refusé"},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    driver = Driver.objects.get(user=request.user)
+    
+    if not driver.is_self_managed:
+        return Response(
+            {"error": "Vous ne gérez pas votre propre moto"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    try:
+        motorcycle = driver.motorcycle
+    except Motorcycle.DoesNotExist:
+        return Response(
+            {"error": "Moto introuvable"},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    
+    if not motorcycle.is_self_owned:
+        return Response(
+            {"error": "Cette moto n'est pas auto-gérée"},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    # Mettre à jour
+    brand = request.data.get('brand')
+    color = request.data.get('color')
+    
+    if brand:
+        motorcycle.brand = brand
+        driver.own_motorcycle_brand = brand
+    
+    if color:
+        motorcycle.color = color
+        driver.own_motorcycle_color = color
+    
+    motorcycle.save()
+    driver.save()
+    
+    return Response({
+        "message": "Moto mise à jour",
+        "motorcycle": {
+            "id": motorcycle.id,
+            "plate_number": motorcycle.plate_number,
+            "brand": motorcycle.brand,
+            "color": motorcycle.color
+        }
+    })
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+def delete_own_motorcycle(request):
+    """Driver supprime sa moto"""
+    if request.user.role != 'DRIVER':
+        return Response(
+            {"error": "Accès refusé"},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    driver = Driver.objects.get(user=request.user)
+    
+    if not driver.is_self_managed:
+        return Response(
+            {"error": "Vous ne gérez pas votre propre moto"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    try:
+        motorcycle = driver.motorcycle
+        
+        if not motorcycle.is_self_owned:
+            return Response(
+                {"error": "Cette moto n'est pas auto-gérée"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        motorcycle.delete()
+        
+        driver.is_self_managed = False
+        driver.plate_number = None
+        driver.own_motorcycle_brand = None
+        driver.own_motorcycle_color = None
+        driver.save()
+        
+        return Response({
+            "message": "Moto supprimée avec succès"
+        })
+    except Motorcycle.DoesNotExist:
+        return Response(
+            {"error": "Moto introuvable"},
+            status=status.HTTP_404_NOT_FOUND
+        )
