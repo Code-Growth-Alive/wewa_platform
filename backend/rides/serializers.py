@@ -79,11 +79,13 @@ class DeliverySerializer(serializers.ModelSerializer):
     delivery_point = LocationSerializer()
     customer_email = serializers.EmailField(source='customer.user.email', read_only=True)
     driver_email = serializers.EmailField(source='driver.user.email', read_only=True, allow_null=True)
+    driver_phone = serializers.CharField(source='driver.user.phone', read_only=True, allow_null=True)
     
     class Meta:
         model = Delivery
         fields = [
             'id', 'customer', 'customer_email', 'driver', 'driver_email',
+            'driver_phone',
             'pickup_point', 'delivery_point', 'cost', 'distance',
             'order_time', 'accepted_time', 'pickup_time', 'delivery_time',
             'estimated_delivery_time', 'status', 'package_description',
