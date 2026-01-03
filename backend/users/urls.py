@@ -4,7 +4,7 @@ from .views import (
     RegisterView, LoginView, LogoutView, 
     ProfileView, ChangePasswordView,
     ForgotPasswordView, VerifyOTPView, ResetPasswordView,
-    UserListView
+    UserListView, register_own_motorcycle, update_own_motorcycle, delete_own_motorcycle, OwnerListView, DriverListView, CustomerListView
 )
 
 urlpatterns = [
@@ -18,4 +18,10 @@ urlpatterns = [
     path('verify-otp/', VerifyOTPView.as_view(), name='verify-otp'),
     path('reset-password/', ResetPasswordView.as_view(), name='reset-password'),
     path('users/', UserListView.as_view(), name='user-list'),
+    path('driver/motorcycle/', register_own_motorcycle, name='driver-register-motorcycle'),
+    path('driver/motorcycle/update/', update_own_motorcycle, name='driver-update-motorcycle'),
+    path('driver/motorcycle/delete/', delete_own_motorcycle, name='driver-delete-motorcycle'),
+    path('owner/', OwnerListView.as_view(), name='owner-list'),
+    path('driver/', DriverListView.as_view(), name='driver-list'),
+    path('customer/', CustomerListView.as_view(), name='customer-list'),
 ]
