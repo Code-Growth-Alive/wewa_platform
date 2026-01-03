@@ -467,3 +467,48 @@ class OwnerListView(generics.ListAPIView):
     )
     def get(self, request, *args, **kwargs):
         return super().get(request, *args, **kwargs)
+    
+class CustomerListView(generics.ListAPIView):
+    queryset = User.objects.filter(role='CUSTOMER')
+    serializer_class = UserSerializer
+    permission_classes = [IsAuthenticated]
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    filterset_fields = ['is_verified', 'is_active']
+    search_fields = ['email', 'phone', 'first_name', 'last_name']
+    ordering_fields = ['created_at', 'email']
+    ordering = ['-created_at']
+
+    @extend_schema(
+        tags=['User Management'],
+        summary='List all customers',
+        description='Get list of all customers with filtering by verification status and search',
+        parameters=[
+            OpenApiParameter(
+                name='is_verified',
+                description='Filter by verification status',
+                required=False,
+                type=bool
+            ),
+            OpenApiParameter(
+                name='is_active',
+                description='Filter by active status',
+                required=False,
+                type=bool
+            ),
+            OpenApiParameter(
+                name='search',
+                description='Search by email, phone, first name, or last name',
+                required=False,
+                type=str
+            ),
+            OpenApiParameter(
+                name='ordering',
+                description='Order by field (created_at, email). Prefix with - for descending',
+                required=False,
+                type=str
+            ),
+        ],
+        responses={200: UserSerializer(many=True)}
+    )
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
