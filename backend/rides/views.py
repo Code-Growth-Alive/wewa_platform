@@ -1,3 +1,307 @@
-from django.shortcuts import render
+from rest_framework import viewsets, status
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from django.utils import timezone
+from django.db.models import Q
+from .models import Ride, Delivery
+from .serializers import RideSerializer, DeliverySerializer
+from users.models import Customer, Driver
+from notifications.models import Notification
 
-# Create your views here.
+
+class RideViewSet(viewsets.ModelViewSet):
+    serializer_class = RideSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        
+        if user.role == 'CUSTOMER':
+            return Ride.objects.filter(customer__user=user).select_related(
+                'customer__user', 'driver__user', 'pickup_location', 'destination'
+            )
+        elif user.role == 'DRIVER':
+            # Driver voit ses courses acceptées + courses disponibles
+            return Ride.objects.filter(
+                Q(driver__user=user) | Q(status='PENDING')
+            ).select_related('customer__user', 'driver__user', 'pickup_location', 'destination')
+        elif user.role == 'ADMIN':
+            return Ride.objects.all().select_related(
+                'customer__user', 'driver__user', 'pickup_location', 'destination'
+            )
+        
+        return Ride.objects.none()
+
+    def create(self, request, *args, **kwargs):
+        """Demander une course (US-02 - Customer)"""
+        if request.user.role != 'CUSTOMER':
+            return Response(
+                {"error": "Seuls les clients peuvent demander une course"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        try:
+            customer = Customer.objects.get(user=request.user)
+        except Customer.DoesNotExist:
+            return Response(
+                {"error": "Profil client introuvable"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        ride = serializer.save(customer=customer)
+        
+        # Notifier les chauffeurs disponibles dans un rayon de 500m
+        # TODO: Implémenter notification géolocalisée
+        
+        return Response(
+            RideSerializer(ride).data,
+            status=status.HTTP_201_CREATED
+        )
+
+    @action(detail=True, methods=['post'])
+    def accept(self, request, pk=None):
+        """Accepter une course (US-02 - Driver)"""
+        if request.user.role != 'DRIVER':
+            return Response(
+                {"error": "Seuls les chauffeurs peuvent accepter une course"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        ride = self.get_object()
+        
+        if ride.status != 'PENDING':
+            return Response(
+                {"error": "Cette course n'est plus disponible"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        driver = Driver.objects.get(user=request.user)
+        
+        if not driver.is_available:
+            return Response(
+                {"error": "Vous n'êtes pas disponible"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        ride.driver = driver
+        ride.status = 'ACCEPTED'
+        ride.accepted_time = timezone.now()
+        ride.save()
+        
+        # Notifier le client
+        Notification.objects.create(
+            user=ride.customer.user,
+            type='RIDE_ACCEPTED',
+            title='Course acceptée',
+            message=f'Votre course a été acceptée par {driver.user.email}',
+            ride=ride
+        )
+        
+        return Response({
+            "message": "Course acceptée",
+            "ride": RideSerializer(ride).data
+        })
+
+    @action(detail=True, methods=['post'])
+    def start(self, request, pk=None):
+        """Démarrer une course (US-03 - Driver)"""
+        ride = self.get_object()
+        
+        if ride.driver.user != request.user:
+            return Response(
+                {"error": "Cette course ne vous est pas assignée"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        if ride.status != 'ACCEPTED':
+            return Response(
+                {"error": "Cette course doit être acceptée d'abord"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        ride.status = 'IN_PROGRESS'
+        ride.start_time = timezone.now()
+        ride.save()
+        
+        return Response({
+            "message": "Course démarrée",
+            "ride": RideSerializer(ride).data
+        })
+
+    @action(detail=True, methods=['post'])
+    def complete(self, request, pk=None):
+        """Terminer une course (US-04 - Driver)"""
+        ride = self.get_object()
+        
+        if ride.driver.user != request.user:
+            return Response(
+                {"error": "Cette course ne vous est pas assignée"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        if ride.status != 'IN_PROGRESS':
+            return Response(
+                {"error": "Cette course doit être en cours"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        ride.status = 'COMPLETED'
+        ride.end_time = timezone.now()
+        ride.final_price = ride.estimated_price
+        ride.save()
+        
+        # Mettre à jour statistiques
+        ride.driver.total_rides += 1
+        ride.driver.save()
+        
+        ride.customer.total_rides += 1
+        ride.customer.save()
+        
+        # Notifier le client
+        Notification.objects.create(
+            user=ride.customer.user,
+            type='RIDE_COMPLETED',
+            title='Course terminée',
+            message='Votre course est terminée. Veuillez procéder au paiement.',
+            ride=ride
+        )
+        
+        return Response({
+            "message": "Course terminée",
+            "ride": RideSerializer(ride).data
+        })
+
+    @action(detail=True, methods=['post'])
+    def cancel(self, request, pk=None):
+        """Annuler une course"""
+        ride = self.get_object()
+        
+        # Seul le client ou le chauffeur assigné peut annuler
+        if request.user != ride.customer.user and (not ride.driver or request.user != ride.driver.user):
+            return Response(
+                {"error": "Vous ne pouvez pas annuler cette course"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        if ride.status in ['COMPLETED', 'CANCELLED']:
+            return Response(
+                {"error": "Cette course ne peut plus être annulée"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        ride.status = 'CANCELLED'
+        ride.cancellation_reason = request.data.get('reason', '')
+        ride.save()
+        
+        return Response({
+            "message": "Course annulée",
+            "ride": RideSerializer(ride).data
+        })
+
+
+class DeliveryViewSet(viewsets.ModelViewSet):
+    serializer_class = DeliverySerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        
+        if user.role == 'CUSTOMER':
+            return Delivery.objects.filter(customer__user=user)
+        elif user.role == 'DRIVER':
+            return Delivery.objects.filter(
+                Q(driver__user=user) | Q(status='PENDING')
+            )
+        elif user.role == 'ADMIN':
+            return Delivery.objects.all()
+        
+        return Delivery.objects.none()
+
+    def create(self, request, *args, **kwargs):
+        """Commander une livraison (US-09)"""
+        if request.user.role != 'CUSTOMER':
+            return Response(
+                {"error": "Seuls les clients peuvent commander une livraison"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        customer = Customer.objects.get(user=request.user)
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        delivery = serializer.save(customer=customer)
+        
+        return Response(
+            DeliverySerializer(delivery).data,
+            status=status.HTTP_201_CREATED
+        )
+
+    @action(detail=True, methods=['post'])
+    def accept(self, request, pk=None):
+        """Accepter une livraison"""
+        if request.user.role != 'DRIVER':
+            return Response(
+                {"error": "Seuls les chauffeurs peuvent accepter"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        delivery = self.get_object()
+        
+        if delivery.status != 'PENDING':
+            return Response(
+                {"error": "Cette livraison n'est plus disponible"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        driver = Driver.objects.get(user=request.user)
+        delivery.driver = driver
+        delivery.status = 'ACCEPTED'
+        delivery.accepted_time = timezone.now()
+        delivery.save()
+        
+        return Response({
+            "message": "Livraison acceptée",
+            "delivery": DeliverySerializer(delivery).data
+        })
+
+    @action(detail=True, methods=['post'])
+    def pickup(self, request, pk=None):
+        """Marquer comme récupérée"""
+        delivery = self.get_object()
+        
+        if delivery.driver.user != request.user:
+            return Response(
+                {"error": "Cette livraison ne vous est pas assignée"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        delivery.status = 'PICKED_UP'
+        delivery.pickup_time = timezone.now()
+        delivery.save()
+        
+        return Response({
+            "message": "Colis récupéré",
+            "delivery": DeliverySerializer(delivery).data
+        })
+
+    @action(detail=True, methods=['post'])
+    def deliver(self, request, pk=None):
+        """Marquer comme livrée"""
+        delivery = self.get_object()
+        
+        if delivery.driver.user != request.user:
+            return Response(
+                {"error": "Cette livraison ne vous est pas assignée"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        delivery.status = 'DELIVERED'
+        delivery.delivery_time = timezone.now()
+        delivery.save()
+        
+        return Response({
+            "message": "Livraison terminée",
+            "delivery": DeliverySerializer(delivery).data
+        })
