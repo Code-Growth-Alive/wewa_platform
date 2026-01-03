@@ -75,6 +75,12 @@ class Driver(models.Model):
     total_rides = models.IntegerField(default=0)
     current_latitude = models.DecimalField(max_digits=10, decimal_places=8, null=True, blank=True)
     current_longitude = models.DecimalField(max_digits=11, decimal_places=8, null=True, blank=True)
+    
+    # NOUVEAU: Gérer sa propre moto
+    is_self_managed = models.BooleanField(default=False)
+    own_motorcycle_brand = models.CharField(max_length=100, null=True, blank=True)
+    own_motorcycle_color = models.CharField(max_length=50, null=True, blank=True)
+    
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
@@ -82,8 +88,8 @@ class Driver(models.Model):
 
     def __str__(self):
         return f"Driver: {self.user.email}"
-
-
+    
+    
 class Owner(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='owner_profile')
     national_id = models.CharField(max_length=50, unique=True)
