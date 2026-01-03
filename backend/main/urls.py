@@ -14,7 +14,8 @@ urlpatterns = [
     # API routes
     path('api/auth/', include('users.urls')),
     path('api/motorcycles/', include('motorcycles.urls')),
-    
+    path('api/rides/', include('rides.urls')),
+
     # Swagger/OpenAPI
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
