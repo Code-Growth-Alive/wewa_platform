@@ -352,3 +352,28 @@ class UserListView(generics.ListAPIView):
     )
     def get(self, request, *args, **kwargs):
         return super().get(request, *args, **kwargs)
+    
+
+class UserDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = User.objects.all()
+    serializer_class = UserSerializer
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=['User Management'],
+        summary='Retrieve, update, or delete a user',
+        description='Get, update, or delete user by ID',
+        responses={
+            200: UserSerializer,
+            204: OpenApiResponse(description='User deleted successfully'),
+            404: OpenApiResponse(description='User not found')
+        }
+    )
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
+
+    def put(self, request, *args, **kwargs):
+        return super().put(request, *args, **kwargs)
+
+    def delete(self, request, *args, **kwargs):
+        return super().delete(request, *args, **kwargs)
