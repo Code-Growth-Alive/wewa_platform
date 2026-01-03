@@ -15,6 +15,13 @@ class Motorcycle(models.Model):
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
 
+    # NOUVEAU: Moto gérée par le chauffeur lui-même
+    is_self_owned = models.BooleanField(default=False)
+    
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+
     class Meta:
         db_table = 'motorcycles'
         ordering = ['-created_at']
