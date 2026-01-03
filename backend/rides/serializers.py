@@ -130,3 +130,7 @@ class DeliverySerializer(serializers.ModelSerializer):
         )
         
         return delivery
+
+class PriceSerializer(serializers.Serializer):
+    """Serializer pour le calcul du prix basé sur la distance et un module de ML"""
+    pass
