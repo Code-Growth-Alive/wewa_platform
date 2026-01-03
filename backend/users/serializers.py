@@ -152,3 +152,14 @@ class DriverSerializer(serializers.ModelSerializer):
         model = Driver
         fields = ['id', 'user', 'national_id', 'driver_license', 'photo', 'plate_number', 'is_available', 'rating', 'total_rides', 'created_at']
         read_only_fields = ['id', 'created_at']
+
+class DriverSelfManageSerializer(serializers.Serializer):
+    plate_number = serializers.CharField(max_length=20)
+    brand = serializers.CharField(max_length=100)
+    color = serializers.CharField(max_length=50, required=False)
+
+    def validate_plate_number(self, value):
+        from motorcycles.models import Motorcycle
+        if Motorcycle.objects.filter(plate_number=value.upper()).exists():
+            raise serializers.ValidationError("Ce numéro de plaque existe déjà")
+        return value.upper()
