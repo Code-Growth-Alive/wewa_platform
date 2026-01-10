@@ -297,3 +297,14 @@ class UpdateLocationSerializer(serializers.Serializer):
 class DriverAvailabilitySerializer(serializers.Serializer):
     """Changer la disponibilité du chauffeur"""
     is_available = serializers.BooleanField()
+
+""""
+class ForgotPasswordSerializer(serializers.Serializer):
+    email = serializers.EmailField(required=False)
+    phone = serializers.CharField(max_length=20, required=False)
+
+    def validate(self, data):
+        if not data.get('email') and not data.get('phone'):
+            raise serializers.ValidationError('Email or phone is required')
+        return data
+"""
