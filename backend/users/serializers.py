@@ -1,5 +1,3 @@
-# users/serializers.py - COMPLETE
-
 from rest_framework import serializers
 from django.contrib.auth import authenticate
 from .models import User, Customer, Driver, Owner, Admin
@@ -214,18 +212,26 @@ class RegisterSerializer(serializers.ModelSerializer):
         return user
 
 
+
 class LoginSerializer(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True)
 
     def validate(self, data):
+        email = data.get('email')
+        password = data.get('password')
+        
+        # Chercher l'utilisateur par email
         try:
-            user = User.objects.get(email=data['email'])
-            if not user.check_password(data['password']):
-                raise serializers.ValidationError("Invalid credentials")
+            user = User.objects.get(email=email)
         except User.DoesNotExist:
             raise serializers.ValidationError("Invalid credentials")
         
+        # Vérifier le mot de passe
+        if not user.check_password(password):
+            raise serializers.ValidationError("Invalid credentials")
+        
+        # Vérifier si le compte est actif
         if not user.is_active:
             raise serializers.ValidationError("User account is disabled")
         
@@ -242,8 +248,33 @@ class ChangePasswordSerializer(serializers.Serializer):
         if data['new_password'] != data['new_password_confirm']:
             raise serializers.ValidationError("New passwords don't match")
         return data
+    
+class ForgotPasswordSerializer(serializers.Serializer):
+    email = serializers.EmailField(required=False)
+    phone = serializers.CharField(max_length=20, required=False)
+
+    def validate(self, data):
+        if not data.get('email') and not data.get('phone'):
+            raise serializers.ValidationError('Email or phone is required')
+        return data
 
 
+class VerifyOTPSerializer(serializers.Serializer):
+    user_id = serializers.IntegerField()
+    otp = serializers.CharField(max_length=6, min_length=6)
+
+
+class ResetPasswordSerializer(serializers.Serializer):
+    user_id = serializers.IntegerField()
+    reset_token = serializers.CharField()
+    new_password = serializers.CharField(min_length=8, write_only=True)
+    confirm_password = serializers.CharField(min_length=8, write_only=True)
+
+    def validate(self, data):
+        if data['new_password'] != data['confirm_password']:
+            raise serializers.ValidationError('Passwords do not match')
+        return data
+        
 class DriverSelfManageSerializer(serializers.Serializer):
     """Serializer pour chauffeur gérant sa propre moto"""
     plate_number = serializers.CharField(max_length=20)
