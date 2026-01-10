@@ -14,7 +14,7 @@ from .serializers import (
     RegisterSerializer, LoginSerializer, UserSerializer, UserCompleteSerializer,
     ChangePasswordSerializer, DriverSelfManageSerializer, UpdateLocationSerializer,
     DriverAvailabilitySerializer, CustomerProfileSerializer, DriverProfileSerializer,
-    OwnerProfileSerializer
+    OwnerProfileSerializer, ForgotPasswordSerializer, VerifyOTPSerializer, ResetPasswordSerializer
 )
 from .models import User, Driver, Owner, Customer
 from motorcycles.models import Motorcycle
