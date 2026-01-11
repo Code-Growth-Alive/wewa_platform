@@ -248,9 +248,7 @@ def dashboard_view(request):
         avg_pickup_time = total_time / completed_today.count()
     
     # Note moyenne
-    avg_rating = Driver.objects.filter(
-        is_active=True
-    ).aggregate(avg=Avg('rating'))['avg'] or 0
+    avg_rating = Driver.objects.aggregate(avg=Avg('rating'))['avg'] or 0
     
     # Taux d'acceptation
     total_requests = rides_today_count
