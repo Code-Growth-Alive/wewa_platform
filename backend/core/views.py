@@ -195,7 +195,7 @@ def dashboard_view(request):
     rides_change = calculate_percentage_change(rides_today_count, rides_yesterday_count)
     
     # Chauffeurs actifs
-    drivers_active = Driver.objects.filter(is_available=True, is_active=True)
+    drivers_active = Driver.objects.filter(is_available=True)
     drivers_count = drivers_active.count()
     drivers_yesterday = drivers_count - 5  # Placeholder - à stocker dans historique
     drivers_change = calculate_percentage_change(drivers_count, drivers_yesterday)

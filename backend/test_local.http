@@ -1,7 +1,7 @@
 ### WEWA API Tests - VSCode REST Client
 ### Base URL
 @baseUrl = http://localhost:8000/api
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzY2OTYwNzk4LCJpYXQiOjE3NjY5NTcxOTgsImp0aSI6IjdlZmY3ZmFjN2QwNTRiZWFiZmY3OTIzOTEwMjIwODcxIiwidXNlcl9pZCI6Nn0.HjwrdHR2IysxYM22Of4kcbRL3AmDpequVu1o1fDJx2w
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzY4MTQxOTgyLCJpYXQiOjE3NjgxMzgzODIsImp0aSI6ImI1ZDI5MjRiODJlZDQ1NjRiN2NiYjJkNWMyNzg1MDE0IiwidXNlcl9pZCI6N30.qNulvueuxbR0WUuBEck2Odxt1bBnS_FTiDzsBPtptGw
 
 #############################################
 # AUTHENTICATION
@@ -39,11 +39,11 @@ POST {{baseUrl}}/auth/register/
 Content-Type: application/json
 
 {
-  "email": "owner@test.com",
-  "phone": "+243111222333",
+  "email": "owner1@test.com",
+  "phone": "+243011222333",
   "password": "Test@1234",
   "password_confirm": "Test@1234",
-  "role": "OWNER",
+  "role": "ADMIN",
   "national_id": "ON123456",
   "company_name": "Transport Plus"
 }
@@ -53,7 +53,7 @@ POST {{baseUrl}}/auth/login/
 Content-Type: application/json
 
 {
-  "email": "owner@test.com",
+  "email": "owner1@test.com",
   "password": "Test@1234"
 }
 
@@ -415,4 +415,8 @@ Authorization: Bearer {{token}}
 
 ### Validate User
 POST {{baseUrl}}/admin/users/1/validate/
+Authorization: Bearer {{token}}
+
+### dashboard metrics
+GET {{baseUrl}}/dashboard/
 Authorization: Bearer {{token}}
