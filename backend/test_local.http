@@ -82,7 +82,7 @@ Content-Type: application/json
 }
 
 ### List Users (Admin)
-GET {{baseUrl}}/auth/users/?role=DRIVER&is_verified=false
+GET {{baseUrl}}/auth/users/?role=ADMIN&is_verified=false
 Authorization: Bearer {{token}}
 
 #############################################
