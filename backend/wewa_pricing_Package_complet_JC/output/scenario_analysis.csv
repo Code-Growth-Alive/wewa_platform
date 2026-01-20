@@ -1,0 +1,97 @@
+Distance,Traffic,Demand,Scenario,Normal Conditions?,Uncapped Price,Surge Cap (15%),Cap Applied?,Surge Applied?,Final Price,Yango Price,Savings,Savings %,Margin %,Beats Yango,Value Proposition,Business Model
+2,Light,Low,Light/Low,Yes,4820,6014.0,No,No,4820,5230.0,410.0,7.84,95.0,True,price,Beat on PRICE: Cheaper than Yango (cars)
+2,Light,Normal,Light/Normal,Yes,5070,6014.0,No,No,5070,5230.0,160.0,3.06,95.25,True,price,Beat on PRICE: Cheaper than Yango (cars)
+2,Light,High,Light/High,No,5830,6014.0,No,Yes,5830,5230.0,-600.0,-11.47,95.87,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+2,Light,Surge,Light/Surge,No,6340,6014.0,Yes,Yes,6010,5230.0,-780.0,-14.91,95.99,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+2,Normal,Low,Normal/Low,Yes,5180,6014.0,No,No,5180,5230.0,50.0,0.96,95.35,True,price,Beat on PRICE: Cheaper than Yango (cars)
+2,Normal,Normal,Normal/Normal,Yes,5450,6014.0,Yes,No,5180,5230.0,50.0,0.96,95.35,True,price,Beat on PRICE: Cheaper than Yango (cars)
+2,Normal,High,Normal/High,No,6270,6014.0,Yes,Yes,6010,5230.0,-780.0,-14.91,95.99,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+2,Normal,Surge,Normal/Surge,No,6820,6014.0,Yes,Yes,6010,5230.0,-780.0,-14.91,95.99,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+2,Heavy,Low,Heavy/Low,No,5660,6014.0,No,Yes,5660,5230.0,-430.0,-8.22,95.75,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+2,Heavy,Normal,Heavy/Normal,No,5960,6014.0,No,Yes,5960,5230.0,-730.0,-13.96,95.96,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+2,Heavy,High,Heavy/High,No,6860,6014.0,Yes,Yes,6010,5230.0,-780.0,-14.91,95.99,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+2,Heavy,Surge,Heavy/Surge,No,7450,6014.0,Yes,Yes,6010,5230.0,-780.0,-14.91,95.99,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+2,Peak,Low,Peak/Low,No,5780,6014.0,No,Yes,5780,5230.0,-550.0,-10.52,95.83,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+2,Peak,Normal,Peak/Normal,No,6090,6014.0,Yes,Yes,6010,5230.0,-780.0,-14.91,95.99,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+2,Peak,High,Peak/High,No,7000,6014.0,Yes,Yes,6010,5230.0,-780.0,-14.91,95.99,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+2,Peak,Surge,Peak/Surge,No,7610,6014.0,Yes,Yes,6010,5230.0,-780.0,-14.91,95.99,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+5,Light,Low,Light/Low,Yes,7760,9689.0,No,No,7760,8425.0,665.0,7.89,92.24,True,price,Beat on PRICE: Cheaper than Yango (cars)
+5,Light,Normal,Light/Normal,Yes,8170,9689.0,No,No,8170,8425.0,255.0,3.03,92.63,True,price,Beat on PRICE: Cheaper than Yango (cars)
+5,Light,High,Light/High,No,9400,9689.0,No,Yes,9400,8425.0,-975.0,-11.57,93.6,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+5,Light,Surge,Light/Surge,No,10220,9689.0,Yes,Yes,9690,8425.0,-1265.0,-15.01,93.79,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+5,Normal,Low,Normal/Low,Yes,8350,9689.0,No,No,8350,8425.0,75.0,0.89,92.79,True,price,Beat on PRICE: Cheaper than Yango (cars)
+5,Normal,Normal,Normal/Normal,Yes,8790,9689.0,Yes,No,8340,8425.0,85.0,1.01,92.78,True,price,Beat on PRICE: Cheaper than Yango (cars)
+5,Normal,High,Normal/High,No,10100,9689.0,Yes,Yes,9690,8425.0,-1265.0,-15.01,93.79,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+5,Normal,Surge,Normal/Surge,No,10980,9689.0,Yes,Yes,9690,8425.0,-1265.0,-15.01,93.79,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+5,Heavy,Low,Heavy/Low,No,9120,9689.0,No,Yes,9120,8425.0,-695.0,-8.25,93.4,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+5,Heavy,Normal,Heavy/Normal,No,9600,9689.0,No,Yes,9600,8425.0,-1175.0,-13.95,93.73,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+5,Heavy,High,Heavy/High,No,11040,9689.0,Yes,Yes,9690,8425.0,-1265.0,-15.01,93.79,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+5,Heavy,Surge,Heavy/Surge,No,12000,9689.0,Yes,Yes,9690,8425.0,-1265.0,-15.01,93.79,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+5,Peak,Low,Peak/Low,No,9320,9689.0,No,Yes,9320,8425.0,-895.0,-10.62,93.54,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+5,Peak,Normal,Peak/Normal,No,9810,9689.0,Yes,Yes,9690,8425.0,-1265.0,-15.01,93.79,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+5,Peak,High,Peak/High,No,11280,9689.0,Yes,Yes,9690,8425.0,-1265.0,-15.01,93.79,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+5,Peak,Surge,Peak/Surge,No,12260,9689.0,Yes,Yes,9690,8425.0,-1265.0,-15.01,93.79,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+10,Light,Low,Light/Low,Yes,12670,15812.0,No,No,12670,13750.0,1080.0,7.85,90.5,True,price,Beat on PRICE: Cheaper than Yango (cars)
+10,Light,Normal,Light/Normal,Yes,13340,15812.0,No,No,13340,13750.0,410.0,2.98,90.97,True,price,Beat on PRICE: Cheaper than Yango (cars)
+10,Light,High,Light/High,No,15340,15812.0,No,Yes,15340,13750.0,-1590.0,-11.56,92.15,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+10,Light,Surge,Light/Surge,No,16670,15812.0,Yes,Yes,15810,13750.0,-2060.0,-14.98,92.38,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+10,Normal,Low,Normal/Low,Yes,13620,15812.0,No,No,13620,13750.0,130.0,0.95,91.16,True,price,Beat on PRICE: Cheaper than Yango (cars)
+10,Normal,Normal,Normal/Normal,Yes,14340,15812.0,Yes,No,13610,13750.0,140.0,1.02,91.15,True,price,Beat on PRICE: Cheaper than Yango (cars)
+10,Normal,High,Normal/High,No,16490,15812.0,Yes,Yes,15810,13750.0,-2060.0,-14.98,92.38,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+10,Normal,Surge,Normal/Surge,No,17920,15812.0,Yes,Yes,15810,13750.0,-2060.0,-14.98,92.38,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+10,Heavy,Low,Heavy/Low,No,14890,15812.0,No,Yes,14890,13750.0,-1140.0,-8.29,91.91,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+10,Heavy,Normal,Heavy/Normal,No,15670,15812.0,No,Yes,15670,13750.0,-1920.0,-13.96,92.32,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+10,Heavy,High,Heavy/High,No,18020,15812.0,Yes,Yes,15810,13750.0,-2060.0,-14.98,92.38,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+10,Heavy,Surge,Heavy/Surge,No,19590,15812.0,Yes,Yes,15810,13750.0,-2060.0,-14.98,92.38,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+10,Peak,Low,Peak/Low,No,15200,15812.0,No,Yes,15200,13750.0,-1450.0,-10.55,92.08,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+10,Peak,Normal,Peak/Normal,No,16000,15812.0,Yes,Yes,15810,13750.0,-2060.0,-14.98,92.38,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+10,Peak,High,Peak/High,No,18410,15812.0,Yes,Yes,15810,13750.0,-2060.0,-14.98,92.38,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+10,Peak,Surge,Peak/Surge,No,20010,15812.0,Yes,Yes,15810,13750.0,-2060.0,-14.98,92.38,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+15,Light,Low,Light/Low,Yes,17580,21936.0,No,No,17580,19075.0,1495.0,7.84,89.73,True,price,Beat on PRICE: Cheaper than Yango (cars)
+15,Light,Normal,Light/Normal,Yes,18500,21936.0,No,No,18500,19075.0,575.0,3.01,90.24,True,price,Beat on PRICE: Cheaper than Yango (cars)
+15,Light,High,Light/High,No,21280,21936.0,No,Yes,21280,19075.0,-2205.0,-11.56,91.51,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+15,Light,Surge,Light/Surge,No,23130,21936.0,Yes,Yes,21940,19075.0,-2865.0,-15.02,91.77,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+15,Normal,Low,Normal/Low,Yes,18900,21936.0,No,No,18900,19075.0,175.0,0.92,90.44,True,price,Beat on PRICE: Cheaper than Yango (cars)
+15,Normal,Normal,Normal/Normal,Yes,19890,21936.0,Yes,No,18880,19075.0,195.0,1.02,90.43,True,price,Beat on PRICE: Cheaper than Yango (cars)
+15,Normal,High,Normal/High,No,22870,21936.0,Yes,Yes,21940,19075.0,-2865.0,-15.02,91.77,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+15,Normal,Surge,Normal/Surge,No,24860,21936.0,Yes,Yes,21940,19075.0,-2865.0,-15.02,91.77,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+15,Heavy,Low,Heavy/Low,No,20650,21936.0,No,Yes,20650,19075.0,-1575.0,-8.26,91.25,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+15,Heavy,Normal,Heavy/Normal,No,21740,21936.0,No,Yes,21740,19075.0,-2665.0,-13.97,91.69,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+15,Heavy,High,Heavy/High,No,25000,21936.0,Yes,Yes,21940,19075.0,-2865.0,-15.02,91.77,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+15,Heavy,Surge,Heavy/Surge,No,27180,21936.0,Yes,Yes,21940,19075.0,-2865.0,-15.02,91.77,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+15,Peak,Low,Peak/Low,No,21090,21936.0,No,Yes,21090,19075.0,-2015.0,-10.56,91.44,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+15,Peak,Normal,Peak/Normal,No,22200,21936.0,Yes,Yes,21940,19075.0,-2865.0,-15.02,91.77,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+15,Peak,High,Peak/High,No,25530,21936.0,Yes,Yes,21940,19075.0,-2865.0,-15.02,91.77,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+15,Peak,Surge,Peak/Surge,No,27750,21936.0,Yes,Yes,21940,19075.0,-2865.0,-15.02,91.77,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+20,Light,Low,Light/Low,Yes,22480,28060.0,No,No,22480,24400.0,1920.0,7.87,89.29,True,price,Beat on PRICE: Cheaper than Yango (cars)
+20,Light,Normal,Light/Normal,Yes,23670,28060.0,No,No,23670,24400.0,730.0,2.99,89.83,True,price,Beat on PRICE: Cheaper than Yango (cars)
+20,Light,High,Light/High,No,27220,28060.0,No,Yes,27220,24400.0,-2820.0,-11.56,91.15,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+20,Light,Surge,Light/Surge,No,29580,28060.0,Yes,Yes,28060,24400.0,-3660.0,-15.0,91.42,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+20,Normal,Low,Normal/Low,Yes,24170,28060.0,No,No,24170,24400.0,230.0,0.94,90.04,True,price,Beat on PRICE: Cheaper than Yango (cars)
+20,Normal,Normal,Normal/Normal,Yes,25440,28060.0,Yes,No,24160,24400.0,240.0,0.98,90.03,True,price,Beat on PRICE: Cheaper than Yango (cars)
+20,Normal,High,Normal/High,No,29260,28060.0,Yes,Yes,28060,24400.0,-3660.0,-15.0,91.42,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+20,Normal,Surge,Normal/Surge,No,31800,28060.0,Yes,Yes,28060,24400.0,-3660.0,-15.0,91.42,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+20,Heavy,Low,Heavy/Low,No,26420,28060.0,No,Yes,26420,24400.0,-2020.0,-8.28,90.89,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+20,Heavy,Normal,Heavy/Normal,No,27810,28060.0,No,Yes,27810,24400.0,-3410.0,-13.98,91.34,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+20,Heavy,High,Heavy/High,No,31980,28060.0,Yes,Yes,28060,24400.0,-3660.0,-15.0,91.42,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+20,Heavy,Surge,Heavy/Surge,No,34760,28060.0,Yes,Yes,28060,24400.0,-3660.0,-15.0,91.42,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+20,Peak,Low,Peak/Low,No,26980,28060.0,No,Yes,26980,24400.0,-2580.0,-10.57,91.07,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+20,Peak,Normal,Peak/Normal,No,28400,28060.0,Yes,Yes,28060,24400.0,-3660.0,-15.0,91.42,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+20,Peak,High,Peak/High,No,32660,28060.0,Yes,Yes,28060,24400.0,-3660.0,-15.0,91.42,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+20,Peak,Surge,Peak/Surge,No,35500,28060.0,Yes,Yes,28060,24400.0,-3660.0,-15.0,91.42,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+25,Light,Low,Light/Low,Yes,27390,34184.0,No,No,27390,29725.0,2335.0,7.86,89.01,True,price,Beat on PRICE: Cheaper than Yango (cars)
+25,Light,Normal,Light/Normal,Yes,28830,34184.0,No,No,28830,29725.0,895.0,3.01,89.56,True,price,Beat on PRICE: Cheaper than Yango (cars)
+25,Light,High,Light/High,No,33160,34184.0,No,Yes,33160,29725.0,-3435.0,-11.56,90.92,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+25,Light,Surge,Light/Surge,No,36040,34184.0,Yes,Yes,34180,29725.0,-4455.0,-14.99,91.19,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+25,Normal,Low,Normal/Low,Yes,29450,34184.0,No,No,29450,29725.0,275.0,0.93,89.78,True,price,Beat on PRICE: Cheaper than Yango (cars)
+25,Normal,Normal,Normal/Normal,Yes,31000,34184.0,Yes,No,29430,29725.0,295.0,0.99,89.77,True,price,Beat on PRICE: Cheaper than Yango (cars)
+25,Normal,High,Normal/High,No,35650,34184.0,Yes,Yes,34180,29725.0,-4455.0,-14.99,91.19,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+25,Normal,Surge,Normal/Surge,No,38740,34184.0,Yes,Yes,34180,29725.0,-4455.0,-14.99,91.19,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+25,Heavy,Low,Heavy/Low,No,32190,34184.0,No,Yes,32190,29725.0,-2465.0,-8.29,90.65,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+25,Heavy,Normal,Heavy/Normal,No,33880,34184.0,No,Yes,33880,29725.0,-4155.0,-13.98,91.12,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+25,Heavy,High,Heavy/High,No,38960,34184.0,Yes,Yes,34180,29725.0,-4455.0,-14.99,91.19,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+25,Heavy,Surge,Heavy/Surge,No,42350,34184.0,Yes,Yes,34180,29725.0,-4455.0,-14.99,91.19,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+25,Peak,Low,Peak/Low,No,32870,34184.0,No,Yes,32870,29725.0,-3145.0,-10.58,90.84,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+25,Peak,Normal,Peak/Normal,No,34600,34184.0,Yes,Yes,34180,29725.0,-4455.0,-14.99,91.19,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+25,Peak,High,Peak/High,No,39790,34184.0,Yes,Yes,34180,29725.0,-4455.0,-14.99,91.19,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"
+25,Peak,Surge,Peak/Surge,No,43250,34184.0,Yes,Yes,34180,29725.0,-4455.0,-14.99,91.19,False,speed_surge,"Beat on SPEED: Faster than cars, surge pricing active"

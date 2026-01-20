@@ -1,0 +1,28 @@
+# Eléments requis pour le lancer le model: Juste copier ce ficher et lancer le code ci-dessous, l'installation se fera automatiquement
+# Install with: pip install -r requirements.txt
+
+# Core dependencies (required)
+pandas>=2.0.0
+numpy>=1.24.0
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# API Server (optional - for REST API)
+fastapi>=0.104.0
+uvicorn>=0.24.0
+pydantic>=2.0.0
+
+# Database (optional - for data persistence)
+sqlalchemy>=2.0.0
+
+# Caching (optional - for performance)
+redis>=5.0.0
+
+# HTTP Client (optional - for SDK)
+requests>=2.31.0
+aiohttp>=3.9.0
+
+# Development tools
+pytest>=7.4.0
+black>=23.0.0
+flake8>=6.1.0
