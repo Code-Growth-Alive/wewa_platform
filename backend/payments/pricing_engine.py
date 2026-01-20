@@ -178,27 +178,15 @@ class DynamicPricingEngine:
         return {
             'distance_km': round(distance_km, 2),
             'duration_min': round(duration_min, 1),
-            'base_cost': round(base_cost, 0),
-            'target_margin_pct': round(target_margin * 100, 1),
-            'traffic_condition': traffic_condition,
-            'traffic_multiplier': round(traffic_mult, 3),
-            'demand_level': demand_level,
-            'demand_multiplier': round(demand_mult, 3),
-            'combined_multiplier': round(combined_mult, 3),
-            'is_normal_conditions': is_normal_conditions,
-            'uncapped_price': round(uncapped_price, 0),
-            'surge_cap': round(surge_cap, 0),
-            'cap_applied': cap_applied,
-            'surge_applied': surge_applied,
             'our_price': round(our_price, 0),
-            'yango_price': round(yango_price, 0),
-            'savings_cdf': round(savings_cdf, 0),
-            'savings_pct': round(savings_pct, 2),
-            'actual_margin_cdf': round(actual_margin_cdf, 0),
-            'actual_margin_pct': round(actual_margin_pct, 2),
-            'beats_yango': our_price < yango_price,
-            'business_model_explanation': business_model,
-            'value_proposition': value_prop
+            'surge_applied': surge_applied,
+            'traffic_condition': traffic_condition,
+            'demand_level': demand_level,
+            # Internal data for logging/analytics
+            '_base_cost': round(base_cost, 0),
+            '_yango_price': round(yango_price, 0),
+            '_actual_margin_cdf': round(actual_margin_cdf, 0),
+            '_beats_yango': our_price < yango_price
         }
     
     def get_traffic_for_time(self, hour: int, is_weekend: bool = False) -> str:

@@ -157,50 +157,6 @@ class PricingViewSet(viewsets.ViewSet):
         
         response_serializer = PriceCalculationResponseSerializer(result)
         return Response(response_serializer.data)
-    
-    @action(detail=False, methods=['get'])
-    def yango_comparison(self, request):
-        """
-        Compare nos prix avec Yango pour différentes distances.
-        
-        GET /api/payments/pricing/yango_comparison/?max_distance=25
-        """
-        max_distance = int(request.query_params.get('max_distance', 25))
-        
-        config = self.get_active_config()
-        engine = DynamicPricingEngine(config)
-        
-        comparison_data = []
-        
-        for distance in range(1, max_distance + 1):
-            # Prix normal
-            normal = engine.calculate_our_price(
-                distance_km=distance,
-                traffic_condition='normal',
-                demand_level='normal'
-            )
-            
-            # Prix heures de pointe
-            peak = engine.calculate_our_price(
-                distance_km=distance,
-                traffic_condition='peak',
-                demand_level='medium'
-            )
-            
-            comparison_data.append({
-                'distance_km': distance,
-                'duration_min': normal['duration_min'],
-                'yango_price': normal['yango_price'],
-                'our_price_normal': normal['our_price'],
-                'our_price_peak': peak['our_price'],
-                'savings_normal': normal['savings_cdf'],
-                'savings_pct_normal': normal['savings_pct'],
-                'beats_yango_normal': normal['beats_yango'],
-                'beats_yango_peak': peak['beats_yango'],
-                'surge_applied_peak': peak['surge_applied']
-            })
-        
-        return Response(comparison_data)
 
 
 class PaymentViewSet(viewsets.ModelViewSet):
