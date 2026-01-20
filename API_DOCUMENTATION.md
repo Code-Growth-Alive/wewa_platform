@@ -445,3 +445,214 @@ OpenAPI schema available at:
 ```
 http://localhost:8000/api/schema/
 ```
+
+---
+
+## Notification Endpoints
+
+### List Notifications
+```http
+GET /api/notifications/
+Authorization: Bearer {token}
+```
+
+### Get Notification Details
+```http
+GET /api/notifications/{id}/
+```
+
+### Mark Notification as Read
+```http
+POST /api/notifications/{id}/mark_read/
+```
+
+### Mark All Notifications as Read
+```http
+POST /api/notifications/mark_all_read/
+```
+
+### Get Unread Notifications
+```http
+GET /api/notifications/unread/
+```
+
+**Response:**
+```json
+{
+  "count": 5,
+  "notifications": [...]
+}
+```
+
+### Notification Statistics
+```http
+GET /api/notifications/stats/
+```
+
+**Response:**
+```json
+{
+  "total": 50,
+  "unread": 5,
+  "read": 45,
+  "by_type": [
+    {"type": "RIDE_ACCEPTED", "count": 10},
+    {"type": "PAYMENT", "count": 8}
+  ]
+}
+```
+
+---
+
+## Messaging Endpoints
+
+### List Messages
+```http
+GET /api/messages/
+```
+
+### Send Message
+```http
+POST /api/messages/
+```
+**Request Body:**
+```json
+{
+  "recipient": 2,
+  "content": "Bonjour, je suis en route",
+  "ride": 123
+}
+```
+
+### Mark Message as Read
+```http
+POST /api/messages/{id}/mark_read/
+```
+
+### Get Conversations List
+```http
+GET /api/messages/conversations/
+```
+
+**Response:**
+```json
+[
+  {
+    "other_user": {...},
+    "last_message": {...},
+    "unread_count": 3
+  }
+]
+```
+
+### Get Conversation with Specific User
+```http
+GET /api/messages/conversation_with/?user_id=2
+```
+
+---
+
+## SOS Endpoints
+
+### List SOS Alerts
+```http
+GET /api/sos/
+```
+
+### Trigger SOS Alert
+```http
+POST /api/sos/
+```
+**Request Body:**
+```json
+{
+  "latitude": -4.321,
+  "longitude": 15.307,
+  "address": "Avenue de la Liberation",
+  "description": "Accident",
+  "ride": 123
+}
+```
+
+### Resolve SOS (Admin Only)
+```http
+POST /api/sos/{id}/resolve/
+```
+**Request Body:**
+```json
+{
+  "notes": "Police notified, situation resolved"
+}
+```
+
+### Mark as False Alarm
+```http
+POST /api/sos/{id}/false_alarm/
+```
+
+### Get Active SOS Alerts (Admin)
+```http
+GET /api/sos/active/
+```
+
+---
+
+## Rating Endpoints
+
+### List Ratings
+```http
+GET /api/ratings/
+```
+
+### Create Rating
+```http
+POST /api/ratings/
+```
+**Request Body:**
+```json
+{
+  "rated": 5,
+  "score": 5,
+  "comment": "Excellent service!",
+  "punctuality": 5,
+  "courtesy": 5,
+  "safety": 5,
+  "vehicle_condition": 4,
+  "ride": 123
+}
+```
+
+### Get My Ratings Received
+```http
+GET /api/ratings/my_ratings/
+```
+
+### Get Rating Statistics
+```http
+GET /api/ratings/stats/?user_id=5
+```
+
+**Response:**
+```json
+{
+  "average_rating": 4.5,
+  "total_ratings": 120,
+  "five_star": 80,
+  "four_star": 30,
+  "three_star": 8,
+  "two_star": 2,
+  "one_star": 0,
+  "recent_ratings": [...]
+}
+```
+
+---
+
+## Rating Criteria
+
+All criteria are rated from 1-5:
+- **Punctuality**: Respect des horaires
+- **Courtesy**: Amabilité et politesse
+- **Safety**: Conduite sécuritaire
+- **Vehicle Condition**: Propreté et état du véhicule
+
