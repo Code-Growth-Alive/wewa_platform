@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.utils import timezone
 from django.db.models import Q
+from decimal import Decimal
 from .models import Ride, Delivery
 from .serializers import RideSerializer, DeliverySerializer
 from users.models import Customer, Driver
@@ -213,6 +214,82 @@ class RideViewSet(viewsets.ModelViewSet):
             "message": "Course annulée",
             "ride": RideSerializer(ride).data
         })
+    
+    @action(detail=False, methods=['post'])
+    def estimate_price(self, request):
+        """
+        Estimer le prix d'une course avant de la créer.
+        
+        POST /api/rides/estimate_price/
+        {
+            "pickup_lat": -4.321,
+            "pickup_lng": 15.307,
+            "dest_lat": -4.331,
+            "dest_lng": 15.317
+        }
+        """
+        import math
+        
+        pickup_lat = request.data.get('pickup_lat')
+        pickup_lng = request.data.get('pickup_lng')
+        dest_lat = request.data.get('dest_lat')
+        dest_lng = request.data.get('dest_lng')
+        
+        if not all([pickup_lat, pickup_lng, dest_lat, dest_lng]):
+            return Response(
+                {"error": "Toutes les coordonnées sont requises"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            # Calculer la distance
+            lat1, lon1 = float(pickup_lat), float(pickup_lng)
+            lat2, lon2 = float(dest_lat), float(dest_lng)
+            
+            R = 6371
+            dlat = math.radians(lat2 - lat1)
+            dlon = math.radians(lon2 - lon1)
+            
+            a = math.sin(dlat/2)**2 + math.cos(math.radians(lat1)) * \
+                math.cos(math.radians(lat2)) * math.sin(dlon/2)**2
+            c = 2 * math.atan2(math.sqrt(a), math.sqrt(1-a))
+            
+            distance_km = R * c
+            
+            # Utiliser le pricing engine
+            from payments.models import PricingConfig
+            from payments.pricing_engine import DynamicPricingEngine
+            
+            config = PricingConfig.objects.filter(is_active=True).first()
+            if not config:
+                config = PricingConfig.objects.create(
+                    name="Configuration par défaut",
+                    is_active=True
+                )
+            
+            engine = DynamicPricingEngine(config)
+            
+            result = engine.calculate_our_price(
+                distance_km=distance_km,
+                traffic_condition=engine.get_current_traffic_condition(),
+                demand_level='normal',
+                ensure_beat_yango=True,
+                target_discount_pct=3.0
+            )
+            
+            return Response({
+                "distance_km": round(distance_km, 2),
+                "estimated_price": result['our_price'],
+                "estimated_duration_min": result['duration_min'],
+                "surge_applied": result['surge_applied'],
+                "traffic_condition": result['traffic_condition']
+            })
+        
+        except (ValueError, TypeError) as e:
+            return Response(
+                {"error": f"Erreur de calcul: {str(e)}"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
 
 class DeliveryViewSet(viewsets.ModelViewSet):
