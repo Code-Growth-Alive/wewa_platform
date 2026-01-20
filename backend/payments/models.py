@@ -1,6 +1,113 @@
 from django.db import models
 from django.utils import timezone
 from django.db.models import Sum, Q
+from datetime import time
+from decimal import Decimal
+
+
+class PricingConfig(models.Model):
+    """
+    Configuration de tarification dynamique basée sur le modèle Yango.
+    Tous les paramètres sont configurables par l'administrateur.
+    """
+    # Prix de référence Yango en CDF
+    yango_base_fare = models.DecimalField(max_digits=10, decimal_places=2, default=3100, 
+                                          help_text="Prix de base Yango (CDF)")
+    yango_price_per_km = models.DecimalField(max_digits=10, decimal_places=2, default=705,
+                                             help_text="Prix Yango par km (CDF)")
+    yango_price_per_min = models.DecimalField(max_digits=10, decimal_places=2, default=150,
+                                              help_text="Prix Yango par minute (CDF)")
+    
+    # Limite de surge pricing
+    surge_cap_multiplier = models.DecimalField(max_digits=4, decimal_places=2, default=1.15,
+                                               help_text="Multiplicateur maximum (ex: 1.15 = +15%)")
+    
+    # Coûts d'exploitation
+    fuel_cost_per_km = models.DecimalField(max_digits=10, decimal_places=2, default=70,
+                                           help_text="Coût carburant par km (CDF)")
+    time_cost_per_min = models.DecimalField(max_digits=10, decimal_places=2, default=21,
+                                           help_text="Coût temps par minute (CDF)")
+    
+    # Vitesse moyenne
+    average_speed_kmh = models.DecimalField(max_digits=5, decimal_places=2, default=25,
+                                           help_text="Vitesse moyenne (km/h)")
+    
+    # Marges de profit par palier de distance
+    margin_tier_1_3_km = models.DecimalField(max_digits=4, decimal_places=2, default=0.10,
+                                             help_text="Marge pour 1-3 km (ex: 0.10 = 10%)")
+    margin_tier_4_6_km = models.DecimalField(max_digits=4, decimal_places=2, default=0.15,
+                                             help_text="Marge pour 4-6 km")
+    margin_tier_7_10_km = models.DecimalField(max_digits=4, decimal_places=2, default=0.20,
+                                              help_text="Marge pour 7-10 km")
+    margin_tier_11_15_km = models.DecimalField(max_digits=4, decimal_places=2, default=0.25,
+                                               help_text="Marge pour 11-15 km")
+    margin_tier_16_plus_km = models.DecimalField(max_digits=4, decimal_places=2, default=0.28,
+                                                  help_text="Marge pour 16+ km")
+    
+    # Multiplicateurs de trafic
+    traffic_light = models.DecimalField(max_digits=4, decimal_places=2, default=1.0)
+    traffic_normal = models.DecimalField(max_digits=4, decimal_places=2, default=1.15)
+    traffic_moderate = models.DecimalField(max_digits=4, decimal_places=2, default=1.25)
+    traffic_heavy = models.DecimalField(max_digits=4, decimal_places=2, default=1.35)
+    traffic_peak = models.DecimalField(max_digits=4, decimal_places=2, default=1.4)
+    
+    # Multiplicateurs de demande
+    demand_low = models.DecimalField(max_digits=4, decimal_places=2, default=0.9)
+    demand_normal = models.DecimalField(max_digits=4, decimal_places=2, default=1.0)
+    demand_medium = models.DecimalField(max_digits=4, decimal_places=2, default=1.15)
+    demand_high = models.DecimalField(max_digits=4, decimal_places=2, default=1.3)
+    demand_surge = models.DecimalField(max_digits=4, decimal_places=2, default=1.5)
+    
+    # Métadonnées
+    is_active = models.BooleanField(default=True, help_text="Configuration active")
+    name = models.CharField(max_length=100, default="Configuration par défaut")
+    description = models.TextField(blank=True, null=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        db_table = 'pricing_configs'
+        ordering = ['-created_at']
+        verbose_name = "Configuration de tarification"
+        verbose_name_plural = "Configurations de tarification"
+    
+    def __str__(self):
+        return f"{self.name} {'(Active)' if self.is_active else '(Inactive)'}"
+    
+    def get_margin_for_distance(self, distance_km: float) -> Decimal:
+        """Obtenir la marge de profit pour une distance donnée"""
+        if 1 <= distance_km <= 3:
+            return self.margin_tier_1_3_km
+        elif 4 <= distance_km <= 6:
+            return self.margin_tier_4_6_km
+        elif 7 <= distance_km <= 10:
+            return self.margin_tier_7_10_km
+        elif 11 <= distance_km <= 15:
+            return self.margin_tier_11_15_km
+        else:
+            return self.margin_tier_16_plus_km
+    
+    def get_traffic_multiplier(self, traffic_condition: str) -> Decimal:
+        """Obtenir le multiplicateur de trafic"""
+        multipliers = {
+            'light': self.traffic_light,
+            'normal': self.traffic_normal,
+            'moderate': self.traffic_moderate,
+            'heavy': self.traffic_heavy,
+            'peak': self.traffic_peak,
+        }
+        return multipliers.get(traffic_condition, self.traffic_normal)
+    
+    def get_demand_multiplier(self, demand_level: str) -> Decimal:
+        """Obtenir le multiplicateur de demande"""
+        multipliers = {
+            'low': self.demand_low,
+            'normal': self.demand_normal,
+            'medium': self.demand_medium,
+            'high': self.demand_high,
+            'surge': self.demand_surge,
+        }
+        return multipliers.get(demand_level, self.demand_normal)
 
 
 class Payment(models.Model):

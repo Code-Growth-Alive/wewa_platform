@@ -44,14 +44,60 @@ class Ride(models.Model):
     def __str__(self):
         return f"Ride #{self.id} - {self.status}"
 
-    def calculate_price(self):
-        """Calculer le prix basé sur la distance"""
-        if self.distance:
-            base_price = Decimal('1.5')  # Prix de base
-            price_per_km = Decimal('0.5')  # Prix par km
-            self.estimated_price = base_price + (self.distance * price_per_km)
-            return self.estimated_price
-        return Decimal('0')
+    def calculate_price(self, traffic_condition=None, demand_level=None):
+        """
+        Calculer le prix basé sur la distance en utilisant le moteur de pricing dynamique.
+        
+        Args:
+            traffic_condition: Condition du trafic (si None, détection automatique)
+            demand_level: Niveau de demande (si None, utilise 'normal')
+        
+        Returns:
+            Prix estimé en CDF
+        """
+        if not self.distance:
+            return Decimal('0')
+        
+        # Import du moteur de pricing
+        from payments.models import PricingConfig
+        from payments.pricing_engine import DynamicPricingEngine
+        
+        # Récupérer la configuration active
+        config = PricingConfig.objects.filter(is_active=True).first()
+        if not config:
+            config = PricingConfig.objects.create(
+                name="Configuration par défaut",
+                is_active=True
+            )
+        
+        # Créer le moteur
+        engine = DynamicPricingEngine(config)
+        
+        # Déterminer les conditions
+        if traffic_condition is None:
+            traffic_condition = engine.get_current_traffic_condition()
+        
+        if demand_level is None:
+            demand_level = 'normal'
+        
+        # Calculer la durée estimée si nécessaire
+        duration_min = None
+        if self.start_time and self.end_time:
+            duration = (self.end_time - self.start_time).total_seconds() / 60
+            duration_min = float(duration)
+        
+        # Calculer le prix
+        result = engine.calculate_our_price(
+            distance_km=float(self.distance),
+            duration_min=duration_min,
+            traffic_condition=traffic_condition,
+            demand_level=demand_level,
+            ensure_beat_yango=True,
+            target_discount_pct=3.0
+        )
+        
+        self.estimated_price = Decimal(str(result['our_price']))
+        return self.estimated_price
 
 
 class Delivery(models.Model):

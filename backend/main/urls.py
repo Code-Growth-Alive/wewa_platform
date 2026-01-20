@@ -16,7 +16,7 @@ urlpatterns = [
     path('api/', include('motorcycles.urls')),
     path('api/', include('rides.urls')),
     path('api/', include('core.urls')),
-    # path('api/', include('payments.urls')),  # À ajouter
+    path('api/', include('payments.urls')),
     # path('api/', include('notifications.urls')),  # À ajouter
 ]
 
