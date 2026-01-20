@@ -23,6 +23,9 @@ celery==5.3.4
 django-celery-beat==2.7.0
 redis==5.0.1
 
+# History Tracking
+django-simple-history==3.4.0
+
 # File Upload & Storage
 Pillow==10.1.0
 django-storages==1.14.2

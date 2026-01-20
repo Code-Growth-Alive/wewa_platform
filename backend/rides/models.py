@@ -1,6 +1,7 @@
 from django.db import models
 from django.utils import timezone
 from decimal import Decimal
+from simple_history.models import HistoricalRecords
 
 
 class Ride(models.Model):
@@ -31,6 +32,9 @@ class Ride(models.Model):
     
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
+    
+    # History tracking - track status changes, price changes, etc.
+    history = HistoricalRecords()
 
     class Meta:
         db_table = 'rides'
@@ -129,6 +133,9 @@ class Delivery(models.Model):
     
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
+    
+    # History tracking - track delivery status changes
+    history = HistoricalRecords()
 
     class Meta:
         db_table = 'deliveries'

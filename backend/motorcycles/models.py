@@ -1,5 +1,6 @@
 from django.db import models
 from django.utils import timezone
+from simple_history.models import HistoricalRecords
 
 
 class Motorcycle(models.Model):
@@ -21,6 +22,9 @@ class Motorcycle(models.Model):
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
+    
+    # History tracking - track driver assignments, status changes
+    history = HistoricalRecords()
 
     class Meta:
         db_table = 'motorcycles'
@@ -73,6 +77,9 @@ class Maintenance(models.Model):
     
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
+    
+    # History tracking - track maintenance status changes
+    history = HistoricalRecords()
 
     class Meta:
         db_table = 'maintenances'

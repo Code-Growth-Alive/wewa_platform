@@ -3,6 +3,7 @@ from django.utils import timezone
 from django.db.models import Sum, Q
 from datetime import time
 from decimal import Decimal
+from simple_history.models import HistoricalRecords
 
 
 class PricingConfig(models.Model):
@@ -139,6 +140,9 @@ class Payment(models.Model):
     
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
+    
+    # History tracking - critical for financial audit trail
+    history = HistoricalRecords()
 
     class Meta:
         db_table = 'payments'

@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     'django_filters',
     'drf_spectacular',
     'django_celery_beat',  # Celery Beat periodic tasks
+    'simple_history',  # History tracking
     
     # Local apps
     'users',
@@ -42,6 +43,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'simple_history.middleware.HistoryRequestMiddleware',  # Track user changes
 ]
 
 ROOT_URLCONF = 'main.urls'

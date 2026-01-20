@@ -1,6 +1,7 @@
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin, BaseUserManager
 from django.db import models
 from django.utils import timezone
+from simple_history.models import HistoricalRecords
 
 class UserManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
@@ -40,6 +41,12 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['phone', 'role']
+    
+    # History tracking
+    history = HistoricalRecords(
+        excluded_fields=['password', 'last_login'],  # Ne pas tracker les mots de passe
+        history_user_id_field=models.IntegerField(null=True, blank=True),
+    )
 
     class Meta:
         db_table = 'users'
@@ -56,6 +63,9 @@ class Customer(models.Model):
     rating = models.DecimalField(max_digits=3, decimal_places=2, default=0.00)
     total_rides = models.IntegerField(default=0)
     created_at = models.DateTimeField(default=timezone.now)
+    
+    # History tracking
+    history = HistoricalRecords()
 
     class Meta:
         db_table = 'customers'
@@ -82,6 +92,9 @@ class Driver(models.Model):
     own_motorcycle_color = models.CharField(max_length=50, null=True, blank=True)
     
     created_at = models.DateTimeField(default=timezone.now)
+    
+    # History tracking
+    history = HistoricalRecords()
 
     class Meta:
         db_table = 'drivers'
@@ -96,6 +109,9 @@ class Owner(models.Model):
     photo = models.ImageField(upload_to='owners/photos/', null=True, blank=True)
     company_name = models.CharField(max_length=200, null=True, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
+    
+    # History tracking
+    history = HistoricalRecords()
 
     class Meta:
         db_table = 'owners'
