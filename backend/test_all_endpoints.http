@@ -1,0 +1,400 @@
+### Test All Endpoints - Wewa Platform
+### Base URL
+@baseUrl = http://localhost:8000/api
+@token = your_jwt_token_here
+
+################################################################################
+### 1. AUTHENTICATION ENDPOINTS
+################################################################################
+
+### Register new user (Customer)
+POST {{baseUrl}}/auth/register/
+Content-Type: application/json
+
+{
+  "email": "customer@test.com",
+  "password": "TestPass123!",
+  "password2": "TestPass123!",
+  "phone": "+243999000001",
+  "role": "CUSTOMER",
+  "first_name": "Test",
+  "last_name": "Customer"
+}
+
+### Register new driver
+POST {{baseUrl}}/auth/register/
+Content-Type: application/json
+
+{
+  "email": "driver@test.com",
+  "password": "TestPass123!",
+  "password2": "TestPass123!",
+  "phone": "+243999000002",
+  "role": "DRIVER",
+  "first_name": "Test",
+  "last_name": "Driver"
+}
+
+### Login
+POST {{baseUrl}}/auth/login/
+Content-Type: application/json
+
+{
+  "email": "customer@test.com",
+  "password": "TestPass123!"
+}
+
+### Get Profile
+GET {{baseUrl}}/auth/profile/
+Authorization: Bearer {{token}}
+
+################################################################################
+### 2. PRICING CONFIGURATION ENDPOINTS
+################################################################################
+
+### Get Active Pricing Configuration
+GET {{baseUrl}}/pricing-configs/active/
+Authorization: Bearer {{token}}
+
+### List All Pricing Configurations
+GET {{baseUrl}}/pricing-configs/
+Authorization: Bearer {{token}}
+
+### Create Pricing Configuration (Admin only)
+POST {{baseUrl}}/pricing-configs/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Configuration Test",
+  "description": "Configuration pour tests",
+  "base_fare": 2500,
+  "price_per_km": 600,
+  "price_per_min": 120,
+  "surge_cap_multiplier": 1.20,
+  "fuel_cost_per_km": 80,
+  "time_cost_per_min": 25,
+  "average_speed_kmh": 25,
+  "is_active": false
+}
+
+### Update Pricing Configuration (Admin only)
+PATCH {{baseUrl}}/pricing-configs/1/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "base_fare": 2000,
+  "is_active": true
+}
+
+################################################################################
+### 3. PRICING CALCULATION ENDPOINTS
+################################################################################
+
+### Calculate Price with Specific Parameters
+POST {{baseUrl}}/pricing/calculate/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "distance_km": 10.5,
+  "duration_min": 25,
+  "traffic_condition": "normal",
+  "demand_level": "normal"
+}
+
+### Calculate Price with Heavy Traffic
+POST {{baseUrl}}/pricing/calculate/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "distance_km": 5.0,
+  "traffic_condition": "heavy",
+  "demand_level": "medium"
+}
+
+### Calculate Price with Peak Traffic
+POST {{baseUrl}}/pricing/calculate/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "distance_km": 15.0,
+  "traffic_condition": "peak",
+  "demand_level": "high"
+}
+
+### Calculate Price Automatically (Auto-detect conditions)
+POST {{baseUrl}}/pricing/calculate_auto/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "distance_km": 8.5,
+  "duration_min": 20
+}
+
+### Calculate Price Auto (minimal params)
+POST {{baseUrl}}/pricing/calculate_auto/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "distance_km": 12.0
+}
+
+################################################################################
+### 4. RIDE ENDPOINTS
+################################################################################
+
+### Estimate Ride Price (Before creating ride)
+POST {{baseUrl}}/rides/estimate_price/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "pickup_lat": -4.321,
+  "pickup_lng": 15.307,
+  "dest_lat": -4.331,
+  "dest_lng": 15.317
+}
+
+### List Rides
+GET {{baseUrl}}/rides/
+Authorization: Bearer {{token}}
+
+### Create Ride (Customer)
+POST {{baseUrl}}/rides/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "pickup_location": {
+    "latitude": -4.321,
+    "longitude": 15.307,
+    "address": "Avenue de la Liberation, Kinshasa"
+  },
+  "destination": {
+    "latitude": -4.331,
+    "longitude": 15.317,
+    "address": "Gombe Centre, Kinshasa"
+  }
+}
+
+### Get Ride Details
+GET {{baseUrl}}/rides/1/
+Authorization: Bearer {{token}}
+
+### Accept Ride (Driver)
+POST {{baseUrl}}/rides/1/accept/
+Authorization: Bearer {{token}}
+
+### Start Ride (Driver)
+POST {{baseUrl}}/rides/1/start/
+Authorization: Bearer {{token}}
+
+### Complete Ride (Driver)
+POST {{baseUrl}}/rides/1/complete/
+Authorization: Bearer {{token}}
+
+### Cancel Ride
+POST {{baseUrl}}/rides/1/cancel/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "reason": "Customer not available"
+}
+
+################################################################################
+### 5. DELIVERY ENDPOINTS
+################################################################################
+
+### List Deliveries
+GET {{baseUrl}}/deliveries/
+Authorization: Bearer {{token}}
+
+### Create Delivery (Customer)
+POST {{baseUrl}}/deliveries/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "pickup_point": {
+    "latitude": -4.321,
+    "longitude": 15.307,
+    "address": "Restaurant ABC, Kinshasa"
+  },
+  "delivery_point": {
+    "latitude": -4.335,
+    "longitude": 15.320,
+    "address": "Office XYZ, Kinshasa"
+  },
+  "package_description": "Documents importants",
+  "recipient_name": "John Doe",
+  "recipient_phone": "+243999999999"
+}
+
+### Get Delivery Details
+GET {{baseUrl}}/deliveries/1/
+Authorization: Bearer {{token}}
+
+### Accept Delivery (Driver)
+POST {{baseUrl}}/deliveries/1/accept/
+Authorization: Bearer {{token}}
+
+### Pickup Delivery (Driver)
+POST {{baseUrl}}/deliveries/1/pickup/
+Authorization: Bearer {{token}}
+
+### Complete Delivery (Driver)
+POST {{baseUrl}}/deliveries/1/complete/
+Authorization: Bearer {{token}}
+
+################################################################################
+### 6. PAYMENT ENDPOINTS
+################################################################################
+
+### List Payments
+GET {{baseUrl}}/payments/
+Authorization: Bearer {{token}}
+
+### Get Payment Details
+GET {{baseUrl}}/payments/1/
+Authorization: Bearer {{token}}
+
+### Create Payment (Usually auto-created by ride completion)
+POST {{baseUrl}}/payments/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "ride": 1,
+  "amount": 13610.00,
+  "method": "MOBILE_MONEY"
+}
+
+### Process Payment
+POST {{baseUrl}}/payments/1/process/
+Authorization: Bearer {{token}}
+
+### Get Payment Statistics
+GET {{baseUrl}}/payments/stats/
+Authorization: Bearer {{token}}
+
+################################################################################
+### 7. REVENUE ENDPOINTS
+################################################################################
+
+### List Revenues
+GET {{baseUrl}}/revenues/
+Authorization: Bearer {{token}}
+
+### Get Revenue Details
+GET {{baseUrl}}/revenues/1/
+Authorization: Bearer {{token}}
+
+### Get Revenue Statistics
+GET {{baseUrl}}/revenues/stats/
+Authorization: Bearer {{token}}
+
+################################################################################
+### 8. MOTORCYCLE ENDPOINTS
+################################################################################
+
+### List Motorcycles
+GET {{baseUrl}}/motorcycles/
+Authorization: Bearer {{token}}
+
+### Get Motorcycle Details
+GET {{baseUrl}}/motorcycles/1/
+Authorization: Bearer {{token}}
+
+### Create Motorcycle (Admin/Owner)
+POST {{baseUrl}}/motorcycles/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "brand": "Honda",
+  "model": "CG 125",
+  "year": 2022,
+  "license_plate": "KIN-1234-AB",
+  "color": "Rouge",
+  "capacity": 2
+}
+
+################################################################################
+### 9. ERROR CASES / VALIDATION TESTS
+################################################################################
+
+### Invalid Distance (Negative)
+POST {{baseUrl}}/pricing/calculate/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "distance_km": -5,
+  "traffic_condition": "normal",
+  "demand_level": "normal"
+}
+
+### Invalid Traffic Condition
+POST {{baseUrl}}/pricing/calculate/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "distance_km": 10,
+  "traffic_condition": "invalid",
+  "demand_level": "normal"
+}
+
+### Missing Required Field
+POST {{baseUrl}}/pricing/calculate_auto/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "duration_min": 25
+}
+
+### Invalid Coordinates
+POST {{baseUrl}}/rides/estimate_price/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "pickup_lat": 200,
+  "pickup_lng": 15.307,
+  "dest_lat": -4.331,
+  "dest_lng": 15.317
+}
+
+################################################################################
+### 10. ADMIN ENDPOINTS
+################################################################################
+
+### Admin - View All Users
+GET {{baseUrl}}/auth/users/
+Authorization: Bearer {{token}}
+
+### Admin - Update User Status
+PATCH {{baseUrl}}/auth/users/1/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "is_active": false
+}
+
+################################################################################
+### NOTES:
+### 1. Replace {{token}} with actual JWT token after login
+### 2. Update IDs in URLs (e.g., /rides/1/) with actual created resource IDs
+### 3. Some endpoints require specific user roles (CUSTOMER, DRIVER, ADMIN)
+### 4. Test in sequence: Auth -> Pricing -> Rides -> Payments
+### 5. Use VS Code REST Client extension or similar tool
+################################################################################
