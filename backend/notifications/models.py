@@ -175,7 +175,7 @@ class Rating(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     
     class Meta:
-        db_table = 'ratings'
+        db_table = 'user_ratings'
         ordering = ['-created_at']
         indexes = [
             models.Index(fields=['rater', 'rated']),
