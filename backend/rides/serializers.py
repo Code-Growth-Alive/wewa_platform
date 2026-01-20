@@ -56,20 +56,21 @@ class RideSerializer(serializers.ModelSerializer):
         pickup = Location.objects.create(**pickup_data)
         destination = Location.objects.create(**destination_data)
         
-        # Calculer distance et prix
+        # Calculer distance
         distance = Decimal(str(self.calculate_distance(pickup_data, destination_data)))
-        base_price = Decimal('1.5')
-        price_per_km = Decimal('0.5')
-        estimated_price = base_price + (distance * price_per_km)
         
-        # Créer la course
+        # Créer la course avec distance
         ride = Ride.objects.create(
             pickup_location=pickup,
             destination=destination,
             distance=distance,
-            estimated_price=estimated_price,
+            estimated_price=Decimal('0'),  # Sera calculé avec le pricing engine
             **validated_data
         )
+        
+        # Calculer le prix avec le moteur de pricing dynamique
+        estimated_price = ride.calculate_price()
+        ride.save()
         
         return ride
 
@@ -117,9 +118,28 @@ class DeliverySerializer(serializers.ModelSerializer):
         delivery_point = Location.objects.create(**delivery_data)
         
         distance = Decimal(str(self.calculate_distance(pickup_data, delivery_data)))
-        base_cost = Decimal('2.0')
-        cost_per_km = Decimal('0.75')
-        cost = base_cost + (distance * cost_per_km)
+        
+        # Utiliser le pricing engine pour calculer le coût
+        from payments.models import PricingConfig
+        from payments.pricing_engine import DynamicPricingEngine
+        
+        config = PricingConfig.objects.filter(is_active=True).first()
+        if not config:
+            config = PricingConfig.objects.create(
+                name="Configuration par défaut",
+                is_active=True
+            )
+        
+        engine = DynamicPricingEngine(config)
+        result = engine.calculate_our_price(
+            distance_km=float(distance),
+            traffic_condition=engine.get_current_traffic_condition(),
+            demand_level='normal',
+            ensure_beat_yango=True,
+            target_discount_pct=3.0
+        )
+        
+        cost = Decimal(str(result['our_price']))
         
         delivery = Delivery.objects.create(
             pickup_point=pickup,
