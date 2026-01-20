@@ -23,8 +23,6 @@ class PriceCalculationRequestSerializer(serializers.Serializer):
         choices=['low', 'normal', 'medium', 'high', 'surge'],
         default='normal'
     )
-    ensure_beat_yango = serializers.BooleanField(default=True)
-    target_discount_pct = serializers.FloatField(default=3.0, min_value=0, max_value=20)
 
 
 class PriceCalculationResponseSerializer(serializers.Serializer):

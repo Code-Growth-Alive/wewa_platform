@@ -1,5 +1,5 @@
 """
-Moteur de tarification dynamique basé sur le modèle Yango.
+Moteur de tarification dynamique.
 Tous les paramètres sont configurables via PricingConfig.
 """
 from decimal import Decimal
@@ -22,27 +22,6 @@ class DynamicPricingEngine:
             config: Instance de PricingConfig
         """
         self.config = config
-    
-    def calculate_yango_price(self, distance_km: float, duration_min: float = None) -> Decimal:
-        """
-        Calcule le prix Yango pour comparaison.
-        
-        Args:
-            distance_km: Distance en kilomètres
-            duration_min: Durée en minutes (estimée si non fournie)
-        
-        Returns:
-            Prix Yango en CDF
-        """
-        if duration_min is None:
-            duration_min = (distance_km / float(self.config.average_speed_kmh)) * 60
-        
-        yango_price = (
-            float(self.config.yango_base_fare) +
-            (distance_km * float(self.config.yango_price_per_km)) +
-            (duration_min * float(self.config.yango_price_per_min))
-        )
-        return Decimal(str(round(yango_price, 0)))
     
     def calculate_base_cost(self, distance_km: float, duration_min: float = None) -> Decimal:
         """
@@ -68,24 +47,16 @@ class DynamicPricingEngine:
         distance_km: float,
         duration_min: float = None,
         traffic_condition: str = 'normal',
-        demand_level: str = 'normal',
-        ensure_beat_yango: bool = True,
-        target_discount_pct: float = 3.0
+        demand_level: str = 'normal'
     ) -> Dict:
         """
-        Calcule notre prix compétitif basé sur le modèle Yango.
-        
-        BUSINESS MODEL:
-        - Conditions normales: Battre Yango sur le PRIX (1-6% moins cher)
-        - Heures de pointe: Battre Yango sur la VITESSE (jusqu'à +15% autorisé)
+        Calcule le prix de la course.
         
         Args:
             distance_km: Distance en kilomètres
             duration_min: Durée en minutes (estimée si non fournie)
             traffic_condition: 'light', 'normal', 'moderate', 'heavy', 'peak'
             demand_level: 'low', 'normal', 'medium', 'high', 'surge'
-            ensure_beat_yango: Si True, toujours battre Yango en conditions normales
-            target_discount_pct: Objectif de réduction vs Yango (défaut: 3%)
         
         Returns:
             Dictionnaire avec détails du pricing
@@ -93,58 +64,30 @@ class DynamicPricingEngine:
         if duration_min is None:
             duration_min = (distance_km / float(self.config.average_speed_kmh)) * 60
         
-        # Calcul du prix Yango
-        yango_price = float(self.calculate_yango_price(distance_km, duration_min))
-        
         # Calcul du coût de base
         base_cost = float(self.calculate_base_cost(distance_km, duration_min))
         
-        # Marge de profit cible pour cette distance
-        target_margin = float(self.config.get_margin_for_distance(distance_km))
-        
-        # Prix de base avec réduction cible
-        base_discount = target_discount_pct / 100
-        our_base_price = yango_price * (1 - base_discount)
+        # Calcul du prix de base
+        base_price = (
+            float(self.config.base_fare) +
+            (distance_km * float(self.config.price_per_km)) +
+            (duration_min * float(self.config.price_per_min))
+        )
         
         # Multiplicateurs
         traffic_mult = float(self.config.get_traffic_multiplier(traffic_condition))
         demand_mult = float(self.config.get_demand_multiplier(demand_level))
         
-        # Multiplicateur combiné (pondéré à 50%)
-        combined_mult = ((traffic_mult - 1.0) * 0.5 + 1.0) * ((demand_mult - 1.0) * 0.5 + 1.0)
-        our_price = our_base_price * combined_mult
+        # Appliquer les multiplicateurs
+        our_price = base_price * traffic_mult * demand_mult
         
-        # Prix avant plafonnement
-        uncapped_price = our_price
+        # Vérifier si surge pricing appliqué
+        surge_applied = (traffic_mult > 1.0 or demand_mult > 1.0)
         
-        # Plafond de surge: Ne jamais dépasser Yango de plus de 15%
-        surge_cap = yango_price * float(self.config.surge_cap_multiplier)
-        cap_applied = False
-        surge_applied = False
-        
-        # Vérifier si conditions normales
-        is_normal_conditions = (
-            traffic_condition in ['light', 'normal'] and 
-            demand_level in ['low', 'normal']
-        )
-        
-        # Appliquer le plafond de surge
-        if our_price > surge_cap:
-            our_price = surge_cap
-            cap_applied = True
-            surge_applied = True
-        
-        # Logique de compétitivité
-        if is_normal_conditions:
-            # Conditions normales: TOUJOURS battre Yango (au moins 1% moins cher)
-            if ensure_beat_yango and our_price >= yango_price:
-                our_price = yango_price * 0.99
-                cap_applied = True
-                surge_applied = False
-        else:
-            # Conditions extrêmes: Autoriser prix plus élevé (jusqu'à +15%)
-            if our_price > yango_price:
-                surge_applied = True
+        # Plafond de surge
+        max_surge_price = base_price * float(self.config.surge_cap_multiplier)
+        if our_price > max_surge_price:
+            our_price = max_surge_price
         
         # Garantir marge minimum de 5%
         min_acceptable_price = base_cost * 1.05
@@ -153,27 +96,10 @@ class DynamicPricingEngine:
         
         # Arrondir aux 10 CDF les plus proches
         our_price = round(our_price / 10) * 10
-        uncapped_price = round(uncapped_price / 10) * 10
-        
-        # Calculs des économies
-        savings_cdf = yango_price - our_price
-        savings_pct = (savings_cdf / yango_price) * 100 if yango_price > 0 else 0
         
         # Marge réelle
         actual_margin_cdf = our_price - base_cost
         actual_margin_pct = (actual_margin_cdf / our_price) * 100 if our_price > 0 else 0
-        
-        # Explication du business model
-        if is_normal_conditions:
-            business_model = "Battement sur le PRIX: Moins cher que Yango"
-            value_prop = "price"
-        else:
-            if surge_applied:
-                business_model = "Battement sur la VITESSE: Plus rapide que les voitures, surge pricing actif"
-                value_prop = "speed_surge"
-            else:
-                business_model = "Battement sur la VITESSE: Plus rapide que les voitures, prix compétitif"
-                value_prop = "speed_price"
         
         return {
             'distance_km': round(distance_km, 2),
@@ -184,9 +110,8 @@ class DynamicPricingEngine:
             'demand_level': demand_level,
             # Internal data for logging/analytics
             '_base_cost': round(base_cost, 0),
-            '_yango_price': round(yango_price, 0),
             '_actual_margin_cdf': round(actual_margin_cdf, 0),
-            '_beats_yango': our_price < yango_price
+            '_actual_margin_pct': round(actual_margin_pct, 2)
         }
     
     def get_traffic_for_time(self, hour: int, is_weekend: bool = False) -> str:

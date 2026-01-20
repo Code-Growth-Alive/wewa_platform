@@ -7,16 +7,16 @@ from decimal import Decimal
 
 class PricingConfig(models.Model):
     """
-    Configuration de tarification dynamique basée sur le modèle Yango.
+    Configuration de tarification dynamique.
     Tous les paramètres sont configurables par l'administrateur.
     """
-    # Prix de référence Yango en CDF
-    yango_base_fare = models.DecimalField(max_digits=10, decimal_places=2, default=3100, 
-                                          help_text="Prix de base Yango (CDF)")
-    yango_price_per_km = models.DecimalField(max_digits=10, decimal_places=2, default=705,
-                                             help_text="Prix Yango par km (CDF)")
-    yango_price_per_min = models.DecimalField(max_digits=10, decimal_places=2, default=150,
-                                              help_text="Prix Yango par minute (CDF)")
+    # Prix de base
+    base_fare = models.DecimalField(max_digits=10, decimal_places=2, default=2000, 
+                                    help_text="Prix de base (CDF)")
+    price_per_km = models.DecimalField(max_digits=10, decimal_places=2, default=500,
+                                       help_text="Prix par km (CDF)")
+    price_per_min = models.DecimalField(max_digits=10, decimal_places=2, default=100,
+                                        help_text="Prix par minute (CDF)")
     
     # Limite de surge pricing
     surge_cap_multiplier = models.DecimalField(max_digits=4, decimal_places=2, default=1.15,

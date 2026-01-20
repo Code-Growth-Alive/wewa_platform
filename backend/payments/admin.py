@@ -5,7 +5,7 @@ from .models import Payment, Revenue, PricingConfig
 @admin.register(PricingConfig)
 class PricingConfigAdmin(admin.ModelAdmin):
     list_display = [
-        'name', 'is_active', 'yango_base_fare', 'yango_price_per_km',
+        'name', 'is_active', 'base_fare', 'price_per_km',
         'surge_cap_multiplier', 'created_at', 'updated_at'
     ]
     list_filter = ['is_active', 'created_at']
@@ -16,8 +16,8 @@ class PricingConfigAdmin(admin.ModelAdmin):
         ('Informations générales', {
             'fields': ('name', 'description', 'is_active')
         }),
-        ('Prix de référence Yango', {
-            'fields': ('yango_base_fare', 'yango_price_per_km', 'yango_price_per_min')
+        ('Prix de base', {
+            'fields': ('base_fare', 'price_per_km', 'price_per_min')
         }),
         ('Coûts d\'exploitation', {
             'fields': ('fuel_cost_per_km', 'time_cost_per_min', 'average_speed_kmh')

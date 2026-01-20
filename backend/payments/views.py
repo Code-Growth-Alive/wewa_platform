@@ -73,9 +73,7 @@ class PricingViewSet(viewsets.ViewSet):
             "distance_km": 10.5,
             "duration_min": 25,  // optionnel
             "traffic_condition": "normal",  // light, normal, moderate, heavy, peak
-            "demand_level": "normal",  // low, normal, medium, high, surge
-            "ensure_beat_yango": true,
-            "target_discount_pct": 3.0
+            "demand_level": "normal"  // low, normal, medium, high, surge
         }
         """
         serializer = PriceCalculationRequestSerializer(data=request.data)
@@ -94,9 +92,7 @@ class PricingViewSet(viewsets.ViewSet):
             distance_km=data['distance_km'],
             duration_min=data.get('duration_min'),
             traffic_condition=data['traffic_condition'],
-            demand_level=data['demand_level'],
-            ensure_beat_yango=data['ensure_beat_yango'],
-            target_discount_pct=data['target_discount_pct']
+            demand_level=data['demand_level']
         )
         
         response_serializer = PriceCalculationResponseSerializer(result)
@@ -150,9 +146,7 @@ class PricingViewSet(viewsets.ViewSet):
             distance_km=distance_km,
             duration_min=float(duration_min) if duration_min else None,
             traffic_condition=traffic_condition,
-            demand_level=demand_level,
-            ensure_beat_yango=True,
-            target_discount_pct=3.0
+            demand_level=demand_level
         )
         
         response_serializer = PriceCalculationResponseSerializer(result)

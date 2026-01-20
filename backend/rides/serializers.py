@@ -134,9 +134,7 @@ class DeliverySerializer(serializers.ModelSerializer):
         result = engine.calculate_our_price(
             distance_km=float(distance),
             traffic_condition=engine.get_current_traffic_condition(),
-            demand_level='normal',
-            ensure_beat_yango=True,
-            target_discount_pct=3.0
+            demand_level='normal'
         )
         
         cost = Decimal(str(result['our_price']))

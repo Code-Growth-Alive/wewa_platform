@@ -91,9 +91,7 @@ class Ride(models.Model):
             distance_km=float(self.distance),
             duration_min=duration_min,
             traffic_condition=traffic_condition,
-            demand_level=demand_level,
-            ensure_beat_yango=True,
-            target_discount_pct=3.0
+            demand_level=demand_level
         )
         
         self.estimated_price = Decimal(str(result['our_price']))
