@@ -39,18 +39,16 @@ class RideViewSet(viewsets.ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         """Demander une course (US-02 - Customer)"""
-        if request.user.role != 'CUSTOMER':
-            return Response(
-                {"error": "Seuls les clients peuvent demander une course"},
-                status=status.HTTP_403_FORBIDDEN
-            )
+        # Tout utilisateur peut demander une course
+        # Si ce n'est pas un client, on crée automatiquement un profil client
         
         try:
             customer = Customer.objects.get(user=request.user)
         except Customer.DoesNotExist:
-            return Response(
-                {"error": "Profil client introuvable"},
-                status=status.HTTP_404_NOT_FOUND
+            # Créer automatiquement un profil client pour cet utilisateur
+            customer = Customer.objects.create(
+                user=request.user,
+                national_id=f"AUTO-{request.user.id}"
             )
         
         serializer = self.get_serializer(data=request.data)

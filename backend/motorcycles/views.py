@@ -187,11 +187,12 @@ class FleetManagementViewSet(viewsets.ModelViewSet):
     def assign_driver(self, request, pk=None):
         """Assigner un chauffeur à une moto"""
         motorcycle = self.get_object()
-        driver_id = request.data.get('driver_id')
+        # Accepter à la fois driver_id et assigned_driver_id pour compatibilité
+        driver_id = request.data.get('driver_id') or request.data.get('assigned_driver_id')
         
         if not driver_id:
             return Response(
-                {"error": "driver_id requis"},
+                {"error": "driver_id ou assigned_driver_id requis"},
                 status=status.HTTP_400_BAD_REQUEST
             )
         
@@ -199,7 +200,7 @@ class FleetManagementViewSet(viewsets.ModelViewSet):
             driver = Driver.objects.get(id=driver_id)
         except Driver.DoesNotExist:
             return Response(
-                {"error": "Chauffeur introuvable"},
+                {"error": f"Chauffeur avec l'ID {driver_id} introuvable"},
                 status=status.HTTP_404_NOT_FOUND
             )
         

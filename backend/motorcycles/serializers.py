@@ -67,7 +67,7 @@ class MotorcycleAssignDriverSerializer(serializers.Serializer):
             
             return value
         except Driver.DoesNotExist:
-            raise serializers.ValidationError("Chauffeur introuvable")
+            raise serializers.ValidationError(f"Chauffeur avec l'ID {value} introuvable. Vérifiez que l'ID existe.")
 
 
 class DriverBasicSerializer(serializers.ModelSerializer):
