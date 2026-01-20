@@ -13,6 +13,10 @@ from .serializers import (
     SOSResolveSerializer, RatingSerializer, RatingCreateSerializer,
     RatingStatsSerializer
 )
+from .tasks import send_notification_async, trigger_sos_alert_async, send_bulk_notifications
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class NotificationViewSet(viewsets.ModelViewSet):
@@ -104,19 +108,22 @@ class MessageViewSet(viewsets.ModelViewSet):
         ).select_related('sender', 'recipient', 'ride')
     
     def create(self, request, *args, **kwargs):
-        """Envoyer un message"""
+        """Envoyer un message asynchronously"""
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         
         message = serializer.save(sender=request.user)
         
-        # Créer une notification pour le destinataire
-        Notification.objects.create(
-            user=message.recipient,
-            type='SYSTEM',
-            title='Nouveau message',
-            message=f'Vous avez reçu un message de {message.sender.first_name} {message.sender.last_name}'
+        # Créer une notification pour le destinataire de manière ASYNCHRONE
+        send_notification_async.delay(
+            message.recipient.id,
+            'SYSTEM',
+            'Nouveau message',
+            f'Vous avez reçu un message de {message.sender.first_name} {message.sender.last_name}',
+            ride_id=message.ride.id if message.ride else None
         )
+        
+        logger.info(f"Message sent from {request.user.id} to {message.recipient.id}")
         
         return Response(
             MessageSerializer(message).data,
@@ -247,14 +254,28 @@ class SOSViewSet(viewsets.ModelViewSet):
         return SOS.objects.filter(user=user).select_related('location')
     
     def create(self, request, *args, **kwargs):
-        """Déclencher une alerte SOS"""
+        """Déclencher une alerte SOS ASYNCHRONE (INSTANTANÉ)"""
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         
         sos = serializer.save(user=request.user)
         
+        # Déclencher l'alerte de manière ASYNCHRONE et INSTANTANÉE
+        # Utilise Celery pour notification immédiate sans bloquer la requête
+        trigger_sos_alert_async.apply_async(
+            args=[sos.id],
+            priority=10,  # Priorité maximale
+            expires=60  # Expire après 60 secondes si non traité
+        )
+        
+        logger.warning(f"🚨 SOS ALERT triggered by user {request.user.id} - Task dispatched")
+        
         return Response(
-            SOSSerializer(sos).data,
+            {
+                **SOSSerializer(sos).data,
+                'alert_status': 'dispatched',
+                'message': 'Alerte SOS envoyée. Les administrateurs sont notifiés immédiatement.'
+            },
             status=status.HTTP_201_CREATED
         )
     

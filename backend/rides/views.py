@@ -8,7 +8,10 @@ from decimal import Decimal
 from .models import Ride, Delivery
 from .serializers import RideSerializer, DeliverySerializer
 from users.models import Customer, Driver
-from notifications.models import Notification
+from notifications.tasks import send_ride_notifications
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class RideViewSet(viewsets.ModelViewSet):
@@ -92,14 +95,10 @@ class RideViewSet(viewsets.ModelViewSet):
         ride.accepted_time = timezone.now()
         ride.save()
         
-        # Notifier le client
-        Notification.objects.create(
-            user=ride.customer.user,
-            type='RIDE_ACCEPTED',
-            title='Course acceptée',
-            message=f'Votre course a été acceptée par {driver.user.email}',
-            ride=ride
-        )
+        # Notifier le client de manière ASYNCHRONE
+        send_ride_notifications.delay(ride.id, 'accepted')
+        
+        logger.info(f"Ride {ride.id} accepted by driver {driver.id}")
         
         return Response({
             "message": "Course acceptée",
@@ -172,14 +171,10 @@ class RideViewSet(viewsets.ModelViewSet):
         ride.customer.total_rides += 1
         ride.customer.save()
         
-        # Notifier le client
-        Notification.objects.create(
-            user=ride.customer.user,
-            type='RIDE_COMPLETED',
-            title='Course terminée',
-            message=f'Votre course est terminée. Montant: {ride.final_price} CDF. Veuillez procéder au paiement.',
-            ride=ride
-        )
+        # Notifier le client de manière ASYNCHRONE
+        send_ride_notifications.delay(ride.id, 'completed')
+        
+        logger.info(f"Ride {ride.id} completed")
         
         return Response({
             "message": "Course terminée",
