@@ -35,13 +35,13 @@ class RideAdmin(admin.ModelAdmin):
 @admin.register(Delivery)
 class DeliveryAdmin(admin.ModelAdmin):
     list_display = [
-        'id', 'customer', 'driver', 'status', 'estimated_price',
-        'final_price', 'distance', 'request_time', 'package_type', 'created_at'
+        'id', 'customer', 'driver', 'status', 'cost',
+        'distance', 'order_time', 'recipient_name', 'created_at'
     ]
-    list_filter = ['status', 'package_type', 'request_time', 'created_at']
+    list_filter = ['status', 'order_time', 'created_at']
     search_fields = ['customer__user__email', 'driver__user__email', 'id', 'recipient_name']
-    readonly_fields = ['request_time', 'accepted_time', 'pickup_time', 'delivery_time', 'created_at', 'updated_at']
-    date_hierarchy = 'request_time'
+    readonly_fields = ['order_time', 'accepted_time', 'pickup_time', 'delivery_time', 'created_at', 'updated_at']
+    date_hierarchy = 'order_time'
     
     fieldsets = (
         ('Participants', {
@@ -51,18 +51,18 @@ class DeliveryAdmin(admin.ModelAdmin):
             'fields': ('pickup_point', 'delivery_point', 'distance')
         }),
         ('Colis', {
-            'fields': ('package_type', 'package_description', 'package_weight', 'package_value')
+            'fields': ('package_description',)
         }),
         ('Destinataire', {
             'fields': ('recipient_name', 'recipient_phone')
         }),
         ('Prix', {
-            'fields': ('estimated_price', 'final_price')
+            'fields': ('cost',)
         }),
         ('État', {
-            'fields': ('status', 'cancellation_reason')
+            'fields': ('status',)
         }),
         ('Dates', {
-            'fields': ('request_time', 'accepted_time', 'pickup_time', 'delivery_time', 'created_at', 'updated_at')
+            'fields': ('order_time', 'accepted_time', 'pickup_time', 'delivery_time', 'estimated_delivery_time', 'created_at', 'updated_at')
         }),
     )
