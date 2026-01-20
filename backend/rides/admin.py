@@ -1,9 +1,10 @@
 from django.contrib import admin
+from simple_history.admin import SimpleHistoryAdmin
 from .models import Ride, Delivery
 
 
 @admin.register(Ride)
-class RideAdmin(admin.ModelAdmin):
+class RideAdmin(SimpleHistoryAdmin):
     list_display = [
         'id', 'customer', 'driver', 'status', 'estimated_price',
         'final_price', 'distance', 'request_time', 'created_at'
@@ -12,6 +13,7 @@ class RideAdmin(admin.ModelAdmin):
     search_fields = ['customer__user__email', 'driver__user__email', 'id']
     readonly_fields = ['request_time', 'accepted_time', 'start_time', 'end_time', 'created_at', 'updated_at']
     date_hierarchy = 'request_time'
+    history_list_display = ['status', 'estimated_price', 'final_price']
     
     fieldsets = (
         ('Participants', {
@@ -33,7 +35,7 @@ class RideAdmin(admin.ModelAdmin):
 
 
 @admin.register(Delivery)
-class DeliveryAdmin(admin.ModelAdmin):
+class DeliveryAdmin(SimpleHistoryAdmin):
     list_display = [
         'id', 'customer', 'driver', 'status', 'cost',
         'distance', 'order_time', 'recipient_name', 'created_at'
@@ -42,6 +44,7 @@ class DeliveryAdmin(admin.ModelAdmin):
     search_fields = ['customer__user__email', 'driver__user__email', 'id', 'recipient_name']
     readonly_fields = ['order_time', 'accepted_time', 'pickup_time', 'delivery_time', 'created_at', 'updated_at']
     date_hierarchy = 'order_time'
+    history_list_display = ['status', 'cost']
     
     fieldsets = (
         ('Participants', {
