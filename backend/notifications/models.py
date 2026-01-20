@@ -138,3 +138,91 @@ class SOS(models.Model):
             title='SOS Résolue',
             message='Votre alerte SOS a été résolue',
         )
+
+
+class Rating(models.Model):
+    """
+    Système d'évaluation pour les courses
+    """
+    RATING_TYPES = [
+        ('DRIVER_TO_CUSTOMER', 'Chauffeur évalue Client'),
+        ('CUSTOMER_TO_DRIVER', 'Client évalue Chauffeur'),
+    ]
+    
+    # Qui évalue qui
+    rater = models.ForeignKey('users.User', on_delete=models.CASCADE, related_name='ratings_given')
+    rated = models.ForeignKey('users.User', on_delete=models.CASCADE, related_name='ratings_received')
+    
+    rating_type = models.CharField(max_length=30, choices=RATING_TYPES)
+    
+    # Note de 1 à 5
+    score = models.IntegerField()
+    
+    # Commentaire optionnel
+    comment = models.TextField(blank=True, null=True)
+    
+    # Course ou livraison associée
+    ride = models.ForeignKey('rides.Ride', on_delete=models.CASCADE, null=True, blank=True, related_name='ratings')
+    delivery = models.ForeignKey('rides.Delivery', on_delete=models.CASCADE, null=True, blank=True, related_name='ratings')
+    
+    # Critères d'évaluation (optionnels)
+    punctuality = models.IntegerField(null=True, blank=True, help_text="Ponctualité (1-5)")
+    courtesy = models.IntegerField(null=True, blank=True, help_text="Courtoisie (1-5)")
+    safety = models.IntegerField(null=True, blank=True, help_text="Sécurité (1-5)")
+    vehicle_condition = models.IntegerField(null=True, blank=True, help_text="État du véhicule (1-5)")
+    
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        db_table = 'ratings'
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['rater', 'rated']),
+            models.Index(fields=['ride']),
+            models.Index(fields=['created_at']),
+        ]
+        # Une seule évaluation par utilisateur par course
+        unique_together = [['rater', 'ride'], ['rater', 'delivery']]
+    
+    def __str__(self):
+        return f"Rating {self.score}/5 from {self.rater.email} to {self.rated.email}"
+    
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        
+        # Valider le score
+        if not 1 <= self.score <= 5:
+            raise ValidationError({'score': 'Le score doit être entre 1 et 5'})
+        
+        # Valider les critères optionnels
+        for field in ['punctuality', 'courtesy', 'safety', 'vehicle_condition']:
+            value = getattr(self, field)
+            if value is not None and not 1 <= value <= 5:
+                raise ValidationError({field: f'{field} doit être entre 1 et 5'})
+        
+        # Vérifier qu'il y a une course ou livraison
+        if not self.ride and not self.delivery:
+            raise ValidationError('Une course ou livraison doit être associée')
+    
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+        
+        # Mettre à jour la moyenne de l'utilisateur évalué
+        self.update_user_average_rating()
+    
+    def update_user_average_rating(self):
+        """Mettre à jour la note moyenne de l'utilisateur évalué"""
+        from django.db.models import Avg
+        
+        avg_rating = Rating.objects.filter(rated=self.rated).aggregate(Avg('score'))['score__avg']
+        
+        if hasattr(self.rated, 'driver'):
+            self.rated.driver.average_rating = avg_rating or 0
+            self.rated.driver.total_ratings = Rating.objects.filter(rated=self.rated).count()
+            self.rated.driver.save()
+        elif hasattr(self.rated, 'customer'):
+            self.rated.customer.average_rating = avg_rating or 0
+            self.rated.customer.total_ratings = Rating.objects.filter(rated=self.rated).count()
+            self.rated.customer.save()

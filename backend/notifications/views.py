@@ -1,3 +1,399 @@
-from django.shortcuts import render
+from rest_framework import viewsets, status
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated, IsAdminUser
+from django.utils import timezone
+from django.db.models import Q, Count, Avg, Prefetch
+from datetime import timedelta
 
-# Create your views here.
+from .models import Notification, Message, SOS, Rating
+from .serializers import (
+    NotificationSerializer, MessageSerializer, MessageCreateSerializer,
+    ConversationSerializer, SOSSerializer, SOSCreateSerializer,
+    SOSResolveSerializer, RatingSerializer, RatingCreateSerializer,
+    RatingStatsSerializer
+)
+
+
+class NotificationViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet pour gérer les notifications
+    """
+    serializer_class = NotificationSerializer
+    permission_classes = [IsAuthenticated]
+    
+    def get_queryset(self):
+        """Filtrer les notifications par utilisateur"""
+        return Notification.objects.filter(user=self.request.user)
+    
+    @action(detail=True, methods=['post'])
+    def mark_read(self, request, pk=None):
+        """Marquer une notification comme lue"""
+        notification = self.get_object()
+        notification.mark_as_read()
+        
+        return Response({
+            'message': 'Notification marquée comme lue',
+            'notification': NotificationSerializer(notification).data
+        })
+    
+    @action(detail=False, methods=['post'])
+    def mark_all_read(self, request):
+        """Marquer toutes les notifications comme lues"""
+        count = Notification.objects.filter(
+            user=request.user,
+            is_read=False
+        ).update(
+            is_read=True,
+            read_at=timezone.now()
+        )
+        
+        return Response({
+            'message': f'{count} notification(s) marquée(s) comme lue(s)',
+            'count': count
+        })
+    
+    @action(detail=False, methods=['get'])
+    def unread(self, request):
+        """Obtenir les notifications non lues"""
+        notifications = Notification.objects.filter(
+            user=request.user,
+            is_read=False
+        )
+        
+        serializer = self.get_serializer(notifications, many=True)
+        return Response({
+            'count': notifications.count(),
+            'notifications': serializer.data
+        })
+    
+    @action(detail=False, methods=['get'])
+    def stats(self, request):
+        """Statistiques des notifications"""
+        total = Notification.objects.filter(user=request.user).count()
+        unread = Notification.objects.filter(user=request.user, is_read=False).count()
+        
+        by_type = Notification.objects.filter(user=request.user).values('type').annotate(
+            count=Count('id')
+        )
+        
+        return Response({
+            'total': total,
+            'unread': unread,
+            'read': total - unread,
+            'by_type': list(by_type)
+        })
+
+
+class MessageViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet pour la messagerie interne
+    """
+    permission_classes = [IsAuthenticated]
+    
+    def get_serializer_class(self):
+        if self.action == 'create':
+            return MessageCreateSerializer
+        return MessageSerializer
+    
+    def get_queryset(self):
+        """Messages envoyés ou reçus par l'utilisateur"""
+        user = self.request.user
+        return Message.objects.filter(
+            Q(sender=user) | Q(recipient=user)
+        ).select_related('sender', 'recipient', 'ride')
+    
+    def create(self, request, *args, **kwargs):
+        """Envoyer un message"""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        message = serializer.save(sender=request.user)
+        
+        # Créer une notification pour le destinataire
+        Notification.objects.create(
+            user=message.recipient,
+            type='SYSTEM',
+            title='Nouveau message',
+            message=f'Vous avez reçu un message de {message.sender.first_name} {message.sender.last_name}'
+        )
+        
+        return Response(
+            MessageSerializer(message).data,
+            status=status.HTTP_201_CREATED
+        )
+    
+    @action(detail=True, methods=['post'])
+    def mark_read(self, request, pk=None):
+        """Marquer un message comme lu"""
+        message = self.get_object()
+        
+        # Seul le destinataire peut marquer comme lu
+        if message.recipient != request.user:
+            return Response(
+                {'error': 'Vous ne pouvez marquer que vos messages reçus comme lus'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        if not message.is_read:
+            message.is_read = True
+            message.read_at = timezone.now()
+            message.save()
+        
+        return Response({
+            'message': 'Message marqué comme lu',
+            'data': MessageSerializer(message).data
+        })
+    
+    @action(detail=False, methods=['get'])
+    def conversations(self, request):
+        """Liste des conversations avec nombre de messages non lus"""
+        user = request.user
+        
+        # Obtenir tous les utilisateurs avec qui on a échangé
+        sent_to = Message.objects.filter(sender=user).values_list('recipient', flat=True).distinct()
+        received_from = Message.objects.filter(recipient=user).values_list('sender', flat=True).distinct()
+        
+        other_users_ids = set(list(sent_to) + list(received_from))
+        
+        conversations = []
+        for other_user_id in other_users_ids:
+            from users.models import User
+            other_user = User.objects.get(id=other_user_id)
+            
+            # Dernier message
+            last_message = Message.objects.filter(
+                Q(sender=user, recipient=other_user) |
+                Q(sender=other_user, recipient=user)
+            ).order_by('-sent_at').first()
+            
+            # Messages non lus
+            unread_count = Message.objects.filter(
+                sender=other_user,
+                recipient=user,
+                is_read=False
+            ).count()
+            
+            conversations.append({
+                'other_user': other_user,
+                'last_message': last_message,
+                'unread_count': unread_count
+            })
+        
+        # Trier par date du dernier message
+        conversations.sort(key=lambda x: x['last_message'].sent_at if x['last_message'] else timezone.now(), reverse=True)
+        
+        serializer = ConversationSerializer(conversations, many=True)
+        return Response(serializer.data)
+    
+    @action(detail=False, methods=['get'])
+    def conversation_with(self, request):
+        """Obtenir la conversation avec un utilisateur spécifique"""
+        other_user_id = request.query_params.get('user_id')
+        
+        if not other_user_id:
+            return Response(
+                {'error': 'user_id est requis'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        from users.models import User
+        try:
+            other_user = User.objects.get(id=other_user_id)
+        except User.DoesNotExist:
+            return Response(
+                {'error': 'Utilisateur non trouvé'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        messages = Message.objects.filter(
+            Q(sender=request.user, recipient=other_user) |
+            Q(sender=other_user, recipient=request.user)
+        ).order_by('sent_at')
+        
+        # Marquer les messages reçus comme lus
+        Message.objects.filter(
+            sender=other_user,
+            recipient=request.user,
+            is_read=False
+        ).update(is_read=True, read_at=timezone.now())
+        
+        serializer = MessageSerializer(messages, many=True)
+        return Response(serializer.data)
+
+
+class SOSViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet pour gérer les alertes SOS
+    """
+    permission_classes = [IsAuthenticated]
+    
+    def get_serializer_class(self):
+        if self.action == 'create':
+            return SOSCreateSerializer
+        elif self.action == 'resolve':
+            return SOSResolveSerializer
+        return SOSSerializer
+    
+    def get_queryset(self):
+        """Filtrer selon l'utilisateur"""
+        user = self.request.user
+        
+        # Admin voit tout
+        if user.is_staff:
+            return SOS.objects.all().select_related('user', 'location', 'responder')
+        
+        # Utilisateur voit ses propres alertes
+        return SOS.objects.filter(user=user).select_related('location')
+    
+    def create(self, request, *args, **kwargs):
+        """Déclencher une alerte SOS"""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        sos = serializer.save(user=request.user)
+        
+        return Response(
+            SOSSerializer(sos).data,
+            status=status.HTTP_201_CREATED
+        )
+    
+    @action(detail=True, methods=['post'], permission_classes=[IsAdminUser])
+    def resolve(self, request, pk=None):
+        """Résoudre une alerte SOS (Admin uniquement)"""
+        sos = self.get_object()
+        
+        if sos.status == 'RESOLVED':
+            return Response(
+                {'error': 'Cette alerte est déjà résolue'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        serializer = SOSResolveSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        # Résoudre l'alerte
+        from users.models import Admin
+        admin = Admin.objects.get(user=request.user)
+        sos.resolve(admin, serializer.validated_data.get('notes', ''))
+        
+        return Response({
+            'message': 'Alerte SOS résolue',
+            'sos': SOSSerializer(sos).data
+        })
+    
+    @action(detail=True, methods=['post'])
+    def false_alarm(self, request, pk=None):
+        """Marquer comme fausse alerte"""
+        sos = self.get_object()
+        
+        # Seul l'utilisateur ou un admin peut marquer comme fausse alerte
+        if sos.user != request.user and not request.user.is_staff:
+            return Response(
+                {'error': 'Non autorisé'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        sos.status = 'FALSE_ALARM'
+        sos.resolved_at = timezone.now()
+        sos.save()
+        
+        return Response({
+            'message': 'Marquée comme fausse alerte',
+            'sos': SOSSerializer(sos).data
+        })
+    
+    @action(detail=False, methods=['get'], permission_classes=[IsAdminUser])
+    def active(self, request):
+        """Obtenir toutes les alertes actives (Admin)"""
+        active_sos = SOS.objects.filter(status='ACTIVE').select_related('user', 'location')
+        
+        serializer = self.get_serializer(active_sos, many=True)
+        return Response(serializer.data)
+
+
+class RatingViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet pour gérer les évaluations
+    """
+    permission_classes = [IsAuthenticated]
+    
+    def get_serializer_class(self):
+        if self.action == 'create':
+            return RatingCreateSerializer
+        return RatingSerializer
+    
+    def get_queryset(self):
+        """Filtrer les évaluations"""
+        user = self.request.user
+        
+        # Admin voit tout
+        if user.is_staff:
+            return Rating.objects.all().select_related('rater', 'rated', 'ride', 'delivery')
+        
+        # Utilisateur voit ses évaluations données et reçues
+        return Rating.objects.filter(
+            Q(rater=user) | Q(rated=user)
+        ).select_related('rater', 'rated', 'ride', 'delivery')
+    
+    def create(self, request, *args, **kwargs):
+        """Créer une évaluation"""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        # Déterminer le type d'évaluation
+        rated_user = serializer.validated_data['rated']
+        rating_type = 'CUSTOMER_TO_DRIVER' if hasattr(rated_user, 'driver') else 'DRIVER_TO_CUSTOMER'
+        
+        rating = serializer.save(rater=request.user, rating_type=rating_type)
+        
+        # Notifier l'utilisateur évalué
+        Notification.objects.create(
+            user=rated_user,
+            type='SYSTEM',
+            title='Nouvelle évaluation',
+            message=f'Vous avez reçu une évaluation de {rating.score}/5'
+        )
+        
+        return Response(
+            RatingSerializer(rating).data,
+            status=status.HTTP_201_CREATED
+        )
+    
+    @action(detail=False, methods=['get'])
+    def my_ratings(self, request):
+        """Obtenir mes évaluations reçues"""
+        ratings = Rating.objects.filter(rated=request.user).select_related('rater', 'ride', 'delivery')
+        
+        serializer = self.get_serializer(ratings, many=True)
+        return Response(serializer.data)
+    
+    @action(detail=False, methods=['get'])
+    def stats(self, request):
+        """Statistiques d'évaluation de l'utilisateur"""
+        user_id = request.query_params.get('user_id', request.user.id)
+        
+        from users.models import User
+        try:
+            user = User.objects.get(id=user_id)
+        except User.DoesNotExist:
+            return Response(
+                {'error': 'Utilisateur non trouvé'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        ratings = Rating.objects.filter(rated=user)
+        
+        stats = {
+            'average_rating': ratings.aggregate(Avg('score'))['score__avg'] or 0,
+            'total_ratings': ratings.count(),
+            'five_star': ratings.filter(score=5).count(),
+            'four_star': ratings.filter(score=4).count(),
+            'three_star': ratings.filter(score=3).count(),
+            'two_star': ratings.filter(score=2).count(),
+            'one_star': ratings.filter(score=1).count(),
+            'recent_ratings': ratings.order_by('-created_at')[:5]
+        }
+        
+        serializer = RatingStatsSerializer(stats)
+        return Response(serializer.data)

@@ -17,7 +17,7 @@ urlpatterns = [
     path('api/', include('rides.urls')),
     path('api/', include('core.urls')),
     path('api/', include('payments.urls')),
-    # path('api/', include('notifications.urls')),  # À ajouter
+    path('api/', include('notifications.urls')),
 ]
 
 # Servir les fichiers media en développement
