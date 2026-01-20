@@ -150,8 +150,19 @@ class RideViewSet(viewsets.ModelViewSet):
         
         ride.status = 'COMPLETED'
         ride.end_time = timezone.now()
-        ride.final_price = ride.estimated_price
+        
+        # Recalculer le prix final avec le pricing engine en fonction de la durée réelle
+        ride.final_price = ride.calculate_price()
         ride.save()
+        
+        # Créer le paiement automatiquement
+        from payments.models import Payment
+        payment = Payment.objects.create(
+            ride=ride,
+            amount=ride.final_price,
+            method='PENDING',  # Le client choisira la méthode
+            status='PENDING'
+        )
         
         # Mettre à jour statistiques
         ride.driver.total_rides += 1
@@ -165,13 +176,15 @@ class RideViewSet(viewsets.ModelViewSet):
             user=ride.customer.user,
             type='RIDE_COMPLETED',
             title='Course terminée',
-            message='Votre course est terminée. Veuillez procéder au paiement.',
+            message=f'Votre course est terminée. Montant: {ride.final_price} CDF. Veuillez procéder au paiement.',
             ride=ride
         )
         
         return Response({
             "message": "Course terminée",
-            "ride": RideSerializer(ride).data
+            "ride": RideSerializer(ride).data,
+            "payment_id": payment.id,
+            "amount": str(payment.amount)
         })
 
     @action(detail=True, methods=['post'])
