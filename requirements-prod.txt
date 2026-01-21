@@ -22,9 +22,9 @@ redis==5.0.1
 # File Upload
 Pillow==10.1.0
 
-# Notifications
-twilio==8.11.0
-firebase-admin==6.3.0
+# Notifications - Only internal app notifications (Twilio & Firebase removed)
+# twilio==8.11.0
+# firebase-admin==6.3.0
 
 # Security
 django-ratelimit==4.1.0
