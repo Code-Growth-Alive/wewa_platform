@@ -39,13 +39,13 @@ def send_notification_async(self, user_id, notification_type, title, message, **
         
         logger.info(f"Notification {notification.id} sent to user {user_id}")
         
-        # Send push notification if enabled
-        if hasattr(user, 'fcm_token') and user.fcm_token:
-            send_push_notification.delay(user.fcm_token, title, message)
+        # Push notifications - DISABLED FOR NOW
+        # if hasattr(user, 'fcm_token') and user.fcm_token:
+        #     send_push_notification.delay(user.fcm_token, title, message)
         
-        # Send SMS if critical (SOS, PAYMENT)
-        if notification_type in ['SOS', 'PAYMENT'] and user.phone:
-            send_sms_notification.delay(user.phone, message)
+        # SMS notifications - DISABLED FOR NOW
+        # if notification_type in ['SOS', 'PAYMENT'] and user.phone:
+        #     send_sms_notification.delay(user.phone, message)
         
         return notification.id
         
@@ -85,19 +85,19 @@ def trigger_sos_alert_async(self, sos_id):
             )
             notifications_created += 1
             
-            # Send push notification immediately
-            if hasattr(admin.user, 'fcm_token') and admin.user.fcm_token:
-                send_push_notification.apply_async(
-                    args=[admin.user.fcm_token, '🚨 ALERTE SOS', notification.message],
-                    priority=10  # Highest priority
-                )
+            # Push notifications - DISABLED FOR NOW
+            # if hasattr(admin.user, 'fcm_token') and admin.user.fcm_token:
+            #     send_push_notification.apply_async(
+            #         args=[admin.user.fcm_token, '🚨 ALERTE SOS', notification.message],
+            #         priority=10  # Highest priority
+            #     )
             
-            # Send SMS to admin
-            if admin.user.phone:
-                send_sms_notification.apply_async(
-                    args=[admin.user.phone, f"SOS: {sos.user.email} - {sos.location.address}"],
-                    priority=10
-                )
+            # SMS notifications - DISABLED FOR NOW
+            # if admin.user.phone:
+            #     send_sms_notification.apply_async(
+            #         args=[admin.user.phone, f"SOS: {sos.user.email} - {sos.location.address}"],
+            #         priority=10
+            #     )
         
         logger.info(f"SOS alert {sos_id}: {notifications_created} admins notified")
         
@@ -116,75 +116,85 @@ def trigger_sos_alert_async(self, sos_id):
 def send_push_notification(fcm_token, title, message):
     """
     Send push notification via Firebase Cloud Messaging
+    DISABLED FOR NOW - Firebase is not configured
     
     Args:
         fcm_token: Firebase Cloud Messaging token
         title: Notification title
         message: Notification body
     """
-    try:
-        # Import Firebase Admin SDK
-        import firebase_admin
-        from firebase_admin import messaging
-        
-        # Initialize Firebase if not already done
-        if not firebase_admin._apps:
-            # You'll need to add your Firebase credentials
-            # firebase_admin.initialize_app()
-            logger.warning("Firebase not initialized. Push notification skipped.")
-            return
-        
-        # Create message
-        fcm_message = messaging.Message(
-            notification=messaging.Notification(
-                title=title,
-                body=message,
-            ),
-            token=fcm_token,
-        )
-        
-        # Send message
-        response = messaging.send(fcm_message)
-        logger.info(f"Push notification sent: {response}")
-        return response
-        
-    except Exception as e:
-        logger.error(f"Error sending push notification: {e}")
-        return None
+    logger.info(f"Push notification skipped (Firebase disabled): {title}")
+    return None
+    
+    # COMMENTED OUT - Firebase not used for now
+    # try:
+    #     # Import Firebase Admin SDK
+    #     import firebase_admin
+    #     from firebase_admin import messaging
+    #     
+    #     # Initialize Firebase if not already done
+    #     if not firebase_admin._apps:
+    #         # You'll need to add your Firebase credentials
+    #         # firebase_admin.initialize_app()
+    #         logger.warning("Firebase not initialized. Push notification skipped.")
+    #         return
+    #     
+    #     # Create message
+    #     fcm_message = messaging.Message(
+    #         notification=messaging.Notification(
+    #             title=title,
+    #             body=message,
+    #         ),
+    #         token=fcm_token,
+    #     )
+    #     
+    #     # Send message
+    #     response = messaging.send(fcm_message)
+    #     logger.info(f"Push notification sent: {response}")
+    #     return response
+    #     
+    # except Exception as e:
+    #     logger.error(f"Error sending push notification: {e}")
+    #     return None
 
 
 @shared_task
 def send_sms_notification(phone, message):
     """
     Send SMS notification via Twilio
+    DISABLED FOR NOW - Twilio is not configured
     
     Args:
         phone: Phone number in E.164 format
         message: SMS message body
     """
-    try:
-        from twilio.rest import Client
-        from django.conf import settings
-        
-        # Check if Twilio is configured
-        if not hasattr(settings, 'TWILIO_ACCOUNT_SID'):
-            logger.warning("Twilio not configured. SMS notification skipped.")
-            return
-        
-        client = Client(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN)
-        
-        sms = client.messages.create(
-            body=message,
-            from_=settings.TWILIO_PHONE_NUMBER,
-            to=phone
-        )
-        
-        logger.info(f"SMS sent to {phone}: {sms.sid}")
-        return sms.sid
-        
-    except Exception as e:
-        logger.error(f"Error sending SMS: {e}")
-        return None
+    logger.info(f"SMS notification skipped (Twilio disabled) to {phone}: {message[:50]}...")
+    return None
+    
+    # COMMENTED OUT - Twilio not used for now
+    # try:
+    #     from twilio.rest import Client
+    #     from django.conf import settings
+    #     
+    #     # Check if Twilio is configured
+    #     if not hasattr(settings, 'TWILIO_ACCOUNT_SID'):
+    #         logger.warning("Twilio not configured. SMS notification skipped.")
+    #         return
+    #     
+    #     client = Client(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN)
+    #     
+    #     sms = client.messages.create(
+    #         body=message,
+    #         from_=settings.TWILIO_PHONE_NUMBER,
+    #         to=phone
+    #     )
+    #     
+    #     logger.info(f"SMS sent to {phone}: {sms.sid}")
+    #     return sms.sid
+    #     
+    # except Exception as e:
+    #     logger.error(f"Error sending SMS: {e}")
+    #     return None
 
 
 @shared_task
