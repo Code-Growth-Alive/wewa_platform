@@ -1,0 +1,42 @@
+# Core Django
+Django==5.0
+djangorestframework==3.14.0
+django-cors-headers==4.3.1
+
+# Authentication
+djangorestframework-simplejwt==5.3.1
+
+# Database
+psycopg2-binary==2.9.9
+django-filter==23.5
+
+# Geolocation
+django-phonenumber-field==7.3.0
+phonenumbers==8.13.27
+
+# Background Tasks
+celery==5.3.4
+django-celery-beat==2.5.0
+redis==5.0.1
+
+# File Upload
+Pillow==10.1.0
+
+# Notifications
+twilio==8.11.0
+firebase-admin==6.3.0
+
+# Security
+django-ratelimit==4.1.0
+
+# API Documentation
+drf-spectacular==0.27.0
+
+# WSGI Server
+gunicorn==21.2.0
+
+# Environment Variables
+python-decouple==3.8
+
+# Static Files
+whitenoise==6.6.0
