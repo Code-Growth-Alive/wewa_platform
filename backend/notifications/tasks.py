@@ -331,9 +331,30 @@ def send_ride_notifications(ride_id, event_type):
             if ride.driver:
                 send_notification_async.delay(
                     ride.driver.user.id,
-                    'SYSTEM',
+                    'RIDE_CANCELLED',
                     'Course annulée',
                     f'La course #{ride_id} a été annulée',
+                    ride_id=ride_id
+                )
+            send_notification_async.delay(
+                ride.customer.user.id,
+                'RIDE_CANCELLED',
+                'Course annulée',
+                f'Votre course #{ride_id} a été annulée',
+                ride_id=ride_id
+            )
+            
+        elif event_type == 'requested':
+            # Notify available drivers nearby
+            from users.models import Driver
+            available_drivers = Driver.objects.filter(is_available=True, is_active=True)
+            
+            for driver in available_drivers[:10]:  # Notify first 10 available drivers
+                send_notification_async.delay(
+                    driver.user.id,
+                    'RIDE_REQUEST',
+                    'Nouvelle demande de course',
+                    f'Nouvelle course disponible depuis {ride.pickup_location.address}',
                     ride_id=ride_id
                 )
         
@@ -341,3 +362,204 @@ def send_ride_notifications(ride_id, event_type):
         
     except Exception as e:
         logger.error(f"Error sending ride notifications: {e}")
+
+
+@shared_task
+def send_delivery_notifications(delivery_id, event_type):
+    """
+    Send notifications for delivery events
+    
+    Args:
+        delivery_id: ID of the delivery
+        event_type: Type of event (requested, accepted, picked_up, delivered, cancelled)
+    """
+    try:
+        from rides.models import Delivery
+        
+        delivery = Delivery.objects.select_related('customer__user', 'driver__user').get(id=delivery_id)
+        
+        if event_type == 'requested':
+            # Notify available drivers
+            from users.models import Driver
+            available_drivers = Driver.objects.filter(is_available=True, is_active=True)
+            
+            for driver in available_drivers[:10]:
+                send_notification_async.delay(
+                    driver.user.id,
+                    'DELIVERY_REQUEST',
+                    'Nouvelle demande de livraison',
+                    f'Nouvelle livraison de {delivery.pickup_point.address} vers {delivery.delivery_point.address}',
+                    delivery_id=delivery_id
+                )
+                
+        elif event_type == 'accepted':
+            # Notify customer
+            send_notification_async.delay(
+                delivery.customer.user.id,
+                'DELIVERY_ACCEPTED',
+                'Livraison acceptée',
+                f'Votre livraison a été acceptée par {delivery.driver.user.first_name}',
+                delivery_id=delivery_id
+            )
+            
+        elif event_type == 'picked_up':
+            # Notify customer
+            send_notification_async.delay(
+                delivery.customer.user.id,
+                'DELIVERY_PICKED_UP',
+                'Colis récupéré',
+                f'Votre colis a été récupéré par {delivery.driver.user.first_name}',
+                delivery_id=delivery_id
+            )
+            
+        elif event_type == 'delivered':
+            # Notify customer
+            send_notification_async.delay(
+                delivery.customer.user.id,
+                'DELIVERY_DELIVERED',
+                'Colis livré',
+                f'Votre colis a été livré avec succès. Coût: {delivery.cost} CDF',
+                delivery_id=delivery_id
+            )
+            
+        logger.info(f"Delivery {delivery_id} notifications sent for event: {event_type}")
+        
+    except Exception as e:
+        logger.error(f"Error sending delivery notifications: {e}")
+
+
+@shared_task
+def notify_driver_assignment(driver_id, motorcycle_id, action='assigned'):
+    """
+    Notify driver about motorcycle assignment or unassignment
+    
+    Args:
+        driver_id: ID of the driver
+        motorcycle_id: ID of the motorcycle
+        action: 'assigned' or 'unassigned'
+    """
+    try:
+        from users.models import Driver
+        from motorcycles.models import Motorcycle
+        
+        driver = Driver.objects.select_related('user').get(id=driver_id)
+        motorcycle = Motorcycle.objects.get(id=motorcycle_id)
+        
+        if action == 'assigned':
+            send_notification_async.delay(
+                driver.user.id,
+                'MOTORCYCLE_ASSIGNED',
+                'Moto assignée',
+                f'La moto {motorcycle.brand} ({motorcycle.plate_number}) vous a été assignée',
+            )
+        else:
+            send_notification_async.delay(
+                driver.user.id,
+                'MOTORCYCLE_UNASSIGNED',
+                'Moto désassignée',
+                f'La moto {motorcycle.plate_number} ne vous est plus assignée',
+            )
+            
+        logger.info(f"Driver {driver_id} notified of motorcycle {action}")
+        
+    except Exception as e:
+        logger.error(f"Error notifying driver assignment: {e}")
+
+
+@shared_task
+def notify_maintenance_scheduled(maintenance_id):
+    """
+    Notify driver about scheduled maintenance
+    
+    Args:
+        maintenance_id: ID of the maintenance
+    """
+    try:
+        from motorcycles.models import Maintenance
+        
+        maintenance = Maintenance.objects.select_related(
+            'motorcycle__assigned_driver__user'
+        ).get(id=maintenance_id)
+        
+        if maintenance.motorcycle.assigned_driver:
+            driver = maintenance.motorcycle.assigned_driver
+            send_notification_async.delay(
+                driver.user.id,
+                'MAINTENANCE_SCHEDULED',
+                'Maintenance planifiée',
+                f'Maintenance {maintenance.get_type_display()} planifiée pour votre moto {maintenance.motorcycle.plate_number} le {maintenance.scheduled_date.strftime("%d/%m/%Y à %H:%M")}',
+            )
+            
+        logger.info(f"Maintenance {maintenance_id} notification sent")
+        
+    except Exception as e:
+        logger.error(f"Error notifying maintenance: {e}")
+
+
+@shared_task
+def notify_maintenance_completed(maintenance_id):
+    """
+    Notify driver about completed maintenance
+    
+    Args:
+        maintenance_id: ID of the maintenance
+    """
+    try:
+        from motorcycles.models import Maintenance
+        
+        maintenance = Maintenance.objects.select_related(
+            'motorcycle__assigned_driver__user'
+        ).get(id=maintenance_id)
+        
+        if maintenance.motorcycle.assigned_driver:
+            driver = maintenance.motorcycle.assigned_driver
+            cost_info = f"Coût: {maintenance.cost} CDF" if maintenance.cost else ""
+            send_notification_async.delay(
+                driver.user.id,
+                'MAINTENANCE_COMPLETED',
+                'Maintenance terminée',
+                f'La maintenance de votre moto {maintenance.motorcycle.plate_number} est terminée. {cost_info}',
+            )
+            
+        logger.info(f"Maintenance {maintenance_id} completion notification sent")
+        
+    except Exception as e:
+        logger.error(f"Error notifying maintenance completion: {e}")
+
+
+@shared_task
+def notify_payment_received(payment_id):
+    """
+    Notify users about payment received
+    
+    Args:
+        payment_id: ID of the payment
+    """
+    try:
+        from payments.models import Payment
+        
+        payment = Payment.objects.select_related('ride__customer__user', 'ride__driver__user').get(id=payment_id)
+        
+        # Notify customer
+        send_notification_async.delay(
+            payment.ride.customer.user.id,
+            'PAYMENT_RECEIVED',
+            'Paiement confirmé',
+            f'Votre paiement de {payment.amount} CDF a été confirmé',
+            ride_id=payment.ride.id
+        )
+        
+        # Notify driver
+        if payment.ride.driver:
+            send_notification_async.delay(
+                payment.ride.driver.user.id,
+                'PAYMENT_RECEIVED',
+                'Paiement reçu',
+                f'Paiement de {payment.amount} CDF reçu pour la course #{payment.ride.id}',
+                ride_id=payment.ride.id
+            )
+            
+        logger.info(f"Payment {payment_id} notifications sent")
+        
+    except Exception as e:
+        logger.error(f"Error notifying payment: {e}")

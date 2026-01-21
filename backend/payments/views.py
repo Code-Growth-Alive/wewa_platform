@@ -14,6 +14,7 @@ from .serializers import (
     PriceCalculationRequestSerializer, PriceCalculationResponseSerializer
 )
 from .pricing_engine import DynamicPricingEngine
+from notifications.tasks import notify_payment_received
 
 
 class PricingConfigViewSet(viewsets.ModelViewSet):
@@ -193,6 +194,9 @@ class PaymentViewSet(viewsets.ModelViewSet):
         payment = self.get_object()
         
         if payment.process_payment():
+            # Notifier les utilisateurs concernés de manière ASYNCHRONE
+            notify_payment_received.delay(payment.id)
+            
             serializer = self.get_serializer(payment)
             return Response(serializer.data)
         

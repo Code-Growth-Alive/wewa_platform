@@ -13,6 +13,7 @@ from .serializers import (
     DriverBasicSerializer
 )
 from users.models import Driver, Owner
+from notifications.tasks import notify_driver_assignment, notify_maintenance_scheduled, notify_maintenance_completed
 
 
 class MotorcycleViewSet(viewsets.ModelViewSet):
@@ -97,6 +98,9 @@ class MotorcycleViewSet(viewsets.ModelViewSet):
         # Assigner le chauffeur
         motorcycle.assign_driver(driver)
         
+        # Notifier le chauffeur de manière ASYNCHRONE
+        notify_driver_assignment.delay(driver.id, motorcycle.id, 'assigned')
+        
         return Response({
             "message": "Chauffeur assigné avec succès",
             "motorcycle": MotorcycleSerializer(motorcycle).data
@@ -125,6 +129,9 @@ class MotorcycleViewSet(viewsets.ModelViewSet):
         
         motorcycle.assigned_driver = None
         motorcycle.save()
+        
+        # Notifier le chauffeur de manière ASYNCHRONE
+        notify_driver_assignment.delay(driver.id, motorcycle.id, 'unassigned')
         
         return Response({"message": "Chauffeur désassigné avec succès"})
 
@@ -333,6 +340,10 @@ class MaintenanceViewSet(viewsets.ModelViewSet):
                 )
         
         maintenance = serializer.save()
+        
+        # Notifier le chauffeur de manière ASYNCHRONE
+        notify_maintenance_scheduled.delay(maintenance.id)
+        
         return Response(
             MaintenanceSerializer(maintenance).data,
             status=status.HTTP_201_CREATED
@@ -350,6 +361,9 @@ class MaintenanceViewSet(viewsets.ModelViewSet):
             )
         
         maintenance.complete_maintenance()
+        
+        # Notifier le chauffeur de manière ASYNCHRONE
+        notify_maintenance_completed.delay(maintenance.id)
         
         return Response({
             "message": "Maintenance terminée",

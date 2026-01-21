@@ -8,7 +8,7 @@ from decimal import Decimal
 from .models import Ride, Delivery
 from .serializers import RideSerializer, DeliverySerializer
 from users.models import Customer, Driver
-from notifications.tasks import send_ride_notifications
+from notifications.tasks import send_ride_notifications, send_delivery_notifications
 import logging
 
 logger = logging.getLogger(__name__)
@@ -55,8 +55,8 @@ class RideViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         ride = serializer.save(customer=customer)
         
-        # Notifier les chauffeurs disponibles dans un rayon de 500m
-        # TODO: Implémenter notification géolocalisée
+        # Notifier les chauffeurs disponibles de manière ASYNCHRONE
+        send_ride_notifications.delay(ride.id, 'requested')
         
         return Response(
             RideSerializer(ride).data,
@@ -123,6 +123,9 @@ class RideViewSet(viewsets.ModelViewSet):
         ride.status = 'IN_PROGRESS'
         ride.start_time = timezone.now()
         ride.save()
+        
+        # Notifier le client de manière ASYNCHRONE
+        send_ride_notifications.delay(ride.id, 'started')
         
         return Response({
             "message": "Course démarrée",
@@ -202,6 +205,9 @@ class RideViewSet(viewsets.ModelViewSet):
         ride.status = 'CANCELLED'
         ride.cancellation_reason = request.data.get('reason', '')
         ride.save()
+        
+        # Notifier les parties concernées de manière ASYNCHRONE
+        send_ride_notifications.delay(ride.id, 'cancelled')
         
         return Response({
             "message": "Course annulée",
@@ -314,6 +320,9 @@ class DeliveryViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         delivery = serializer.save(customer=customer)
         
+        # Notifier les chauffeurs disponibles de manière ASYNCHRONE
+        send_delivery_notifications.delay(delivery.id, 'requested')
+        
         return Response(
             DeliverySerializer(delivery).data,
             status=status.HTTP_201_CREATED
@@ -342,6 +351,9 @@ class DeliveryViewSet(viewsets.ModelViewSet):
         delivery.accepted_time = timezone.now()
         delivery.save()
         
+        # Notifier le client de manière ASYNCHRONE
+        send_delivery_notifications.delay(delivery.id, 'accepted')
+        
         return Response({
             "message": "Livraison acceptée",
             "delivery": DeliverySerializer(delivery).data
@@ -362,6 +374,9 @@ class DeliveryViewSet(viewsets.ModelViewSet):
         delivery.pickup_time = timezone.now()
         delivery.save()
         
+        # Notifier le client de manière ASYNCHRONE
+        send_delivery_notifications.delay(delivery.id, 'picked_up')
+        
         return Response({
             "message": "Colis récupéré",
             "delivery": DeliverySerializer(delivery).data
@@ -381,6 +396,9 @@ class DeliveryViewSet(viewsets.ModelViewSet):
         delivery.status = 'DELIVERED'
         delivery.delivery_time = timezone.now()
         delivery.save()
+        
+        # Notifier le client de manière ASYNCHRONE
+        send_delivery_notifications.delay(delivery.id, 'delivered')
         
         return Response({
             "message": "Livraison terminée",
