@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wewa Platform - Test Frontend</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .header h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        input[type="number"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        button {
+            background: #667eea;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.3s;
+        }
+        
+        button:hover {
+            background: #5568d3;
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .notification-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .notification-item.unread {
+            background: #e7f3ff;
+            border-left-color: #007bff;
+        }
+        
+        .notification-item h4 {
+            margin-bottom: 5px;
+            color: #333;
+        }
+        
+        .notification-item p {
+            margin-bottom: 5px;
+            color: #666;
+        }
+        
+        .notification-item small {
+            color: #999;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: 500;
+            margin-left: 10px;
+        }
+        
+        .badge.unread {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏍️ Wewa Platform - Test Frontend</h1>
+            <p>Test Celery Tasks & Notifications</p>
+            <div id="userInfo" class="hidden">
+                <strong>Logged in as:</strong> <span id="userName"></span>
+                <button onclick="logout()" class="btn-danger" style="float: right;">Logout</button>
+            </div>
+        </div>
+
+        <!-- Login Section -->
+        <div id="loginSection" class="section">
+            <h2>🔐 Login</h2>
+            <div id="loginStatus"></div>
+            <div class="form-group">
+                <label>Email or Phone</label>
+                <input type="text" id="loginEmail" placeholder="email@example.com or +243999999999">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="loginPassword" placeholder="Enter password">
+            </div>
+            <button onclick="login()">Login</button>
+            <button onclick="quickLogin('customer')" class="btn-secondary">Quick Login (Customer)</button>
+            <button onclick="quickLogin('driver')" class="btn-secondary">Quick Login (Driver)</button>
+        </div>
+
+        <!-- Main Content (Hidden until logged in) -->
+        <div id="mainContent" class="hidden">
+            
+            <!-- Notifications Section -->
+            <div class="section">
+                <h2>🔔 Notifications <span class="badge unread" id="unreadBadge">0</span></h2>
+                <div id="notificationStatus"></div>
+                <div style="margin-bottom: 15px;">
+                    <button onclick="loadNotifications()">Refresh Notifications</button>
+                    <button onclick="markAllAsRead()" class="btn-secondary">Mark All as Read</button>
+                    <button onclick="getStats()">Get Stats</button>
+                </div>
+                <div id="notificationsList">
+                    <div class="loading">Loading notifications...</div>
+                </div>
+            </div>
+
+            <!-- Test Celery Tasks -->
+            <div class="section">
+                <h2>⚙️ Test Celery Tasks</h2>
+                <div id="celeryStatus"></div>
+                <div class="grid">
+                    <div>
+                        <h3>Send Test Email Notification</h3>
+                        <div class="form-group">
+                            <label>Recipient Email</label>
+                            <input type="email" id="emailRecipient" placeholder="test@example.com">
+                        </div>
+                        <div class="form-group">
+                            <label>Subject</label>
+                            <input type="text" id="emailSubject" placeholder="Test Email">
+                        </div>
+                        <div class="form-group">
+                            <label>Message</label>
+                            <textarea id="emailMessage" rows="3" placeholder="Test message from Celery"></textarea>
+                        </div>
+                        <button onclick="sendTestEmail()">Send Test Email</button>
+                    </div>
+
+                    <div>
+                        <h3>Create Test Ride</h3>
+                        <div class="form-group">
+                            <label>Pickup Address</label>
+                            <input type="text" id="pickupAddress" value="Avenue de la Liberation, Kinshasa">
+                        </div>
+                        <div class="form-group">
+                            <label>Destination Address</label>
+                            <input type="text" id="destAddress" value="Gombe Centre, Kinshasa">
+                        </div>
+                        <button onclick="createTestRide()">Create Ride</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- API Info -->
+            <div class="section">
+                <h2>📊 API Configuration</h2>
+                <div class="form-group">
+                    <label>API Base URL</label>
+                    <input type="text" id="apiBaseUrl" value="http://localhost:8000">
+                </div>
+                <button onclick="updateApiUrl()">Update URL</button>
+                <button onclick="testConnection()" class="btn-secondary">Test Connection</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        let API_BASE_URL = 'http://localhost:8000';
+        let AUTH_TOKEN = null;
+        let CURRENT_USER = null;
+        let AUTO_REFRESH_INTERVAL = null;
+
+        // Helper Functions
+        function showStatus(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="status ${type}">${message}</div>`;
+            setTimeout(() => {
+                element.innerHTML = '';
+            }, 5000);
+        }
+
+        function getAuthHeaders() {
+            return {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${AUTH_TOKEN}`
+            };
+        }
+
+        async function apiRequest(endpoint, method = 'GET', body = null) {
+            try {
+                const options = {
+                    method,
+                    headers: getAuthHeaders()
+                };
+                
+                if (body) {
+                    options.body = JSON.stringify(body);
+                }
+
+                const response = await fetch(`${API_BASE_URL}${endpoint}`, options);
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.detail || data.error || 'Request failed');
+                }
+                
+                return data;
+            } catch (error) {
+                throw error;
+            }
+        }
+
+        // Authentication
+        async function login() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            if (!email || !password) {
+                showStatus('loginStatus', 'Please enter email and password', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/users/login/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.detail || 'Login failed');
+                }
+
+                AUTH_TOKEN = data.access;
+                CURRENT_USER = data.user;
+                
+                showStatus('loginStatus', 'Login successful!', 'success');
+                showMainContent();
+                loadNotifications();
+                startAutoRefresh();
+            } catch (error) {
+                showStatus('loginStatus', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        function quickLogin(role) {
+            // For testing - use your test accounts
+            if (role === 'customer') {
+                document.getElementById('loginEmail').value = 'customer@test.com';
+                document.getElementById('loginPassword').value = 'test1234';
+            } else if (role === 'driver') {
+                document.getElementById('loginEmail').value = 'driver@test.com';
+                document.getElementById('loginPassword').value = 'test1234';
+            }
+            showStatus('loginStatus', 'Fill in your test credentials and click Login', 'info');
+        }
+
+        function logout() {
+            AUTH_TOKEN = null;
+            CURRENT_USER = null;
+            stopAutoRefresh();
+            document.getElementById('loginSection').classList.remove('hidden');
+            document.getElementById('mainContent').classList.add('hidden');
+            document.getElementById('userInfo').classList.add('hidden');
+            showStatus('loginStatus', 'Logged out successfully', 'info');
+        }
+
+        function showMainContent() {
+            document.getElementById('loginSection').classList.add('hidden');
+            document.getElementById('mainContent').classList.remove('hidden');
+            document.getElementById('userInfo').classList.remove('hidden');
+            document.getElementById('userName').textContent = `${CURRENT_USER.first_name} ${CURRENT_USER.last_name} (${CURRENT_USER.role})`;
+        }
+
+        // Notifications
+        async function loadNotifications() {
+            if (!AUTH_TOKEN) return;
+
+            try {
+                const notifications = await apiRequest('/api/notifications/');
+                displayNotifications(notifications);
+                updateUnreadCount();
+            } catch (error) {
+                showStatus('notificationStatus', `Error loading notifications: ${error.message}`, 'error');
+            }
+        }
+
+        function displayNotifications(notifications) {
+            const container = document.getElementById('notificationsList');
+            
+            if (!notifications || notifications.length === 0) {
+                container.innerHTML = '<p style="color: #999; text-align: center; padding: 20px;">No notifications yet</p>';
+                return;
+            }
+
+            container.innerHTML = notifications.map(notif => `
+                <div class="notification-item ${!notif.is_read ? 'unread' : ''}">
+                    <h4>${notif.title} ${!notif.is_read ? '<span style="color: #007bff;">●</span>' : ''}</h4>
+                    <p>${notif.message}</p>
+                    <small>Type: ${notif.notification_type} | ${new Date(notif.created_at).toLocaleString()}</small>
+                    ${!notif.is_read ? `<button onclick="markAsRead(${notif.id})" style="margin-top: 10px;">Mark as Read</button>` : ''}
+                </div>
+            `).join('');
+        }
+
+        async function markAsRead(notificationId) {
+            try {
+                await apiRequest(`/api/notifications/${notificationId}/mark_read/`, 'POST');
+                showStatus('notificationStatus', 'Notification marked as read', 'success');
+                loadNotifications();
+            } catch (error) {
+                showStatus('notificationStatus', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function markAllAsRead() {
+            try {
+                await apiRequest('/api/notifications/mark_all_read/', 'POST');
+                showStatus('notificationStatus', 'All notifications marked as read', 'success');
+                loadNotifications();
+            } catch (error) {
+                showStatus('notificationStatus', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function updateUnreadCount() {
+            try {
+                const data = await apiRequest('/api/notifications/unread/');
+                document.getElementById('unreadBadge').textContent = data.count || 0;
+            } catch (error) {
+                console.error('Error getting unread count:', error);
+            }
+        }
+
+        async function getStats() {
+            try {
+                const stats = await apiRequest('/api/notifications/stats/');
+                showStatus('notificationStatus', 
+                    `Total: ${stats.total}, Unread: ${stats.unread}, Read: ${stats.read}`, 
+                    'info');
+            } catch (error) {
+                showStatus('notificationStatus', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        // Celery Tasks
+        async function sendTestEmail() {
+            const recipient = document.getElementById('emailRecipient').value;
+            const subject = document.getElementById('emailSubject').value;
+            const message = document.getElementById('emailMessage').value;
+
+            if (!recipient || !subject || !message) {
+                showStatus('celeryStatus', 'Please fill in all email fields', 'error');
+                return;
+            }
+
+            try {
+                // This would call a Celery task endpoint
+                showStatus('celeryStatus', 'Email task queued (requires Celery worker running)', 'info');
+                
+                // Simulate notification creation
+                console.log('Email would be sent via Celery:', { recipient, subject, message });
+            } catch (error) {
+                showStatus('celeryStatus', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function createTestRide() {
+            const pickup = document.getElementById('pickupAddress').value;
+            const destination = document.getElementById('destAddress').value;
+
+            try {
+                const rideData = {
+                    pickup_location: {
+                        latitude: -4.321,
+                        longitude: 15.307,
+                        address: pickup
+                    },
+                    destination: {
+                        latitude: -4.331,
+                        longitude: 15.317,
+                        address: destination
+                    }
+                };
+
+                const ride = await apiRequest('/api/rides/', 'POST', rideData);
+                showStatus('celeryStatus', 
+                    `Ride created! ID: ${ride.id}, Price: ${ride.estimated_price} CDF`, 
+                    'success');
+                
+                // This should trigger a notification
+                setTimeout(loadNotifications, 1000);
+            } catch (error) {
+                showStatus('celeryStatus', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        // Auto-refresh
+        function startAutoRefresh() {
+            AUTO_REFRESH_INTERVAL = setInterval(() => {
+                loadNotifications();
+            }, 10000); // Refresh every 10 seconds
+        }
+
+        function stopAutoRefresh() {
+            if (AUTO_REFRESH_INTERVAL) {
+                clearInterval(AUTO_REFRESH_INTERVAL);
+                AUTO_REFRESH_INTERVAL = null;
+            }
+        }
+
+        // API Configuration
+        function updateApiUrl() {
+            API_BASE_URL = document.getElementById('apiBaseUrl').value;
+            localStorage.setItem('apiBaseUrl', API_BASE_URL);
+            alert('API URL updated to: ' + API_BASE_URL);
+        }
+
+        async function testConnection() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/`);
+                if (response.ok) {
+                    alert('✅ Connection successful!');
+                } else {
+                    alert('❌ Connection failed: ' + response.status);
+                }
+            } catch (error) {
+                alert('❌ Connection error: ' + error.message);
+            }
+        }
+
+        // Initialize
+        window.onload = function() {
+            const savedUrl = localStorage.getItem('apiBaseUrl');
+            if (savedUrl) {
+                API_BASE_URL = savedUrl;
+                document.getElementById('apiBaseUrl').value = savedUrl;
+            }
+        };
+    </script>
+</body>
+</html>
