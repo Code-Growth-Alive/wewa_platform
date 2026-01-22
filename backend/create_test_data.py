@@ -11,7 +11,8 @@ django.setup()
 
 from django.contrib.auth import get_user_model
 from users.models import Customer, Driver, Owner
-from motorcycles.models import Motorcycle, Location
+from motorcycles.models import Motorcycle
+from core.models import Location
 from rides.models import Ride
 from notifications.models import Notification
 from decimal import Decimal
@@ -28,13 +29,10 @@ def create_test_data():
     customer_user, created = User.objects.get_or_create(
         email='customer@test.com',
         defaults={
-            'first_name': 'Jean',
-            'last_name': 'Dupont',
             'phone': '+243999111111',
             'role': 'CUSTOMER',
             'is_active': True,
-            'email_verified': True,
-            'phone_verified': True
+            'is_verified': True
         }
     )
     if created:
@@ -48,13 +46,10 @@ def create_test_data():
     driver_user1, created = User.objects.get_or_create(
         email='driver@test.com',
         defaults={
-            'first_name': 'Pierre',
-            'last_name': 'Mbala',
             'phone': '+243999222222',
             'role': 'DRIVER',
             'is_active': True,
-            'email_verified': True,
-            'phone_verified': True
+            'is_verified': True
         }
     )
     if created:
@@ -68,13 +63,10 @@ def create_test_data():
     driver_user2, created = User.objects.get_or_create(
         email='driver2@test.com',
         defaults={
-            'first_name': 'Marie',
-            'last_name': 'Kasongo',
             'phone': '+243999333333',
             'role': 'DRIVER',
             'is_active': True,
-            'email_verified': True,
-            'phone_verified': True
+            'is_verified': True
         }
     )
     if created:
@@ -88,13 +80,10 @@ def create_test_data():
     owner_user, created = User.objects.get_or_create(
         email='owner@test.com',
         defaults={
-            'first_name': 'Andre',
-            'last_name': 'Kabila',
             'phone': '+243999444444',
             'role': 'OWNER',
             'is_active': True,
-            'email_verified': True,
-            'phone_verified': True
+            'is_verified': True
         }
     )
     if created:
@@ -116,8 +105,8 @@ def create_test_data():
     driver1, _ = Driver.objects.get_or_create(
         user=driver_user1,
         defaults={
-            'license_number': 'DRV001',
-            'license_expiry': '2026-12-31',
+            'national_id': 'DRV001-NAT',
+            'driver_license': 'DRV001',
             'is_available': True,
             'rating': Decimal('4.5')
         }
@@ -127,8 +116,8 @@ def create_test_data():
     driver2, _ = Driver.objects.get_or_create(
         user=driver_user2,
         defaults={
-            'license_number': 'DRV002',
-            'license_expiry': '2026-12-31',
+            'national_id': 'DRV002-NAT',
+            'driver_license': 'DRV002',
             'is_available': True,
             'rating': Decimal('4.8')
         }
@@ -138,8 +127,8 @@ def create_test_data():
     owner, _ = Owner.objects.get_or_create(
         user=owner_user,
         defaults={
-            'company_name': 'Wewa Motos SARL',
-            'business_license': 'OWN001'
+            'national_id': 'OWN001',
+            'company_name': 'Wewa Motos SARL'
         }
     )
     print(f"✅ Owner profile: {owner}")
@@ -147,25 +136,44 @@ def create_test_data():
     # 3. Create locations
     print("\n3️⃣ Creating test locations...")
     
-    loc1, _ = Location.objects.get_or_create(
+    # Use filter().first() to avoid MultipleObjectsReturned error
+    loc1 = Location.objects.filter(
         latitude=Decimal('-4.321'),
-        longitude=Decimal('15.307'),
-        defaults={'address': 'Avenue de la Liberation, Kinshasa'}
-    )
+        longitude=Decimal('15.307')
+    ).first()
+    
+    if not loc1:
+        loc1 = Location.objects.create(
+            latitude=Decimal('-4.321'),
+            longitude=Decimal('15.307'),
+            address='Avenue de la Liberation, Kinshasa'
+        )
     print(f"✅ Location 1: {loc1.address}")
     
-    loc2, _ = Location.objects.get_or_create(
+    loc2 = Location.objects.filter(
         latitude=Decimal('-4.331'),
-        longitude=Decimal('15.317'),
-        defaults={'address': 'Gombe Centre, Kinshasa'}
-    )
+        longitude=Decimal('15.317')
+    ).first()
+    
+    if not loc2:
+        loc2 = Location.objects.create(
+            latitude=Decimal('-4.331'),
+            longitude=Decimal('15.317'),
+            address='Gombe Centre, Kinshasa'
+        )
     print(f"✅ Location 2: {loc2.address}")
     
-    loc3, _ = Location.objects.get_or_create(
+    loc3 = Location.objects.filter(
         latitude=Decimal('-4.341'),
-        longitude=Decimal('15.327'),
-        defaults={'address': 'Marché Central, Kinshasa'}
-    )
+        longitude=Decimal('15.327')
+    ).first()
+    
+    if not loc3:
+        loc3 = Location.objects.create(
+            latitude=Decimal('-4.341'),
+            longitude=Decimal('15.327'),
+            address='Marché Central, Kinshasa'
+        )
     print(f"✅ Location 3: {loc3.address}")
     
     # 4. Create motorcycles
@@ -175,29 +183,25 @@ def create_test_data():
         plate_number='KIN-001',
         defaults={
             'owner': owner,
-            'driver': driver1,
+            'assigned_driver': driver1,
             'brand': 'Honda',
-            'model': 'CB125F',
-            'year': 2023,
             'color': 'Rouge',
-            'status': 'AVAILABLE'
+            'is_active': True
         }
     )
-    print(f"✅ Motorcycle 1: {moto1.plate_number} - {moto1.brand} {moto1.model}")
+    print(f"✅ Motorcycle 1: {moto1.plate_number} - {moto1.brand}")
     
     moto2, _ = Motorcycle.objects.get_or_create(
         plate_number='KIN-002',
         defaults={
             'owner': owner,
-            'driver': driver2,
+            'assigned_driver': driver2,
             'brand': 'Yamaha',
-            'model': 'YBR125',
-            'year': 2023,
             'color': 'Noir',
-            'status': 'AVAILABLE'
+            'is_active': True
         }
     )
-    print(f"✅ Motorcycle 2: {moto2.plate_number} - {moto2.brand} {moto2.model}")
+    print(f"✅ Motorcycle 2: {moto2.plate_number} - {moto2.brand}")
     
     # 5. Create sample notifications
     print("\n5️⃣ Creating sample notifications...")
@@ -207,7 +211,7 @@ def create_test_data():
         title='Bienvenue sur Wewa!',
         defaults={
             'message': 'Merci de vous être inscrit. Réservez votre première course maintenant!',
-            'notification_type': 'SYSTEM',
+            'type': 'SYSTEM',
             'is_read': False
         }
     )
@@ -219,7 +223,7 @@ def create_test_data():
         title='Nouvelle course disponible',
         defaults={
             'message': 'Une nouvelle demande de course est disponible près de vous.',
-            'notification_type': 'RIDE_REQUESTED',
+            'type': 'RIDE_REQUEST',
             'is_read': False
         }
     )
@@ -236,8 +240,8 @@ def create_test_data():
     print(f"  Driver 2: driver2@test.com / test1234")
     print(f"  Owner:    owner@test.com / test1234")
     print("\n🏍️  Motorcycles:")
-    print(f"  {moto1.plate_number} - {moto1.brand} {moto1.model} (Driver: {driver1.user.first_name})")
-    print(f"  {moto2.plate_number} - {moto2.brand} {moto2.model} (Driver: {driver2.user.first_name})")
+    print(f"  {moto1.plate_number} - {moto1.brand} (Driver: {driver1.user.email})")
+    print(f"  {moto2.plate_number} - {moto2.brand} (Driver: {driver2.user.email})")
     print("\n📍 Locations:")
     print(f"  {loc1.address}")
     print(f"  {loc2.address}")

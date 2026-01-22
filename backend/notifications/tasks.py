@@ -347,7 +347,7 @@ def send_ride_notifications(ride_id, event_type):
         elif event_type == 'requested':
             # Notify available drivers nearby
             from users.models import Driver
-            available_drivers = Driver.objects.filter(is_available=True, is_active=True)
+            available_drivers = Driver.objects.filter(is_available=True, user__is_active=True)
             
             for driver in available_drivers[:10]:  # Notify first 10 available drivers
                 send_notification_async.delay(
@@ -381,7 +381,7 @@ def send_delivery_notifications(delivery_id, event_type):
         if event_type == 'requested':
             # Notify available drivers
             from users.models import Driver
-            available_drivers = Driver.objects.filter(is_available=True, is_active=True)
+            available_drivers = Driver.objects.filter(is_available=True, user__is_active=True)
             
             for driver in available_drivers[:10]:
                 send_notification_async.delay(
