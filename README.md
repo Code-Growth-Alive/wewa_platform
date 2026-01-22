@@ -9,7 +9,7 @@ A comprehensive ride-hailing and delivery platform with intelligent pricing, rea
 - **Smart Pricing**: Dynamic pricing engine that beats competitors by 1-6%
 - **Payment Processing**: Multiple payment methods (Cash, Mobile Money, Card, Wallet)
 - **Notifications**: Real-time push notifications via FCM and email
-- **Messaging**: In-app messaging between customers and drivers
+- **Peer-to-Peer Messaging**: In-app messaging between customers and drivers
 - **SOS System**: Emergency alert system for safety
 - **Rating System**: Multi-criteria rating for service quality
 - **Admin Dashboard**: Complete management interface

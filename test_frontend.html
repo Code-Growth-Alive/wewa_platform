@@ -239,6 +239,36 @@
                 </div>
             </div>
 
+            <!-- Messaging Section -->
+            <div class="section">
+                <h2>💬 Messages</h2>
+                <div id="messageStatus"></div>
+                <div class="grid">
+                    <div>
+                        <h3>Send Message</h3>
+                        <div class="form-group">
+                            <label>Recipient Email</label>
+                            <input type="text" id="recipientEmail" placeholder="driver@test.com">
+                        </div>
+                        <div class="form-group">
+                            <label>Message</label>
+                            <textarea id="messageContent" rows="4" placeholder="Type your message..."></textarea>
+                        </div>
+                        <button onclick="sendMessage()">Send Message</button>
+                    </div>
+                    <div>
+                        <h3>Conversations</h3>
+                        <button onclick="loadConversations()" class="btn-secondary">Load Conversations</button>
+                        <div id="conversationsList" style="margin-top: 10px;"></div>
+                    </div>
+                </div>
+                <div style="margin-top: 20px;">
+                    <h3>Messages</h3>
+                    <button onclick="loadMessages()">Refresh Messages</button>
+                    <div id="messagesList" style="margin-top: 10px;"></div>
+                </div>
+            </div>
+
             <!-- Test Celery Tasks -->
             <div class="section">
                 <h2>⚙️ Test Celery Tasks</h2>
@@ -577,6 +607,7 @@
         function startAutoRefresh() {
             AUTO_REFRESH_INTERVAL = setInterval(() => {
                 loadNotifications();
+                loadMessages();
             }, 10000); // Refresh every 10 seconds
         }
 
@@ -605,6 +636,119 @@
             } catch (error) {
                 alert('❌ Connection error: ' + error.message);
             }
+        }
+
+        // Messaging Functions
+        async function sendMessage() {
+            const recipientEmail = document.getElementById('recipientEmail').value;
+            const content = document.getElementById('messageContent').value;
+
+            if (!recipientEmail || !content) {
+                showStatus('messageStatus', 'Please fill in recipient and message', 'error');
+                return;
+            }
+
+            try {
+                // Get recipient user ID
+                const response = await fetch(`${API_BASE_URL}/api/auth/users/?search=${recipientEmail}`, {
+                    headers: getAuthHeaders()
+                });
+                const users = await response.json();
+                
+                if (!users.results || users.results.length === 0) {
+                    showStatus('messageStatus', 'User not found', 'error');
+                    return;
+                }
+
+                const recipientId = users.results[0].id;
+
+                const message = await apiRequest('/api/messages/', 'POST', {
+                    recipient: recipientId,
+                    content: content
+                });
+
+                showStatus('messageStatus', '✅ Message sent!', 'success');
+                document.getElementById('messageContent').value = '';
+                loadMessages();
+            } catch (error) {
+                showStatus('messageStatus', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function loadMessages() {
+            if (!AUTH_TOKEN) return;
+
+            try {
+                const data = await apiRequest('/api/messages/');
+                const messages = data.results || data;
+                displayMessages(messages);
+            } catch (error) {
+                showStatus('messageStatus', `Error loading messages: ${error.message}`, 'error');
+            }
+        }
+
+        function displayMessages(messages) {
+            const container = document.getElementById('messagesList');
+            
+            if (!messages || !Array.isArray(messages) || messages.length === 0) {
+                container.innerHTML = '<p style="color: #999; text-align: center; padding: 20px;">No messages yet</p>';
+                return;
+            }
+
+            container.innerHTML = messages.slice(0, 10).map(msg => {
+                const isSent = msg.sender.id === CURRENT_USER.id;
+                return `
+                    <div class="notification-item ${!msg.is_read && !isSent ? 'unread' : ''}" style="border-left-color: ${isSent ? '#6c757d' : '#667eea'};">
+                        <h4>${isSent ? '→ To' : '← From'}: ${isSent ? msg.recipient.email : msg.sender.email}</h4>
+                        <p>${msg.content}</p>
+                        <small>${new Date(msg.sent_at).toLocaleString()} ${!msg.is_read && !isSent ? '(Unread)' : ''}</small>
+                        ${!msg.is_read && !isSent ? `<button onclick="markMessageRead(${msg.id})" style="margin-top: 10px;">Mark as Read</button>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function markMessageRead(messageId) {
+            try {
+                await apiRequest(`/api/messages/${messageId}/mark_read/`, 'POST');
+                showStatus('messageStatus', 'Message marked as read', 'success');
+                loadMessages();
+            } catch (error) {
+                showStatus('messageStatus', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function loadConversations() {
+            try {
+                const data = await apiRequest('/api/messages/conversations/');
+                displayConversations(data);
+            } catch (error) {
+                showStatus('messageStatus', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        function displayConversations(conversations) {
+            const container = document.getElementById('conversationsList');
+            
+            if (!conversations || conversations.length === 0) {
+                container.innerHTML = '<p style="color: #999;">No conversations</p>';
+                return;
+            }
+
+            container.innerHTML = conversations.map(conv => `
+                <div style="padding: 10px; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 5px;">
+                    <strong>${conv.other_user.email}</strong>
+                    ${conv.unread_count > 0 ? `<span class="badge unread">${conv.unread_count}</span>` : ''}
+                    <br><small>${conv.last_message ? conv.last_message.content.substring(0, 50) + '...' : 'No messages'}</small>
+                </div>
+            `).join('');
+        }
+
+        function getAuthHeaders() {
+            return {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${AUTH_TOKEN}`
+            };
         }
 
         // Initialize
