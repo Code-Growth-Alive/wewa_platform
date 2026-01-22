@@ -68,11 +68,33 @@ FCM_SERVER_KEY=your-fcm-server-key
 
 ## Deployment
 
-### Using the deployment script
+### cPanel Deployment (Current Setup)
+
+The platform is currently configured for cPanel hosting with:
+- **Shared Python environment** (`~/env`) used across all projects
+- **SQLite database** for testing and development
+- **Redis app** managed via cPanel
+- **Passenger WSGI** for serving the application
+
+Simply run the deployment script:
 
 ```bash
 ./deploy.sh
 ```
+
+This will:
+1. Pull latest code from Git
+2. Install dependencies to shared environment
+3. Run migrations on SQLite database
+4. Collect static files
+5. Restart application via Passenger
+
+### Migration to Customer Server
+
+When moving to the customer's server, you'll migrate to:
+- **PostgreSQL** database
+- **Dedicated Redis** instance
+- Update `.env` with production database credentials
 
 ### Manual deployment with Passenger
 
@@ -106,11 +128,12 @@ wewa_platform/
 ## Technology Stack
 
 - **Backend**: Django 5.1.5, Django REST Framework
-- **Database**: PostgreSQL/SQLite
-- **Async Tasks**: Celery + Redis
+- **Database**: SQLite (testing), PostgreSQL (production)
+- **Async Tasks**: Celery + Redis (via cPanel App)
 - **Authentication**: JWT (Simple JWT)
 - **Notifications**: Firebase Cloud Messaging (FCM)
 - **API Documentation**: drf-spectacular (OpenAPI 3.0)
+- **Server**: Passenger WSGI (cPanel)
 
 ## License
 
