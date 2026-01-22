@@ -8,10 +8,8 @@ djangorestframework-simplejwt
 django-allauth
 
 # Database
-psycopg2-binary
 django-filter
 sqlalchemy
-dj-database-url
 python-decouple
 
 # Geolocation
