@@ -1,25 +1,47 @@
 import sys
 import os
 
-# Path to your project directory
-INTERP = os.path.join(os.environ['HOME'], 'wewa_platform', 'env', 'bin', 'python')
+# Try to use shared environment Python from cPanel, fallback to system Python
+INTERP = os.path.join(os.environ['HOME'], 'env', 'bin', 'python')
 
-# Use the virtual environment Python
-if sys.executable != INTERP:
+# Only switch interpreter if the path exists and is different
+if os.path.exists(INTERP) and sys.executable != INTERP:
+    os.execl(INTERP, INTERP, *sys.argv)
+import sys
+import os
+
+# Try to use shared environment Python from cPanel, fallback to system Python
+INTERP = os.path.join(os.environ['HOME'], 'env', 'bin', 'python')
+
+# Only switch interpreter if the path exists and is different
+if os.path.exists(INTERP) and sys.executable != INTERP:
     os.execl(INTERP, INTERP, *sys.argv)
 
 # Add the project directory to the system path
-sys.path.insert(0, os.path.join(os.environ['HOME'], 'wewa_platform', 'backend'))
+project_home = os.path.join(os.environ['HOME'], 'wewa_platform')
+sys.path.insert(0, os.path.join(project_home, 'backend'))
 
-# Set the Django settings module
-os.environ['DJANGO_SETTINGS_MODULE'] = 'main.settings_prod'
+# Set the Django settings module - use production if .env exists, else default
+env_file = os.path.join(project_home, '.env')
+if os.path.exists(env_file):
+    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'main.settings_prod')
+else:
+    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'main.settings')
 
-# Load environment variables from .env file
-from pathlib import Path
-env_file = Path(os.environ['HOME']) / 'wewa_platform' / '.env'
-if env_file.exists():
-    from decouple import Config, RepositoryEnv
-    config = Config(RepositoryEnv(str(env_file)))
+# Import the WSGI application
+from django.core.wsgi import get_wsgi_application
+application = get_wsgi_application()
+
+# Add the project directory to the system path
+project_home = os.path.join(os.environ['HOME'], 'wewa_platform')
+sys.path.insert(0, os.path.join(project_home, 'backend'))
+
+# Set the Django settings module - use production if .env exists, else default
+env_file = os.path.join(project_home, '.env')
+if os.path.exists(env_file):
+    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'main.settings_prod')
+else:
+    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'main.settings')
 
 # Import the WSGI application
 from django.core.wsgi import get_wsgi_application
