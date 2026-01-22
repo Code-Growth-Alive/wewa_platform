@@ -21,6 +21,7 @@ class RideViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         
+        # Allow all authenticated users to see rides
         if user.role == 'CUSTOMER':
             return Ride.objects.filter(customer__user=user).select_related(
                 'customer__user', 'driver__user', 'pickup_location', 'destination'
@@ -30,33 +31,45 @@ class RideViewSet(viewsets.ModelViewSet):
             return Ride.objects.filter(
                 Q(driver__user=user) | Q(status='PENDING')
             ).select_related('customer__user', 'driver__user', 'pickup_location', 'destination')
-        elif user.role == 'ADMIN':
+        elif user.role == 'ADMIN' or user.is_superuser:
             return Ride.objects.all().select_related(
                 'customer__user', 'driver__user', 'pickup_location', 'destination'
             )
         
-        return Ride.objects.none()
+        # For any other authenticated user, allow them to see their rides
+        # This enables any user type to request rides
+        try:
+            customer = Customer.objects.get(user=user)
+            return Ride.objects.filter(customer=customer).select_related(
+                'customer__user', 'driver__user', 'pickup_location', 'destination'
+            )
+        except Customer.DoesNotExist:
+            return Ride.objects.none()
 
     def create(self, request, *args, **kwargs):
-        """Demander une course (US-02 - Customer)"""
-        # Tout utilisateur peut demander une course
-        # Si ce n'est pas un client, on crée automatiquement un profil client
+        """Demander une course - Available to ALL authenticated users without restrictions"""
+        # Any authenticated user can request a ride
+        # Auto-create Customer profile if needed
         
         try:
             customer = Customer.objects.get(user=request.user)
         except Customer.DoesNotExist:
-            # Créer automatiquement un profil client pour cet utilisateur
+            # Automatically create customer profile for any user
             customer = Customer.objects.create(
                 user=request.user,
-                national_id=f"AUTO-{request.user.id}"
+                national_id=f"AUTO-{request.user.id}",
+                phone_verified=True  # Auto-verify for ease of use
             )
+            logger.info(f"Auto-created customer profile for user {request.user.id}")
         
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         ride = serializer.save(customer=customer)
         
-        # Notifier les chauffeurs disponibles de manière ASYNCHRONE
+        # Notify available drivers ASYNCHRONOUSLY
         send_ride_notifications.delay(ride.id, 'requested')
+        
+        logger.info(f"Ride {ride.id} created by user {request.user.id} (any role allowed)")
         
         return Response(
             RideSerializer(ride).data,
