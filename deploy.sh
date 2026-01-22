@@ -4,7 +4,7 @@ echo "🚀 Démarrage du déploiement Wewa Platform..."
 
 # Variables
 PROJECT_DIR="$HOME/wewa_platform"
-VENV_DIR="$PROJECT_DIR/env"
+VENV_DIR="$HOME/env"  # Shared cPanel Python environment
 BACKEND_DIR="$PROJECT_DIR/backend"
 
 # Couleurs pour les logs
@@ -55,49 +55,29 @@ log_info "Environnement virtuel activé"
 
 # 5. Mettre à jour les dépendances
 log_info "Mise à jour des dépendances..."
-pip install --upgrade pip
-pip install -r requirements-prod.txt
+pip install -r requirements-prod.txt --user
 log_info "Dépendances installées"
 
 # 6. Collecter les fichiers statiques
 cd $BACKEND_DIR
 log_info "Collecte des fichiers statiques..."
-python manage.py collectstatic --noinput --settings=main.settings_prod
+python manage.py collectstatic --noinput
 log_info "Fichiers statiques collectés"
 
 # 7. Effectuer les migrations
 log_info "Application des migrations..."
 python manage.py migrate --settings=main.settings_prod
-log_info "Migrations appliquées"
+log_info "Migrations app
 
-# 8. Redémarrer les services
-log_info "Redémarrage des services..."
+# 8. Redémarrer l'application
+log_info "Redémarrage de l'application..."
 
-# Arrêter Celery
-pkill -f 'celery worker' || log_warning "Celery worker n'était pas en cours d'exécution"
-pkill -f 'celery beat' || log_warning "Celery beat n'était pas en cours d'exécution"
-pkill -f 'gunicorn' || log_warning "Gunicorn n'était pas en cours d'exécution"
+# Touch passenger_wsgi.py to restart the app via Passenger
+touch $PROJECT_DIR/passenger_wsgi.py
+log_info "Application redémarrée via Passenger"
 
-# Attendre un peu
-sleep 2
-
-# Démarrer Celery Worker
-nohup celery -A main worker --loglevel=info > $PROJECT_DIR/logs/celery_worker.log 2>&1 &
-log_info "Celery Worker démarré"
-
-# Démarrer Celery Beat
-nohup celery -A main beat --loglevel=info > $PROJECT_DIR/logs/celery_beat.log 2>&1 &
-log_info "Celery Beat démarré"
-
-# Démarrer Gunicorn
-nohup gunicorn main.wsgi:application \
-    --bind 127.0.0.1:8000 \
-    --workers 4 \
-    --timeout 120 \
-    --access-logfile $PROJECT_DIR/logs/gunicorn_access.log \
-    --error-logfile $PROJECT_DIR/logs/gunicorn_error.log \
-    --daemon
-log_info "Gunicorn démarré"
+# Note: Redis is managed separately via cPanel App
+log_info "Redis app running via cPanel (no restart needed)"
 
 # 9. Vérifier que tout fonctionne
 sleep 3
@@ -119,18 +99,15 @@ else
     log_error "Gunicorn: Arrêté ✗"
 fi
 
-# 10. Résumé
-echo ""
-echo "========================================"
-log_info "Déploiement terminé avec succès!"
-echo "========================================"
-echo ""
-echo "📊 Vérifiez les logs:"
-echo "  - Gunicorn: tail -f $PROJECT_DIR/logs/gunicorn_error.log"
-echo "  - Celery Worker: tail -f $PROJECT_DIR/logs/celery_worker.log"
-echo "  - Celery Beat: tail -f $PROJECT_DIR/logs/celery_beat.log"
+# 10. 2
+log_info "Application configurée et prête"Configuration:"
+echo "  - Database: SQLite (db.sqlite3)"
+echo "  - Environment: Shared cPanel Python env"
+echo "  - Redis: Running via cPanel App"
+echo "  - Server: Passenger WSGI"
 echo ""
 echo "🌐 Testez votre site:"
 echo "  - https://wewa.havenportail.com/admin/"
 echo "  - https://wewa.havenportail.com/api/users/login/"
 echo ""
+echo "📝 Note: Migrez vers PostgreSQL lors du passage au serveur client
