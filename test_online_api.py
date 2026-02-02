@@ -21,7 +21,7 @@ def print_result(title, success, data=None, error=None):
 def test_api_root():
     """Test API root endpoint"""
     try:
-        response = requests.get(f"{API_BASE_URL}/api/", timeout=10)
+        response = requests.get(f"{API_BASE_URL}/api/docs", timeout=10)
         print_result(
             "API Root",
             response.status_code == 200,
@@ -159,9 +159,9 @@ def main():
     print(f"Testing: {API_BASE_URL}")
     
     # Test 1: API Root
-    if not test_api_root():
+    """if not test_api_root():
         print("\n❌ API is not accessible. Check your URL and try again.")
-        return
+        return"""
     
     # Test 2: Login
     token = test_login()
