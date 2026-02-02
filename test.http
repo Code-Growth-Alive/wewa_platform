@@ -1,0 +1,375 @@
+### Variables
+@baseUrl = https://wewa.havenportail.com/api
+# For production: @baseUrl = https://wewa.havenportail.com/api
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcwMDQ4MzM3LCJpYXQiOjE3NzAwNDQ3MzcsImp0aSI6ImNiMDBjNjQwNWZhNzQ0MDBhZTdjNTYzMDI2ZDg2ZDQwIiwidXNlcl9pZCI6IjExIn0.7z2UG8mohGfIMWh0XAw0TxhFbaCvlq7kE_9HFhpE68A
+
+### ============================================
+### AUTHENTICATION - Get Token First
+### ============================================
+
+### Login as Customer
+POST {{baseUrl}}/auth/login/
+Content-Type: application/json
+
+{
+  "email": "customer@test.com",
+  "password": "test1234"
+}
+
+### Login as Driver
+POST {{baseUrl}}/auth/login/
+Content-Type: application/json
+
+{
+  "email": "driver@test.com",
+  "password": "test1234"
+}
+
+### Login as Admin
+POST {{baseUrl}}/auth/login/
+Content-Type: application/json
+
+{
+  "email": "akonkwaushindi@gmail.com",
+  "password": "admin@123"
+}
+
+### ============================================
+### PRICING CONFIGURATION
+### ============================================
+
+### Get Active Pricing Configuration
+GET {{baseUrl}}/pricing-configs/active/
+Authorization: Bearer {{token}}
+
+### List All Pricing Configurations (Admin only)
+GET {{baseUrl}}/pricing-configs/
+Authorization: Bearer {{token}}
+
+### Create Pricing Configuration (Admin only)
+POST {{baseUrl}}/pricing-configs/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Peak Hours Config",
+  "base_fare": 1500.00,
+  "price_per_km": 750.00,
+  "price_per_min": 170.00,
+  "surge_cap_multiplier": 1.20,
+  "fuel_cost_per_km": 75.00,
+  "time_cost_per_min": 25.00,
+  "average_speed_kmh": 22.00,
+  "is_active": false
+}
+
+### Update Pricing Configuration (Admin only)
+PATCH {{baseUrl}}/pricing-configs/1/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "is_active": true
+}
+
+### ============================================
+### PRICE CALCULATION
+### ============================================
+
+### Calculate Price - Basic (Short Distance)
+POST {{baseUrl}}/pricing/calculate/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "distance_km": 5.0,
+  "duration_min": 15,
+  "traffic_condition": "normal",
+  "demand_level": "normal"
+}
+
+### Calculate Price - Medium Distance
+POST {{baseUrl}}/pricing/calculate/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "distance_km": 10.5,
+  "duration_min": 25,
+  "traffic_condition": "moderate",
+  "demand_level": "normal"
+}
+
+### Calculate Price - Long Distance
+POST {{baseUrl}}/pricing/calculate/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "distance_km": 25.0,
+  "duration_min": 45,
+  "traffic_condition": "normal",
+  "demand_level": "low"
+}
+
+### Calculate Price - Heavy Traffic
+POST {{baseUrl}}/pricing/calculate/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "distance_km": 8.0,
+  "duration_min": 30,
+  "traffic_condition": "heavy",
+  "demand_level": "high"
+}
+
+### Calculate Price - Peak Conditions with Surge
+POST {{baseUrl}}/pricing/calculate/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "distance_km": 12.0,
+  "duration_min": 35,
+  "traffic_condition": "peak",
+  "demand_level": "surge"
+}
+
+### Calculate Price - Auto Detection (uses current time)
+POST {{baseUrl}}/pricing/calculate_auto/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "distance_km": 12.0,
+  "duration_min": 35
+}
+
+### ============================================
+### PAYMENT MANAGEMENT
+### ============================================
+
+### List All Payments (user-specific or all for admin)
+GET {{baseUrl}}/payments/
+Authorization: Bearer {{token}}
+
+### Get Specific Payment Details
+GET {{baseUrl}}/payments/1/
+Authorization: Bearer {{token}}
+
+### Create Payment - Mobile Money
+POST {{baseUrl}}/payments/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "ride": 1,
+  "amount": 13610.00,
+  "method": "MOBILE_MONEY"
+}
+
+### Create Payment - Cash
+POST {{baseUrl}}/payments/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "ride": 1,
+  "amount": 13610.00,
+  "method": "CASH"
+}
+
+### Create Payment - Card
+POST {{baseUrl}}/payments/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "ride": 2,
+  "amount": 8500.00,
+  "method": "CARD"
+}
+
+### Create Payment - Wallet
+POST {{baseUrl}}/payments/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "ride": 3,
+  "amount": 15200.00,
+  "method": "WALLET"
+}
+
+### Process Payment (change status from PENDING to COMPLETED)
+POST {{baseUrl}}/payments/1/process/
+Authorization: Bearer {{token}}
+
+### Get Payment Statistics
+GET {{baseUrl}}/payments/stats/
+Authorization: Bearer {{token}}
+
+### ============================================
+### REVENUE MANAGEMENT
+### ============================================
+
+### List Revenues (driver/owner specific or all for admin)
+GET {{baseUrl}}/revenues/
+Authorization: Bearer {{token}}
+
+### Get Specific Revenue Details
+GET {{baseUrl}}/revenues/1/
+Authorization: Bearer {{token}}
+
+### Get Revenue Statistics
+GET {{baseUrl}}/revenues/stats/
+Authorization: Bearer {{token}}
+
+### ============================================
+### COMPLETE WORKFLOW: CREATE RIDE + PAYMENT
+### ============================================
+
+### Step 1: Create a Ride
+POST {{baseUrl}}/rides/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "pickup_location": "Avenue du Commerce, Kinshasa",
+  "pickup_latitude": -4.3276,
+  "pickup_longitude": 15.3136,
+  "dropoff_location": "Boulevard du 30 Juin, Kinshasa",
+  "dropoff_latitude": -4.3217,
+  "dropoff_longitude": 15.3150,
+  "distance_km": 5.5,
+  "estimated_price": 9500.00
+}
+
+### Step 2: Calculate Price for the Ride
+POST {{baseUrl}}/pricing/calculate/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "distance_km": 5.5,
+  "duration_min": 18,
+  "traffic_condition": "normal",
+  "demand_level": "normal"
+}
+
+### Step 3: Create Payment for the Ride (use ride ID from Step 1)
+POST {{baseUrl}}/payments/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "ride": 1,
+  "amount": 9500.00,
+  "method": "MOBILE_MONEY"
+}
+
+### Step 4: Process the Payment (use payment ID from Step 3)
+POST {{baseUrl}}/payments/1/process/
+Authorization: Bearer {{token}}
+
+### Step 5: Verify Payment was Created
+GET {{baseUrl}}/payments/1/
+Authorization: Bearer {{token}}
+
+### ============================================
+### EDGE CASES & VALIDATION TESTS
+### ============================================
+
+### Test: Invalid Distance (too small)
+POST {{baseUrl}}/pricing/calculate/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "distance_km": 0.05,
+  "traffic_condition": "normal",
+  "demand_level": "normal"
+}
+
+### Test: Invalid Distance (too large)
+POST {{baseUrl}}/pricing/calculate/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "distance_km": 1500,
+  "traffic_condition": "normal",
+  "demand_level": "normal"
+}
+
+### Test: Invalid Traffic Condition
+POST {{baseUrl}}/pricing/calculate/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "distance_km": 10.0,
+  "traffic_condition": "invalid_condition",
+  "demand_level": "normal"
+}
+
+### Test: Create Payment with Invalid Method
+POST {{baseUrl}}/payments/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "ride": 1,
+  "amount": 10000.00,
+  "method": "INVALID_METHOD"
+}
+
+### Test: Create Payment with Negative Amount
+POST {{baseUrl}}/payments/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "ride": 1,
+  "amount": -5000.00,
+  "method": "CASH"
+}
+
+### ============================================
+### NOTES
+### ============================================
+
+# Payment Methods Available:
+# - CASH
+# - MOBILE_MONEY
+# - CARD
+# - WALLET
+
+# Traffic Conditions:
+# - light
+# - normal
+# - moderate
+# - heavy
+# - peak
+
+# Demand Levels:
+# - low
+# - normal
+# - medium
+# - high
+# - surge
+
+# Payment Status:
+# - PENDING (initial state)
+# - COMPLETED (after processing)
+# - FAILED
+# - REFUNDED
+
+# Steps to test:
+# 1. Login to get your access token
+# 2. Copy the access token to the @token variable at the top
+# 3. Test pricing calculation endpoints
+# 4. Create payments for existing rides
+# 5. Process payments to change their status
+# 6. Check payment and revenue statistics
