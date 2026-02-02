@@ -59,6 +59,26 @@ class PricingConfig(models.Model):
     demand_high = models.DecimalField(max_digits=4, decimal_places=2, default=1.3)
     demand_surge = models.DecimalField(max_digits=4, decimal_places=2, default=1.5)
     
+    # Pourcentages de répartition des revenus
+    driver_revenue_percentage = models.DecimalField(
+        max_digits=5, 
+        decimal_places=2, 
+        default=75.00,
+        help_text="Pourcentage du revenu pour le chauffeur (ex: 75.00 = 75%)"
+    )
+    owner_revenue_percentage = models.DecimalField(
+        max_digits=5, 
+        decimal_places=2, 
+        default=15.00,
+        help_text="Pourcentage du revenu pour le propriétaire (ex: 15.00 = 15%)"
+    )
+    platform_revenue_percentage = models.DecimalField(
+        max_digits=5, 
+        decimal_places=2, 
+        default=10.00,
+        help_text="Pourcentage de commission pour la plateforme (ex: 10.00 = 10%)"
+    )
+    
     # Métadonnées
     is_active = models.BooleanField(default=True, help_text="Configuration active")
     name = models.CharField(max_length=100, default="Configuration par défaut")
@@ -74,6 +94,26 @@ class PricingConfig(models.Model):
     
     def __str__(self):
         return f"{self.name} {'(Active)' if self.is_active else '(Inactive)'}"
+    
+    def clean(self):
+        """Validation pour s'assurer que les pourcentages de revenus totalisent 100%"""
+        from django.core.exceptions import ValidationError
+        
+        total_percentage = (
+            self.driver_revenue_percentage + 
+            self.owner_revenue_percentage + 
+            self.platform_revenue_percentage
+        )
+        
+        if total_percentage != Decimal('100.00'):
+            raise ValidationError({
+                'driver_revenue_percentage': f'La somme des pourcentages de revenus doit être 100%. Actuellement: {total_percentage}%'
+            })
+    
+    def save(self, *args, **kwargs):
+        """Override save to call clean()"""
+        self.clean()
+        super().save(*args, **kwargs)
     
     def get_margin_for_distance(self, distance_km: float) -> Decimal:
         """Obtenir la marge de profit pour une distance donnée"""

@@ -8,7 +8,7 @@ from django.utils import timezone
 from decimal import Decimal
 import logging
 
-from .models import Payment, Revenue
+from .models import Payment, Revenue, PricingConfig
 
 logger = logging.getLogger(__name__)
 
@@ -42,10 +42,19 @@ def create_revenue_on_payment(sender, instance, created, **kwargs):
     logger.info(f"Creating revenue for payment {instance.id} (Amount: {instance.amount})")
     
     try:
-        # Get percentages from settings with fallback defaults
-        driver_percentage = Decimal(str(getattr(settings, 'DRIVER_REVENUE_PERCENTAGE', 75)))
-        owner_percentage = Decimal(str(getattr(settings, 'OWNER_REVENUE_PERCENTAGE', 15)))
-        platform_percentage = Decimal(str(getattr(settings, 'PLATFORM_REVENUE_PERCENTAGE', 10)))
+        # Get percentages from active PricingConfig
+        config = PricingConfig.objects.filter(is_active=True).first()
+        if config:
+            driver_percentage = config.driver_revenue_percentage
+            owner_percentage = config.owner_revenue_percentage
+            platform_percentage = config.platform_revenue_percentage
+            logger.debug(f"Using percentages from config '{config.name}': Driver={driver_percentage}%, Owner={owner_percentage}%, Platform={platform_percentage}%")
+        else:
+            # Fallback to default percentages if no active config
+            driver_percentage = Decimal('75.00')
+            owner_percentage = Decimal('15.00')
+            platform_percentage = Decimal('10.00')
+            logger.warning(f"No active PricingConfig found, using default percentages")
         
         # Calculate amounts based on total payment
         total_amount = instance.amount

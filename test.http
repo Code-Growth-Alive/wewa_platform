@@ -333,6 +333,42 @@ Content-Type: application/json
 }
 
 ### ============================================
+### VALIDATION TESTS - PRICING CONFIG
+### ============================================
+
+### Test: Invalid Revenue Percentages (Total != 100%)
+POST {{baseUrl}}/pricing-configs/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Invalid Config",
+  "base_fare": 2000.00,
+  "price_per_km": 500.00,
+  "price_per_min": 100.00,
+  "driver_revenue_percentage": 80.00,
+  "owner_revenue_percentage": 15.00,
+  "platform_revenue_percentage": 10.00,
+  "is_active": false
+}
+
+### Test: Negative Revenue Percentage
+POST {{baseUrl}}/pricing-configs/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Negative Config",
+  "base_fare": 2000.00,
+  "price_per_km": 500.00,
+  "price_per_min": 100.00,
+  "driver_revenue_percentage": 110.00,
+  "owner_revenue_percentage": -5.00,
+  "platform_revenue_percentage": -5.00,
+  "is_active": false
+}
+
+### ============================================
 ### NOTES
 ### ============================================
 

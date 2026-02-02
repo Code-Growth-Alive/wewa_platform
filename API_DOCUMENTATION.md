@@ -26,16 +26,25 @@ GET /api/pricing-configs/active/
 {
   "id": 1,
   "name": "Configuration par défaut",
-  "yango_base_fare": "3100.00",
-  "yango_price_per_km": "705.00",
-  "yango_price_per_min": "150.00",
+  "base_fare": "2000.00",
+  "price_per_km": "500.00",
+  "price_per_min": "100.00",
   "surge_cap_multiplier": "1.15",
   "fuel_cost_per_km": "70.00",
   "time_cost_per_min": "21.00",
   "average_speed_kmh": "25.00",
+  "driver_revenue_percentage": "75.00",
+  "owner_revenue_percentage": "15.00",
+  "platform_revenue_percentage": "10.00",
   "is_active": true
 }
 ```
+
+**Note:** Les pourcentages de revenus déterminent comment les paiements sont répartis:
+- `driver_revenue_percentage`: Pourcentage pour le chauffeur (défaut: 75%)
+- `owner_revenue_percentage`: Pourcentage pour le propriétaire du véhicule (défaut: 15%)
+- `platform_revenue_percentage`: Commission de la plateforme (défaut: 10%)
+- Total doit être 100%
 
 #### List All Pricing Configurations (Admin)
 ```http
@@ -46,6 +55,26 @@ GET /api/pricing-configs/
 ```http
 POST /api/pricing-configs/
 ```
+
+**Request Body:**
+```json
+{
+  "name": "Configuration Premium",
+  "base_fare": 2500.00,
+  "price_per_km": 550.00,
+  "price_per_min": 120.00,
+  "surge_cap_multiplier": 1.20,
+  "fuel_cost_per_km": 75.00,
+  "time_cost_per_min": 25.00,
+  "average_speed_kmh": 22.00,
+  "driver_revenue_percentage": 70.00,
+  "owner_revenue_percentage": 20.00,
+  "platform_revenue_percentage": 10.00,
+  "is_active": false
+}
+```
+
+**Note:** Assurez-vous que la somme des pourcentages de revenus = 100%
 
 #### Update Pricing Configuration (Admin)
 ```http
