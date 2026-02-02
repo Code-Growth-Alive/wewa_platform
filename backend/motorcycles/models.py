@@ -35,7 +35,7 @@ class Motorcycle(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.brand} {self.model} - {self.plate_number}"
+        return f"{self.brand} - {self.plate_number}"
 
     def assign_driver(self, driver):
         """Assigner un chauffeur à la moto"""
