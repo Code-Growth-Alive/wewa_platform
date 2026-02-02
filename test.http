@@ -199,7 +199,7 @@ Content-Type: application/json
 }
 
 ### Process Payment (change status from PENDING to COMPLETED)
-POST {{baseUrl}}/payments/1/process/
+POST {{baseUrl}}/payments/3/process/
 Authorization: Bearer {{token}}
 
 ### Get Payment Statistics
