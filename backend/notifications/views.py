@@ -247,7 +247,7 @@ class SOSViewSet(viewsets.ModelViewSet):
         user = self.request.user
         
         # Admin voit tout
-        if user.is_staff:
+        if user.is_staff or (hasattr(user, 'role') and user.role == 'ADMIN'):
             return SOS.objects.all().select_related('user', 'location', 'responder')
         
         # Utilisateur voit ses propres alertes
@@ -349,7 +349,7 @@ class RatingViewSet(viewsets.ModelViewSet):
         user = self.request.user
         
         # Admin voit tout
-        if user.is_staff:
+        if user.is_staff or (hasattr(user, 'role') and user.role == 'ADMIN'):
             return Rating.objects.all().select_related('rater', 'rated', 'ride', 'delivery')
         
         # Utilisateur voit ses évaluations données et reçues

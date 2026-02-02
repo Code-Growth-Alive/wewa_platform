@@ -171,7 +171,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
         user = self.request.user
         
         # Les admins voient tout
-        if user.is_staff:
+        if user.is_staff or (hasattr(user, 'role') and user.role == 'ADMIN'):
             return Payment.objects.all()
         
         # Les chauffeurs voient leurs paiements
@@ -212,7 +212,10 @@ class PaymentViewSet(viewsets.ModelViewSet):
         today = timezone.now().date()
         
         # Filtrer selon l'utilisateur
-        if hasattr(user, 'driver'):
+        if user.is_staff or (hasattr(user, 'role') and user.role == 'ADMIN'):
+            # Admin voit toutes les statistiques
+            query = Q()
+        elif hasattr(user, 'driver'):
             query = Q(ride__driver=user.driver) | Q(delivery__driver=user.driver)
         elif hasattr(user, 'customer'):
             query = Q(ride__customer=user.customer) | Q(delivery__customer=user.customer)
@@ -263,7 +266,7 @@ class RevenueViewSet(viewsets.ModelViewSet):
         """Filtrer les revenus selon l'utilisateur"""
         user = self.request.user
         
-        if user.is_staff:
+        if user.is_staff or (hasattr(user, 'role') and user.role == 'ADMIN'):
             return Revenue.objects.all()
         
         if hasattr(user, 'driver'):
@@ -280,7 +283,12 @@ class RevenueViewSet(viewsets.ModelViewSet):
         user = request.user
         today = timezone.now().date()
         
-        if hasattr(user, 'driver'):
+        if user.is_staff or (hasattr(user, 'role') and user.role == 'ADMIN'):
+            # Admin voit toutes les statistiques
+            daily = Revenue.calculate_daily(date=today)
+            weekly = Revenue.calculate_weekly(start_date=today)
+            monthly = Revenue.calculate_monthly()
+        elif hasattr(user, 'driver'):
             daily = Revenue.calculate_daily(driver=user.driver, date=today)
             weekly = Revenue.calculate_weekly(driver=user.driver, start_date=today)
             monthly = Revenue.calculate_monthly(driver=user.driver)
