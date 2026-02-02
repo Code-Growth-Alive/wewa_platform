@@ -1,11 +1,7 @@
 ### Variables
 @baseUrl = https://wewa.havenportail.com/api
 # For production: @baseUrl = https://wewa.havenportail.com/api
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcwMDQ4MzM3LCJpYXQiOjE3NzAwNDQ3MzcsImp0aSI6ImNiMDBjNjQwNWZhNzQ0MDBhZTdjNTYzMDI2ZDg2ZDQwIiwidXNlcl9pZCI6IjExIn0.7z2UG8mohGfIMWh0XAw0TxhFbaCvlq7kE_9HFhpE68A
-
-### ============================================
-### AUTHENTICATION - Get Token First
-### ============================================
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcwMDUwNzI2LCJpYXQiOjE3NzAwNDcxMjYsImp0aSI6IjBkNWY4YmZkNGZkYzQxMTJiNDUxMGM4YTZhMjIwMTU1IiwidXNlcl9pZCI6IjExIn0.dgP8XhLhAlKkhHYLYIRqppHyM_uKqYqFNy8QusVxMvQ
 
 ### Login as Customer
 POST {{baseUrl}}/auth/login/
