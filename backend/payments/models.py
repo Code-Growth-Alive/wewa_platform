@@ -173,9 +173,30 @@ class Revenue(models.Model):
         ('BONUS', 'Bonus'),
     ]
 
+    # Link to payment (OneToOne relationship)
+    payment = models.OneToOneField(
+        Payment,
+        on_delete=models.CASCADE,
+        related_name='revenue',
+        null=True,
+        blank=True,
+        help_text="Paiement associé à ce revenu"
+    )
+    
     driver = models.ForeignKey('users.Driver', on_delete=models.CASCADE, null=True, blank=True, related_name='revenues')
     owner = models.ForeignKey('users.Owner', on_delete=models.CASCADE, null=True, blank=True, related_name='revenues')
     
+    # Revenue split amounts
+    driver_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, help_text="Montant pour le chauffeur")
+    owner_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, help_text="Montant pour le propriétaire")
+    platform_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, help_text="Commission de la plateforme")
+    
+    # Percentages used (for audit trail)
+    driver_percentage = models.DecimalField(max_digits=5, decimal_places=2, default=75, help_text="Pourcentage chauffeur")
+    owner_percentage = models.DecimalField(max_digits=5, decimal_places=2, default=15, help_text="Pourcentage propriétaire")
+    platform_percentage = models.DecimalField(max_digits=5, decimal_places=2, default=10, help_text="Pourcentage plateforme")
+    
+    # Legacy fields
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     period = models.DateField()
     type = models.CharField(max_length=20, choices=REVENUE_TYPES)
@@ -184,13 +205,16 @@ class Revenue(models.Model):
     delivery = models.ForeignKey('rides.Delivery', on_delete=models.SET_NULL, null=True, blank=True)
     
     created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         db_table = 'revenues'
-        ordering = ['-period']
+        ordering = ['-period', '-created_at']
         indexes = [
             models.Index(fields=['driver', 'period']),
             models.Index(fields=['owner', 'period']),
+            models.Index(fields=['payment']),
+            models.Index(fields=['period']),
         ]
 
     def __str__(self):

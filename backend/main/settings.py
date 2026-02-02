@@ -183,6 +183,16 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
 # ==============================================================================
+# REVENUE SPLIT CONFIGURATION
+# ==============================================================================
+
+# Revenue split percentages (must sum to 100)
+DRIVER_REVENUE_PERCENTAGE = 75   # 75% for driver
+OWNER_REVENUE_PERCENTAGE = 15    # 15% for vehicle owner
+PLATFORM_REVENUE_PERCENTAGE = 10 # 10% for platform commission
+
+
+# ==============================================================================
 # CELERY CONFIGURATION
 # ==============================================================================
 

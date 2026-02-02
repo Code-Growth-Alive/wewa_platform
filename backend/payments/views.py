@@ -197,8 +197,22 @@ class PaymentViewSet(viewsets.ModelViewSet):
             # Notifier les utilisateurs concernés de manière ASYNCHRONE
             notify_payment_received.delay(payment.id)
             
+            # Refresh from DB to get the related revenue if created by signal
+            payment.refresh_from_db()
+            
             serializer = self.get_serializer(payment)
-            return Response(serializer.data)
+            response_data = serializer.data
+            
+            # Add revenue creation status
+            try:
+                revenue = payment.revenue
+                response_data['revenue_created'] = True
+                response_data['revenue_id'] = revenue.id
+            except Revenue.DoesNotExist:
+                response_data['revenue_created'] = False
+                response_data['revenue_id'] = None
+            
+            return Response(response_data)
         
         return Response(
             {'error': 'Le paiement ne peut pas être traité'},
