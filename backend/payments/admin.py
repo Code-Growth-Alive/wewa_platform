@@ -162,9 +162,10 @@ class PaymentAdmin(admin.ModelAdmin):
         try:
             revenue = obj.revenue
             url = reverse('admin:payments_revenue_change', args=[revenue.id])
+            total = revenue.driver_amount + revenue.owner_amount + revenue.platform_amount
             return format_html(
                 '<a href="{}">Revenu #{} - {} FC</a>',
-                url, revenue.id, revenue.total_amount
+                url, revenue.id, total
             )
         except Revenue.DoesNotExist:
             if obj.status == 'COMPLETED':
@@ -216,18 +217,19 @@ class PaymentAdmin(admin.ModelAdmin):
 @admin.register(Revenue)
 class RevenueAdmin(admin.ModelAdmin):
     list_display = [
-        'id', 'get_payment_link', 'total_amount', 'get_breakdown',
-        'get_percentages', 'date', 'created_at'
+        'id', 'get_payment_link', 'get_total_amount', 'get_breakdown',
+        'get_percentages', 'period', 'created_at'
     ]
-    list_filter = ['date', 'created_at']
+    list_filter = ['period', 'type', 'created_at']
     search_fields = ['id', 'payment__id', 'payment__transaction_id']
     readonly_fields = [
         'payment', 'driver', 'owner',
         'driver_amount', 'owner_amount', 'platform_amount',
         'driver_percentage', 'owner_percentage', 'platform_percentage',
-        'total_amount', 'date', 'created_at', 'updated_at'
+        'amount', 'type', 'period', 'created_at', 'updated_at',
+        'ride', 'delivery'
     ]
-    date_hierarchy = 'date'
+    date_hierarchy = 'period'
     actions = ['calculate_revenue_summary']
     
     fieldsets = (
@@ -239,7 +241,7 @@ class RevenueAdmin(admin.ModelAdmin):
         }),
         ('Répartition des montants', {
             'fields': (
-                'total_amount',
+                'amount',
                 'driver_amount',
                 'owner_amount',
                 'platform_amount'
@@ -253,8 +255,11 @@ class RevenueAdmin(admin.ModelAdmin):
             ),
             'description': 'Pourcentages de la configuration de tarification au moment de la création'
         }),
+        ('Service associé', {
+            'fields': ('type', 'ride', 'delivery')
+        }),
         ('Métadonnées', {
-            'fields': ('date', 'created_at', 'updated_at')
+            'fields': ('period', 'created_at', 'updated_at')
         }),
     )
     
@@ -280,6 +285,12 @@ class RevenueAdmin(admin.ModelAdmin):
         return "N/A"
     get_payment_link.short_description = "Paiement"
     
+    def get_total_amount(self, obj):
+        """Calculer le montant total"""
+        total = obj.driver_amount + obj.owner_amount + obj.platform_amount
+        return f"{total} FC"
+    get_total_amount.short_description = "Montant total"
+    
     def get_breakdown(self, obj):
         """Afficher la répartition des montants"""
         return f"D:{obj.driver_amount} | O:{obj.owner_amount} | P:{obj.platform_amount}"
@@ -293,7 +304,7 @@ class RevenueAdmin(admin.ModelAdmin):
     def calculate_revenue_summary(self, request, queryset):
         """Calculer un résumé des revenus sélectionnés"""
         stats = queryset.aggregate(
-            total=Sum('total_amount'),
+            total=Sum('amount'),
             driver_total=Sum('driver_amount'),
             owner_total=Sum('owner_amount'),
             platform_total=Sum('platform_amount'),
