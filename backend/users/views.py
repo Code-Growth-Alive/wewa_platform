@@ -14,40 +14,6 @@ from .serializers import (
     RegisterSerializer, LoginSerializer, UserSerializer, UserCompleteSerializer,
     ChangePasswordSerializer, DriverSelfManageSerializer, UpdateLocationSerializer,
     DriverAvailabilitySerializer, CustomerProfileSerializer, DriverProfileSerializer,
-    OwnerProfileSerializer, ForgotPasswordSerializer, VerifyOTPSerializer, ResetPasswordSerializer
-)
-from .models import User, Driver, Owner, Customer
-from motorcycles.models import Motorcycle
-from rides.models import Ride, Delivery
-
-
-class StandardResultsPagination(PageNumberPagination):
-    page_size = 20
-    page_size_query_param = 'page_size'
-    max_page_size = 100
-
-
-class RegisterView(generics.CreateAPIView):
-    """Enregistrement d'un nouvel utilisateur"""
-    queryset = User.objects.all()
-    serializer_class = RegisterSerializer
-    permission_classes = [AllowAny]
-from rest_framework import status, generics, filters, viewsets
-from rest_framework.response import Response
-from rest_framework.views import APIView
-from rest_framework.decorators import api_view, permission_classes, action
-from rest_framework.permissions import AllowAny, IsAuthenticated
-from rest_framework.pagination import PageNumberPagination
-from rest_framework_simplejwt.tokens import RefreshToken
-from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiParameter, OpenApiExample
-from django_filters.rest_framework import DjangoFilterBackend
-from django.db.models import Count, Avg, Sum, Q
-from django.utils import timezone
-from datetime import timedelta
-from .serializers import (
-    RegisterSerializer, LoginSerializer, UserSerializer, UserCompleteSerializer,
-    ChangePasswordSerializer, DriverSelfManageSerializer, UpdateLocationSerializer,
-    DriverAvailabilitySerializer, CustomerProfileSerializer, DriverProfileSerializer,
     OwnerProfileSerializer
 )
 from .models import User, Driver, Owner, Customer
