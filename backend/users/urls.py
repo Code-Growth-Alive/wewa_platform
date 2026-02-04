@@ -9,7 +9,7 @@ from .views import (
     ForgotPasswordView, VerifyOTPView, ResetPasswordView,
     UserViewSet,
     register_own_motorcycle, update_own_motorcycle, delete_own_motorcycle,
-    update_location, toggle_availability
+    update_location, toggle_availability, owner_profile
 )
 
 router = DefaultRouter()
@@ -42,4 +42,7 @@ urlpatterns = [
     # Driver Location & Availability
     path('driver/location/', update_location, name='driver-update-location'),
     path('driver/availability/', toggle_availability, name='driver-toggle-availability'),
+    
+    # Owner Profile
+    path('owner/profile/', owner_profile, name='owner-profile'),
 ]

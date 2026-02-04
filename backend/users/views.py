@@ -1537,3 +1537,32 @@ def toggle_availability(request):
         "is_available": driver.is_available
     })
 
+
+@extend_schema(
+    tags=['Owner Profile'],
+    summary='Obtenir le profil propriétaire avec statistiques',
+    description='Récupère le profil détaillé du propriétaire connecté avec toutes ses statistiques de flotte.',
+    responses={
+        200: OwnerProfileSerializer,
+        403: OpenApiResponse(description='Seuls les propriétaires peuvent accéder à ce endpoint')
+    }
+)
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def owner_profile(request):
+    """Récupérer le profil du propriétaire avec statistiques"""
+    if request.user.role != 'OWNER':
+        return Response(
+            {"error": "Seuls les propriétaires peuvent accéder à ce endpoint"},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        owner = Owner.objects.get(user=request.user)
+        serializer = OwnerProfileSerializer(owner)
+        return Response(serializer.data)
+    except Owner.DoesNotExist:
+        return Response(
+            {"error": "Profil propriétaire non trouvé"},
+            status=status.HTTP_404_NOT_FOUND
+        )
