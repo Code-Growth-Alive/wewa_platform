@@ -46,14 +46,65 @@ class OwnerProfileSerializer(serializers.ModelSerializer):
         fields = ['id', 'national_id', 'photo', 'company_name', 'fleet_stats', 'created_at']
         read_only_fields = ['id', 'created_at']
     
-    def get_fleet_stats(self, obj):
+    # stats = assigned_drivers, assigned_motorcycles, total rides, total earnings, fleet number, drivers number, assigned_rides, assigned_deliveries, total deliveries
+    def get_stats(self, obj):
         from motorcycles.models import Motorcycle
-        motorcycles = Motorcycle.objects.filter(owner=obj)
+        from rides.models import Ride, Delivery
+        from payments.models import Revenue
+        from django.db.models import Sum, Q, Count
+        
+        # Get all motorcycles owned by this owner
+        motorcycles = Motorcycle.objects.filter(owner=obj, is_active=True)
+        fleet_number = motorcycles.count()
+        
+        # Get drivers assigned to the owner's motorcycles
+        assigned_drivers = motorcycles.filter(assigned_driver__isnull=False).values_list('assigned_driver', flat=True).distinct()
+        drivers_number = len(assigned_drivers)
+        
+        # Get all rides done by drivers using owner's motorcycles
+        total_rides = Ride.objects.filter(
+            driver__in=assigned_drivers,
+            status='COMPLETED'
+        ).count()
+        
+        # Get all deliveries done by drivers using owner's motorcycles
+        total_deliveries = Delivery.objects.filter(
+            driver__in=assigned_drivers,
+            status='DELIVERED'
+        ).count()
+        
+        # Get currently assigned rides (not completed)
+        assigned_rides = Ride.objects.filter(
+            driver__in=assigned_drivers,
+            status__in=['PENDING', 'ACCEPTED', 'IN_PROGRESS']
+        ).count()
+        
+        # Get currently assigned deliveries (not delivered)
+        assigned_deliveries = Delivery.objects.filter(
+            driver__in=assigned_drivers,
+            status__in=['PENDING', 'ACCEPTED', 'PICKED_UP', 'IN_TRANSIT']
+        ).count()
+        
+        # Get total earnings for this owner
+        total_earnings = Revenue.objects.filter(
+            owner=obj
+        ).aggregate(total=Sum('owner_amount'))['total'] or 0
+        
+        # Number of motorcycles with assigned drivers
+        assigned_motorcycles = motorcycles.filter(assigned_driver__isnull=False).count()
+        
         return {
-            'total_motorcycles': motorcycles.count(),
-            'active_motorcycles': motorcycles.filter(is_active=True).count(),
-            'assigned_motorcycles': motorcycles.filter(assigned_driver__isnull=False).count()
+            'fleet_number': fleet_number,
+            'assigned_motorcycles': assigned_motorcycles,
+            'drivers_number': drivers_number,
+            'assigned_drivers': drivers_number,  # Same as drivers_number
+            'total_rides': total_rides,
+            'total_deliveries': total_deliveries,
+            'assigned_rides': assigned_rides,
+            'assigned_deliveries': assigned_deliveries,
+            'total_earnings': str(total_earnings)
         }
+
 
 
 class AdminProfileSerializer(serializers.ModelSerializer):
