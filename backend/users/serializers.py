@@ -1,6 +1,11 @@
 from rest_framework import serializers
 from django.contrib.auth import authenticate
+from django.db.models import Sum, Q, Count
 from .models import User, Customer, Driver, Owner, Admin
+from motorcycles.models import Motorcycle
+from rides.models import Ride, Delivery
+from payments.models import Revenue
+from notifications.models import Notification
 
 
 class CustomerProfileSerializer(serializers.ModelSerializer):
@@ -48,11 +53,6 @@ class OwnerProfileSerializer(serializers.ModelSerializer):
     
     # stats = assigned_drivers, assigned_motorcycles, total rides, total earnings, fleet number, drivers number, assigned_rides, assigned_deliveries, total deliveries
     def get_stats(self, obj):
-        from motorcycles.models import Motorcycle
-        from rides.models import Ride, Delivery
-        from payments.models import Revenue
-        from django.db.models import Sum, Q, Count
-        
         # Get all motorcycles owned by this owner
         motorcycles = Motorcycle.objects.filter(owner=obj, is_active=True)
         fleet_number = motorcycles.count()
@@ -157,8 +157,6 @@ class UserCompleteSerializer(serializers.ModelSerializer):
     
     def get_recent_rides(self, obj):
         """Récupérer les 5 dernières courses"""
-        from rides.models import Ride
-        
         if obj.role == 'CUSTOMER':
             rides = Ride.objects.filter(customer__user=obj).order_by('-created_at')[:5]
         elif obj.role == 'DRIVER':
@@ -178,8 +176,6 @@ class UserCompleteSerializer(serializers.ModelSerializer):
     
     def get_recent_deliveries(self, obj):
         """Récupérer les 5 dernières livraisons"""
-        from rides.models import Delivery
-        
         if obj.role == 'CUSTOMER':
             deliveries = Delivery.objects.filter(customer__user=obj).order_by('-created_at')[:5]
         elif obj.role == 'DRIVER':
@@ -197,7 +193,6 @@ class UserCompleteSerializer(serializers.ModelSerializer):
     
     def get_notifications_unread(self, obj):
         """Nombre de notifications non lues"""
-        from notifications.models import Notification
         return Notification.objects.filter(user=obj, is_read=False).count()
 
 
@@ -333,7 +328,6 @@ class DriverSelfManageSerializer(serializers.Serializer):
     color = serializers.CharField(max_length=50, required=False)
 
     def validate_plate_number(self, value):
-        from motorcycles.models import Motorcycle
         if Motorcycle.objects.filter(plate_number=value.upper()).exists():
             raise serializers.ValidationError("Ce numéro de plaque existe déjà")
         return value.upper()
