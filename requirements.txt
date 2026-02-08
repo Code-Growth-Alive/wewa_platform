@@ -31,7 +31,7 @@ Pillow
 django-storages
 
 # Payment Integration
-stripe
+# stripe
 
 # Notifications - Only internal app notifications (Twilio & Firebase removed)
 # twilio
