@@ -1,5 +1,3 @@
-# core/views.py - Analytics & Dashboard API Complete avec Documentation
-
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -11,6 +9,9 @@ from rides.models import Ride, Delivery
 from users.models import Driver, User
 from payments.models import Payment, Revenue
 from core.models import Rating
+from typing import Dict, List, Optional, Any
+from django.http import JsonResponse
+from rest_framework.request import Request
 
 
 # =============================================
@@ -170,6 +171,7 @@ from core.models import Rating
         )
     }
 )
+
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def dashboard_view(request):
@@ -506,6 +508,7 @@ def dashboard_view(request):
         )
     }
 )
+
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def analytics_view(request):
@@ -638,13 +641,13 @@ def analytics_view(request):
 # FONCTIONS UTILITAIRES
 # =============================================
 
-def get_recent_rides_data():
+def get_recent_rides_data() -> List[Dict[str, Any]]:
     """Obtenir les 10 courses les plus récentes"""
     rides = Ride.objects.select_related(
         'customer__user', 'driver__user', 'pickup_location', 'destination'
     ).order_by('-created_at')[:10]
     
-    recent = []
+    recent: List[Dict[str, Any]] = []
     for ride in rides:
         recent.append({
             'id': ride.id,
