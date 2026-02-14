@@ -34,10 +34,10 @@ class MessageSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'sender', 'sent_at', 'read_at']
     
     def get_sender_name(self, obj):
-        return f"{obj.sender.first_name} {obj.sender.last_name}"
+        return obj.sender.email
     
     def get_recipient_name(self, obj):
-        return f"{obj.recipient.first_name} {obj.recipient.last_name}"
+        return obj.recipient.email
 
 
 class MessageCreateSerializer(serializers.ModelSerializer):
@@ -79,11 +79,11 @@ class SOSSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'user', 'triggered_at', 'resolved_at', 'created_at', 'updated_at']
     
     def get_user_name(self, obj):
-        return f"{obj.user.first_name} {obj.user.last_name}"
+        return obj.user.email
     
     def get_responder_name(self, obj):
         if obj.responder:
-            return f"{obj.responder.user.first_name} {obj.responder.user.last_name}"
+            return obj.responder.user.email
         return None
 
 
@@ -147,10 +147,10 @@ class RatingSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'rater', 'rating_type', 'created_at', 'updated_at']
     
     def get_rater_name(self, obj):
-        return f"{obj.rater.first_name} {obj.rater.last_name}"
+        return obj.rater.email
     
     def get_rated_name(self, obj):
-        return f"{obj.rated.first_name} {obj.rated.last_name}"
+        return obj.rated.email
 
 
 class RatingCreateSerializer(serializers.ModelSerializer):

@@ -119,7 +119,7 @@ class MessageViewSet(viewsets.ModelViewSet):
             message.recipient.id,
             'SYSTEM',
             'Nouveau message',
-            f'Vous avez reçu un message de {message.sender.first_name} {message.sender.last_name}',
+            f'Vous avez reçu un message de {message.sender.email}',
             ride_id=message.ride.id if message.ride else None
         )
         
