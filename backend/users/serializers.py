@@ -52,7 +52,7 @@ class OwnerProfileSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'created_at']
     
     # stats = assigned_drivers, assigned_motorcycles, total rides, total earnings, fleet number, drivers number, assigned_rides, assigned_deliveries, total deliveries
-    def get_stats(self, obj):
+    def get_fleet_stats(self, obj):
         # Get all motorcycles owned by this owner
         motorcycles = Motorcycle.objects.filter(owner=obj, is_active=True)
         fleet_number = motorcycles.count()
