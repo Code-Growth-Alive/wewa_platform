@@ -1,6 +1,6 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from .views import dashboard_view, analytics_view
+from .views import dashboard_view, analytics_view, health_check
 from .history_views import (
     UserHistoryViewSet,
     RideHistoryViewSet,
@@ -17,5 +17,6 @@ router.register(r'history/payments', PaymentHistoryViewSet, basename='payment-hi
 urlpatterns = [
     path('dashboard/', dashboard_view, name='dashboard'),
     path('analytics/', analytics_view, name='analytics'),
+    path('health/', health_check, name='health-check'),
     path('', include(router.urls)),
 ]

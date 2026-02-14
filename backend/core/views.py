@@ -819,3 +819,55 @@ def get_payment_method_label(method):
         'CARD': 'Carte bancaire'
     }
     return labels.get(method, method)
+
+
+@extend_schema(
+    tags=['System'],
+    summary='Health Check',
+    description='Check the health status of all system services (database, Redis, Celery)'
+)
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def health_check(request):
+    """Health check endpoint for monitoring"""
+    health_status = {
+        'status': 'healthy',
+        'timestamp': timezone.now().isoformat(),
+        'services': {}
+    }
+    
+    # Check database
+    try:
+        connection.ensure_connection()
+        health_status['services']['database'] = 'ok'
+    except Exception as e:
+        health_status['services']['database'] = f'error: {str(e)}'
+        health_status['status'] = 'unhealthy'
+    
+    # Check Redis/Celery broker
+    try:
+        from django.core.cache import cache
+        cache.set('health_check', 'ok', 10)
+        if cache.get('health_check') == 'ok':
+            health_status['services']['cache'] = 'ok'
+        else:
+            health_status['services']['cache'] = 'error'
+            health_status['status'] = 'unhealthy'
+    except Exception as e:
+        health_status['services']['cache'] = f'error: {str(e)}'
+        health_status['status'] = 'unhealthy'
+    
+    # Check Celery workers
+    try:
+        from main.celery import app as celery_app
+        inspect = celery_app.control.inspect()
+        active = inspect.active()
+        if active:
+            health_status['services']['celery'] = f'ok ({len(active)} workers)'
+        else:
+            health_status['services']['celery'] = 'no workers'
+    except Exception as e:
+        health_status['services']['celery'] = f'error: {str(e)}'
+    
+    status_code = 200 if health_status['status'] == 'healthy' else 503
+    return Response(health_status, status=status_code)
