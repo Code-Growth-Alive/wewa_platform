@@ -1,8 +1,9 @@
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from django.utils import timezone
 from django.db.models import Count, Avg, Sum, Q, F
+from django.db import connection
 from datetime import timedelta, datetime
 from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiParameter, OpenApiExample
 from rides.models import Ride, Delivery
@@ -12,6 +13,7 @@ from core.models import Rating
 from typing import Dict, List, Optional, Any
 from django.http import JsonResponse
 from rest_framework.request import Request
+from django.conf import settings
 
 
 # =============================================

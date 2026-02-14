@@ -7,10 +7,6 @@ from simple_history.models import HistoricalRecords
 
 
 class PricingConfig(models.Model):
-    """
-    Configuration de tarification dynamique.
-    Tous les paramètres sont configurables par l'administrateur.
-    """
     # Prix de base
     base_fare = models.DecimalField(max_digits=10, decimal_places=2, default=2000, 
                                     help_text="Prix de base (CDF)")
@@ -255,6 +251,9 @@ class Revenue(models.Model):
             models.Index(fields=['owner', 'period']),
             models.Index(fields=['payment']),
             models.Index(fields=['period']),
+            models.Index(fields=['driver', 'period', 'type']),
+            models.Index(fields=['owner', 'period', 'type']),
+            models.Index(fields=['created_at']),
         ]
 
     def __str__(self):

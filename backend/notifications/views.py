@@ -2,6 +2,7 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
+from rest_framework.throttling import UserRateThrottle
 from django.utils import timezone
 from django.db.models import Q, Count, Avg, Prefetch
 from datetime import timedelta
@@ -19,10 +20,12 @@ import logging
 logger = logging.getLogger(__name__)
 
 
+class SOSRateThrottle(UserRateThrottle):
+    """Limit SOS alerts to prevent abuse"""
+    rate = '5/hour'
+
+
 class NotificationViewSet(viewsets.ModelViewSet):
-    """
-    ViewSet pour gérer les notifications
-    """
     serializer_class = NotificationSerializer
     permission_classes = [IsAuthenticated]
     
@@ -90,9 +93,6 @@ class NotificationViewSet(viewsets.ModelViewSet):
 
 
 class MessageViewSet(viewsets.ModelViewSet):
-    """
-    ViewSet pour la messagerie interne
-    """
     permission_classes = [IsAuthenticated]
     
     def get_serializer_class(self):
@@ -234,6 +234,7 @@ class SOSViewSet(viewsets.ModelViewSet):
     ViewSet pour gérer les alertes SOS
     """
     permission_classes = [IsAuthenticated]
+    throttle_classes = [SOSRateThrottle]
     
     def get_serializer_class(self):
         if self.action == 'create':

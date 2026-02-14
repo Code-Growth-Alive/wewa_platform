@@ -18,10 +18,6 @@ from notifications.tasks import notify_payment_received
 
 
 class PricingConfigViewSet(viewsets.ModelViewSet):
-    """
-    ViewSet pour gérer les configurations de tarification.
-    Seuls les administrateurs peuvent modifier.
-    """
     queryset = PricingConfig.objects.all()
     serializer_class = PricingConfigSerializer
     permission_classes = [IsAuthenticated]
