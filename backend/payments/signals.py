@@ -81,7 +81,6 @@ def create_revenue_on_payment(sender, instance, created, **kwargs):
             driver_amount=driver_amount,
             owner_amount=owner_amount,
             platform_amount=platform_amount,
-            total_amount=total_amount,
             driver_percentage=driver_percentage,
             owner_percentage=owner_percentage,
             platform_percentage=platform_percentage,
