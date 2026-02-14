@@ -5,7 +5,7 @@
 ### Password for all: test1234
 ### ============================================
 
-@baseUrl = http://localhost:8000/api
+@baseUrl = https://
 @token = 
 @rideId = 
 @deliveryId = 
