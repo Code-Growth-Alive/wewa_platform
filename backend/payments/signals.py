@@ -99,6 +99,10 @@ def create_revenue_on_payment(sender, instance, created, **kwargs):
             f"Platform={platform_amount}FC ({platform_percentage}%)"
         )
         
+        # Notify admins about revenue creation
+        from notifications.tasks import notify_revenue_created
+        notify_revenue_created.delay(revenue.id)
+        
     except Exception as e:
         logger.error(f"❌ Error creating revenue for payment {instance.id}: {str(e)}", exc_info=True)
         # Consider sending alert to admins

@@ -61,6 +61,10 @@ class RegisterView(generics.CreateAPIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         
+        # Notify admins about new user registration
+        from notifications.tasks import notify_user_registration
+        notify_user_registration.delay(user.id, user.role)
+        
         refresh = RefreshToken.for_user(user)
         
         return Response({

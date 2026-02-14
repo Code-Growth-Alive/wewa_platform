@@ -1,9 +1,48 @@
 from celery import shared_task
 from django.utils import timezone
+from django.db.models import Q
 from datetime import timedelta
 import logging
 
 logger = logging.getLogger(__name__)
+
+
+@shared_task
+def notify_all_admins(notification_type, title, message, **kwargs):
+    """
+    Notify all platform admins of an event
+    
+    Args:
+        notification_type: Type of notification
+        title: Notification title
+        message: Notification message
+        **kwargs: Additional fields (ride_id, delivery_id, etc.)
+    """
+    try:
+        from users.models import User
+        
+        # Get all admin users
+        admin_users = User.objects.filter(
+            Q(role='ADMIN') | Q(is_staff=True) | Q(is_superuser=True)
+        ).distinct()
+        
+        notifications_sent = 0
+        for admin_user in admin_users:
+            send_notification_async.delay(
+                admin_user.id,
+                notification_type,
+                title,
+                message,
+                **kwargs
+            )
+            notifications_sent += 1
+        
+        logger.info(f"Notified {notifications_sent} admins: {notification_type} - {title}")
+        return notifications_sent
+        
+    except Exception as e:
+        logger.error(f"Error notifying admins: {e}")
+        return 0
 
 
 @shared_task(bind=True, max_retries=3)
@@ -302,6 +341,13 @@ def send_ride_notifications(ride_id, event_type):
                 f'Votre course a été acceptée par {ride.driver.user.first_name}',
                 ride_id=ride_id
             )
+            # Notify admins
+            notify_all_admins.delay(
+                'RIDE_ACCEPTED',
+                '✅ Course acceptée',
+                f'Course #{ride_id} acceptée par {ride.driver.user.email}',
+                ride_id=ride_id
+            )
             
         elif event_type == 'started':
             # Notify customer
@@ -312,6 +358,13 @@ def send_ride_notifications(ride_id, event_type):
                 f'Votre course a démarré. Chauffeur: {ride.driver.user.first_name}',
                 ride_id=ride_id
             )
+            # Notify admins
+            notify_all_admins.delay(
+                'RIDE_STARTED',
+                '🚗 Course en cours',
+                f'Course #{ride_id} démarrée. Trajet: {ride.pickup_location.address} → {ride.destination.address}',
+                ride_id=ride_id
+            )
             
         elif event_type == 'completed':
             # Notify both customer and driver
@@ -320,6 +373,13 @@ def send_ride_notifications(ride_id, event_type):
                 'RIDE_COMPLETED',
                 'Course terminée',
                 f'Votre course est terminée. Montant: {ride.final_price} CDF',
+                ride_id=ride_id
+            )
+            # Notify admins
+            notify_all_admins.delay(
+                'RIDE_COMPLETED',
+                '✅ Course terminée',
+                f'Course #{ride_id} terminée. Montant: {ride.final_price} CDF',
                 ride_id=ride_id
             )
             
@@ -340,6 +400,13 @@ def send_ride_notifications(ride_id, event_type):
                 f'Votre course #{ride_id} a été annulée',
                 ride_id=ride_id
             )
+            # Notify admins
+            notify_all_admins.delay(
+                'RIDE_CANCELLED',
+                '❌ Course annulée',
+                f'Course #{ride_id} annulée. Client: {ride.customer.user.email}',
+                ride_id=ride_id
+            )
             
         elif event_type == 'requested':
             # Notify available drivers nearby
@@ -354,6 +421,14 @@ def send_ride_notifications(ride_id, event_type):
                     f'Nouvelle course disponible depuis {ride.pickup_location.address}',
                     ride_id=ride_id
                 )
+            
+            # Notify admins about new ride request
+            notify_all_admins.delay(
+                'RIDE_REQUEST',
+                '🚕 Nouvelle demande de course',
+                f'Course #{ride_id} demandée par {ride.customer.user.email}. Trajet: {ride.pickup_location.address} → {ride.destination.address}',
+                ride_id=ride_id
+            )
         
         logger.info(f"Ride {ride_id} notifications sent for event: {event_type}")
         
@@ -397,8 +472,13 @@ def send_delivery_notifications(delivery_id, event_type):
                 'Livraison acceptée',
                 f'Votre livraison a été acceptée par {delivery.driver.user.first_name}',
                 delivery_id=delivery_id
-            )
-            
+            )            # Notify admins
+            notify_all_admins.delay(
+                'DELIVERY_ACCEPTED',
+                '📦 Livraison acceptée',
+                f'Livraison #{delivery_id} acceptée par {delivery.driver.user.email}',
+                delivery_id=delivery_id
+            )            
         elif event_type == 'picked_up':
             # Notify customer
             send_notification_async.delay(
@@ -406,6 +486,13 @@ def send_delivery_notifications(delivery_id, event_type):
                 'DELIVERY_PICKED_UP',
                 'Colis récupéré',
                 f'Votre colis a été récupéré par {delivery.driver.user.first_name}',
+                delivery_id=delivery_id
+            )
+            # Notify admins
+            notify_all_admins.delay(
+                'DELIVERY_PICKED_UP',
+                '📫 Colis récupéré',
+                f'Livrais on #{delivery_id} - Colis récupéré',
                 delivery_id=delivery_id
             )
             
@@ -416,6 +503,13 @@ def send_delivery_notifications(delivery_id, event_type):
                 'DELIVERY_DELIVERED',
                 'Colis livré',
                 f'Votre colis a été livré avec succès. Coût: {delivery.cost} CDF',
+                delivery_id=delivery_id
+            )
+            # Notify admins
+            notify_all_admins.delay(
+                'DELIVERY_DELIVERED',
+                '✅ Livraison terminée',
+                f'Livraison #{delivery_id} terminée avec succès. Coût: {delivery.cost} CDF',
                 delivery_id=delivery_id
             )
             
@@ -555,8 +649,142 @@ def notify_payment_received(payment_id):
                 f'Paiement de {payment.amount} CDF reçu pour la course #{payment.ride.id}',
                 ride_id=payment.ride.id
             )
+        
+        # Notify admins about payment
+        notify_all_admins.delay(
+            'PAYMENT_RECEIVED',
+            '💰 Paiement reçu',
+            f'Paiement de {payment.amount} CDF confirmé pour la course #{payment.ride.id}. Méthode: {payment.get_method_display()}',
+            ride_id=payment.ride.id
+        )
             
         logger.info(f"Payment {payment_id} notifications sent")
         
     except Exception as e:
         logger.error(f"Error notifying payment: {e}")
+
+
+@shared_task
+def notify_user_registration(user_id, user_role):
+    """
+    Notify admins about new user registration
+    
+    Args:
+        user_id: ID of the new user
+        user_role: Role of the user (CUSTOMER, DRIVER, OWNER)
+    """
+    try:
+        from users.models import User
+        
+        user = User.objects.get(id=user_id)
+        
+        role_icons = {
+            'CUSTOMER': '👤',
+            'DRIVER': '🏍️',
+            'OWNER': '👨‍💼',
+            'ADMIN': '👑'
+        }
+        
+        role_titles = {
+            'CUSTOMER': 'Nouveau client',
+            'DRIVER': 'Nouveau chauffeur',
+            'OWNER': 'Nouveau propriétaire',
+            'ADMIN': 'Nouvel administrateur'
+        }
+        
+        icon = role_icons.get(user_role, '👤')
+        title = role_titles.get(user_role, 'Nouvel utilisateur')
+        
+        # Notify all admins
+        notify_all_admins.delay(
+            f'USER_REGISTERED',
+            f'{icon} {title}',
+            f'Nouvel utilisateur inscrit: {user.email} (Téléphone: {user.phone})',
+        )
+        
+        logger.info(f"Admin notifications sent for new user {user_id}")
+        
+    except Exception as e:
+        logger.error(f"Error notifying user registration: {e}")
+
+
+@shared_task
+def notify_motorcycle_action(motorcycle_id, action, user_email=None):
+    """
+    Notify admins about motorcycle CRUD operations
+    
+    Args:
+        motorcycle_id: ID of the motorcycle
+        action: Action performed (created, updated, deleted, assigned, unassigned)
+        user_email: Email of user who performed action
+    """
+    try:
+        from motorcycles.models import Motorcycle
+        
+        action_details = {
+            'created': ('🏍️ Nouvelle moto', 'MOTORCYCLE_CREATED'),
+            'updated': ('✏️ Moto mise à jour', 'MOTORCYCLE_UPDATED'),
+            'deleted': ('🗑️ Moto supprimée', 'MOTORCYCLE_DELETED'),
+            'assigned': ('✅ Moto assignée', 'MOTORCYCLE_ASSIGNED'),
+            'unassigned': ('❌ Moto désassignée', 'MOTORCYCLE_UNASSIGNED'),
+        }
+        
+        title, notif_type = action_details.get(action, ('Moto modifiée', 'SYSTEM'))
+        
+        try:
+            motorcycle = Motorcycle.objects.get(id=motorcycle_id)
+            message = f'{title}: {motorcycle.brand} ({motorcycle.plate_number})'
+            if user_email:
+                message += f' par {user_email}'
+        except Motorcycle.DoesNotExist:
+            message = f'{title}: Moto #{motorcycle_id}'
+            if user_email:
+                message += f' par {user_email}'
+        
+        # Notify all admins
+        notify_all_admins.delay(
+            notif_type,
+            title,
+            message
+        )
+        
+        logger.info(f"Admin notifications sent for motorcycle {action}")
+        
+    except Exception as e:
+        logger.error(f"Error notifying motorcycle action: {e}")
+
+
+@shared_task
+def notify_revenue_created(revenue_id):
+    """
+    Notify admins about new revenue generated
+    
+    Args:
+        revenue_id: ID of the revenue
+    """
+    try:
+        from payments.models import Revenue
+        
+        revenue = Revenue.objects.select_related('driver', 'owner', 'payment').get(id=revenue_id)
+        
+        message_parts = [
+            f'Revenu généré: {revenue.total_amount} CDF',
+            f'Driver: {revenue.driver_amount} CDF' if revenue.driver else '',
+            f'Owner: {revenue.owner_amount} CDF' if revenue.owner else '',
+            f'Plateforme: {revenue.platform_amount} CDF'
+        ]
+        message = ' | '.join([p for p in message_parts if p])
+        
+        # Notify all admins
+        notify_all_admins.delay(
+            'REVENUE_CREATED',
+            '💰 Nouveau revenu',
+            message,
+            ride_id=revenue.ride.id if revenue.ride else None,
+            delivery_id=revenue.delivery.id if revenue.delivery else None
+        )
+        
+        logger.info(f"Admin notifications sent for revenue {revenue_id}")
+        
+    except Exception as e:
+        logger.error(f"Error notifying revenue creation: {e}")

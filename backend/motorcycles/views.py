@@ -101,6 +101,14 @@ class MotorcycleViewSet(viewsets.ModelViewSet):
         # Notifier le chauffeur de manière ASYNCHRONE
         notify_driver_assignment.delay(driver.id, motorcycle.id, 'assigned')
         
+        # Notify admins about driver assignment
+        from notifications.tasks import notify_motorcycle_action
+        notify_motorcycle_action.delay(
+            motorcycle.id,
+            'assigned',
+            request.user.email
+        )
+        
         return Response({
             "message": "Chauffeur assigné avec succès",
             "motorcycle": MotorcycleSerializer(motorcycle).data
@@ -184,6 +192,14 @@ class FleetManagementViewSet(viewsets.ModelViewSet):
         
         owner = Owner.objects.get(user=request.user)
         motorcycle = serializer.save(owner=owner)
+        
+        # Notify admins about new motorcycle
+        from notifications.tasks import notify_motorcycle_action
+        notify_motorcycle_action.delay(
+            motorcycle.id,
+            'created',
+            request.user.email
+        )
         
         return Response(
             MotorcycleSerializer(motorcycle).data,
