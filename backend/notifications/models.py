@@ -32,6 +32,7 @@ class Notification(models.Model):
         ('USER_UPDATED', 'Utilisateur modifié'),
         ('DRIVER_REGISTERED', 'Nouveau chauffeur'),
         ('OWNER_REGISTERED', 'Nouveau propriétaire'),
+        ('NEW_MESSAGE', 'Nouveau message'),
         ('PROMOTION', 'Promotion'),
         ('SOS', 'SOS'),
         ('SYSTEM', 'Système'),
