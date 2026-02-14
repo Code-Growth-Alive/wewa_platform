@@ -10,7 +10,6 @@ class UserAdmin(BaseUserAdmin, SimpleHistoryAdmin):
     list_filter = ['role', 'is_verified', 'is_active', 'created_at']
     search_fields = ['email', 'phone']
     ordering = ['-created_at']
-    history_list_display = ['email', 'role', 'is_active']
     
     fieldsets = (
         (None, {'fields': ('email', 'password')}),
@@ -33,24 +32,18 @@ class UserAdmin(BaseUserAdmin, SimpleHistoryAdmin):
 class CustomerAdmin(SimpleHistoryAdmin):
     list_display = ['user', 'national_id', 'rating', 'total_rides', 'created_at']
     search_fields = ['user__email', 'national_id']
-    list_filter = ['created_at']
-    history_list_display = ['national_id', 'rating', 'total_rides']
 
 
 @admin.register(Driver)
 class DriverAdmin(SimpleHistoryAdmin):
-    list_display = ['user', 'national_id', 'driver_license', 'plate_number', 'rating', 'is_available', 'total_rides']
-    search_fields = ['user__email', 'national_id', 'driver_license', 'plate_number']
-    list_filter = ['is_available', 'created_at']
-    history_list_display = ['national_id', 'is_available', 'rating', 'total_rides']
+    list_display = ['user', 'national_id', 'driver_license', 'rating', 'is_available', 'total_rides']
+    search_fields = ['user__email', 'national_id', 'driver_license']
 
 
 @admin.register(Owner)
 class OwnerAdmin(SimpleHistoryAdmin):
     list_display = ['user', 'national_id', 'company_name', 'created_at']
-    search_fields = ['user__email', 'national_id', 'company_name']
-    list_filter = ['created_at']
-    history_list_display = ['national_id', 'company_name']
+    search_fields = ['user__email', 'national_id']
 
 
 @admin.register(Admin)

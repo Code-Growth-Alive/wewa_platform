@@ -5,7 +5,7 @@ from .models import User, Customer, Driver, Owner, Admin
 from motorcycles.models import Motorcycle
 from rides.models import Ride, Delivery
 from payments.models import Revenue
-from notifications.models import Notification
+from notifications.models import Notification, SOS, Message
 
 
 class CustomerProfileSerializer(serializers.ModelSerializer):
@@ -121,13 +121,17 @@ class UserCompleteSerializer(serializers.ModelSerializer):
     recent_rides = serializers.SerializerMethodField()
     recent_deliveries = serializers.SerializerMethodField()
     notifications_unread = serializers.SerializerMethodField()
+    all_notifications = serializers.SerializerMethodField()
+    all_sos_alerts = serializers.SerializerMethodField()
+    recent_messages = serializers.SerializerMethodField()
     
     class Meta:
         model = User
         fields = [
             'id', 'email', 'phone', 'role', 'is_verified', 'is_active',
             'created_at', 'profile', 'recent_rides', 'recent_deliveries',
-            'notifications_unread'
+            'notifications_unread', 'all_notifications', 'all_sos_alerts',
+            'recent_messages'
         ]
         read_only_fields = ['id', 'created_at']
     
@@ -190,6 +194,61 @@ class UserCompleteSerializer(serializers.ModelSerializer):
             'recipient_name': d.recipient_name,
             'created_at': d.created_at
         } for d in deliveries]
+    
+    def get_all_notifications(self, obj):
+        """Récupérer toutes les notifications de l'utilisateur"""
+        notifications = Notification.objects.filter(user=obj).order_by('-sent_at')[:20]
+        return [{
+            'id': n.id,
+            'type': n.type,
+            'title': n.title,
+            'message': n.message,
+            'is_read': n.is_read,
+            'sent_at': n.sent_at,
+            'read_at': n.read_at,
+            'ride_id': n.ride.id if n.ride else None,
+            'delivery_id': n.delivery.id if n.delivery else None
+        } for n in notifications]
+    
+    def get_all_sos_alerts(self, obj):
+        """Récupérer toutes les alertes SOS de l'utilisateur"""
+        sos_alerts = SOS.objects.filter(user=obj).select_related(
+            'location', 'responder__user'
+        ).order_by('-triggered_at')[:10]
+        return [{
+            'id': s.id,
+            'status': s.status,
+            'description': s.description,
+            'triggered_at': s.triggered_at,
+            'resolved_at': s.resolved_at,
+            'location': {
+                'latitude': str(s.location.latitude),
+                'longitude': str(s.location.longitude),
+                'address': s.location.address
+            } if s.location else None,
+            'responder': s.responder.user.email if s.responder else None,
+            'resolution_notes': s.resolution_notes,
+            'ride_id': s.ride.id if s.ride else None,
+            'delivery_id': s.delivery.id if s.delivery else None
+        } for s in sos_alerts]
+    
+    def get_recent_messages(self, obj):
+        """Récupérer les messages récents (envoyés et reçus)"""
+        sent = Message.objects.filter(sender=obj).select_related('recipient')[:5]
+        received = Message.objects.filter(recipient=obj).select_related('sender')[:5]
+        
+        messages = list(sent) + list(received)
+        messages.sort(key=lambda x: x.sent_at, reverse=True)
+        
+        return [{
+            'id': m.id,
+            'sender_email': m.sender.email,
+            'recipient_email': m.recipient.email,
+            'content': m.content,
+            'is_read': m.is_read,
+            'sent_at': m.sent_at,
+            'direction': 'sent' if m.sender == obj else 'received'
+        } for m in messages[:10]]
     
     def get_notifications_unread(self, obj):
         """Nombre de notifications non lues"""
