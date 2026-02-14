@@ -1,9 +1,3 @@
-#!/usr/bin/env python
-"""
-Manual Test Data Creator for Wewa Platform
-Interactive script to create specific test data as needed
-Run: python create_manual_test_data.py
-"""
 import os
 import django
 from datetime import datetime, timedelta
