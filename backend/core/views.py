@@ -3,6 +3,7 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from django.utils import timezone
 from django.db.models import Count, Avg, Sum, Q, F
+from django.db.models.functions import ExtractHour
 from django.db import connection
 from datetime import timedelta, datetime
 from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiParameter, OpenApiExample
@@ -707,7 +708,7 @@ def get_top_drivers_by_revenue(date_from, date_to):
         'driver__id'
     ).annotate(
         total_revenue=Sum('amount'),
-        total_rides=Count('id')
+        total_rides=Count('ride', distinct=True)
     ).order_by('-total_revenue')[:10]
     
     drivers = []
@@ -750,7 +751,9 @@ def get_rides_by_hour(date_from, date_to):
     rides = Ride.objects.filter(
         created_at__gte=date_from,
         created_at__lte=date_to
-    ).extra(select={'hour': 'EXTRACT(hour FROM created_at)'}).values('hour').annotate(
+    ).annotate(
+        hour=ExtractHour('created_at')
+    ).values('hour').annotate(
         count=Count('id')
     ).order_by('hour')
     
