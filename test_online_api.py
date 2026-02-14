@@ -6,7 +6,7 @@ import requests
 import json
 
 # ⚙️ CONFIGURATION - Change this to your cPanel domain
-API_BASE_URL = "https://wewa.havenportail.com"  # Change to your actual domain
+API_BASE_URL = "http://127.0.0.1:8000"  # Change to your actual domain
 # or use IP if no domain yet: "http://your-server-ip"
 
 def print_result(title, success, data=None, error=None):

@@ -1,5 +1,5 @@
 ### Variables
-@baseUrl = https://wewa.havenportail.com/api
+@baseUrl = http://localhost:8000/api
 # For production: @baseUrl = https://wewa.havenportail.com/api
 @token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcwMDUwNzI2LCJpYXQiOjE3NzAwNDcxMjYsImp0aSI6IjBkNWY4YmZkNGZkYzQxMTJiNDUxMGM4YTZhMjIwMTU1IiwidXNlcl9pZCI6IjExIn0.dgP8XhLhAlKkhHYLYIRqppHyM_uKqYqFNy8QusVxMvQ
 
