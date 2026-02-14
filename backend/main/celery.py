@@ -1,10 +1,7 @@
-"""
-Celery configuration for Wewa Platform
-Handles asynchronous tasks for notifications, SOS alerts, and background processing
-"""
 import os
 from celery import Celery
 from celery.schedules import crontab
+from datetime import timedelta 
 
 # Set default Django settings module
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'main.settings')
