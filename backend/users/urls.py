@@ -9,7 +9,8 @@ from .views import (
     ForgotPasswordView, VerifyOTPView, ResetPasswordView,
     UserViewSet,
     register_own_motorcycle, update_own_motorcycle, delete_own_motorcycle,
-    update_location, toggle_availability, owner_profile
+    update_location, toggle_availability, owner_profile,
+    my_notifications, my_sos_alerts, my_messages, send_user_message, trigger_user_sos
 )
 
 router = DefaultRouter()
@@ -25,6 +26,13 @@ urlpatterns = [
     # Profile Management
     path('profile/', ProfileView.as_view(), name='profile'),
     path('change-password/', ChangePasswordView.as_view(), name='change_password'),
+    
+    # User Notifications, Messages & SOS (Integrated in Profile)
+    path('profile/notifications/', my_notifications, name='my-notifications'),
+    path('profile/sos-alerts/', my_sos_alerts, name='my-sos-alerts'),
+    path('profile/messages/', my_messages, name='my-messages'),
+    path('profile/send-message/', send_user_message, name='send-message'),
+    path('profile/trigger-sos/', trigger_user_sos, name='trigger-sos'),
     
     # Password Reset
     path('forgot-password/', ForgotPasswordView.as_view(), name='forgot-password'),

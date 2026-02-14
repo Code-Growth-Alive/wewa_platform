@@ -966,37 +966,6 @@ class LoginView(APIView):
         }, status=status.HTTP_200_OK)
 
 
-class ProfileView(generics.RetrieveUpdateAPIView):
-    """Profil utilisateur complet"""
-    serializer_class = UserCompleteSerializer
-    permission_classes = [IsAuthenticated]
-
-    @extend_schema(
-        tags=['User Profile'],
-        summary='Obtenir le profil complet',
-        description='Récupère le profil détaillé de l\'utilisateur connecté avec toutes ses données.',
-        responses={200: UserCompleteSerializer}
-    )
-    def get(self, request, *args, **kwargs):
-        serializer = self.get_serializer(request.user)
-        return Response(serializer.data)
-
-    @extend_schema(
-        tags=['User Profile'],
-        summary='Mettre à jour le profil',
-        description='Modifier les informations du profil utilisateur',
-        responses={200: UserCompleteSerializer}
-    )
-    def put(self, request, *args, **kwargs):
-        serializer = self.get_serializer(request.user, data=request.data, partial=True)
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
-        return Response(serializer.data)
-
-    def get_object(self):
-        return self.request.user
-
-
 class UserViewSet(viewsets.ReadOnlyModelViewSet):
     """
     ViewSet complet pour la gestion des utilisateurs
@@ -1571,3 +1540,197 @@ def owner_profile(request):
             {"error": "Profil propriétaire non trouvé"},
             status=status.HTTP_404_NOT_FOUND
         )
+
+
+# =============================================
+# USER NOTIFICATIONS, MESSAGES & SOS
+# =============================================
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+@extend_schema(
+    tags=['User Profile'],
+    summary='Mes notifications',
+    description='Récupérer toutes mes notifications avec statistiques'
+)
+def my_notifications(request):
+    """Get user's notifications"""
+    from notifications.models import Notification
+    from notifications.serializers import NotificationSerializer
+    
+    notifications = Notification.objects.filter(user=request.user).order_by('-sent_at')[:50]
+    serializer = NotificationSerializer(notifications, many=True)
+    
+    return Response({
+        'count': Notification.objects.filter(user=request.user).count(),
+        'unread_count': Notification.objects.filter(user=request.user, is_read=False).count(),
+        'notifications': serializer.data
+    })
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+@extend_schema(
+    tags=['User Profile'],
+    summary='Mes alertes SOS',
+    description='Récupérer toutes mes alertes SOS'
+)
+def my_sos_alerts(request):
+    """Get user's SOS alerts"""
+    from notifications.models import SOS
+    from notifications.serializers import SOSSerializer
+    
+    sos_alerts = SOS.objects.filter(user=request.user).select_related(
+        'location', 'responder__user'
+    ).order_by('-triggered_at')
+    
+    serializer = SOSSerializer(sos_alerts, many=True)
+    
+    return Response({
+        'count': sos_alerts.count(),
+        'active_count': sos_alerts.filter(status='ACTIVE').count(),
+        'resolved_count': sos_alerts.filter(status='RESOLVED').count(),
+        'alerts': serializer.data
+    })
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+@extend_schema(
+    tags=['User Profile'],
+    summary='Mes messages',
+    description='Récupérer tous mes messages (envoyés et reçus)'
+)
+def my_messages(request):
+    """Get user's messages"""
+    from notifications.models import Message
+    from notifications.serializers import MessageSerializer
+    from django.db.models import Q
+    
+    messages = Message.objects.filter(
+        Q(sender=request.user) | Q(recipient=request.user)
+    ).select_related('sender', 'recipient').order_by('-sent_at')[:100]
+    
+    serializer = MessageSerializer(messages, many=True)
+    
+    sent_count = Message.objects.filter(sender=request.user).count()
+    received_count = Message.objects.filter(recipient=request.user).count()
+    unread_count = Message.objects.filter(recipient=request.user, is_read=False).count()
+    
+    return Response({
+        'total_count': messages.count(),
+        'sent_count': sent_count,
+        'received_count': received_count,
+        'unread_count': unread_count,
+        'messages': serializer.data
+    })
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+@extend_schema(
+    tags=['User Profile'],
+    summary='Envoyer un message',
+    description='Envoyer un message à un autre utilisateur',
+    request={
+        'application/json': {
+            'type': 'object',
+            'properties': {
+                'recipient_id': {'type': 'integer'},
+                'content': {'type': 'string'},
+                'ride_id': {'type': 'integer', 'nullable': True}
+            },
+            'required': ['recipient_id', 'content']
+        }
+    }
+)
+def send_user_message(request):
+    """Send a message to another user"""
+    from notifications.models import Message, Notification
+    from notifications.serializers import MessageSerializer
+    
+    recipient_id = request.data.get('recipient_id')
+    content = request.data.get('content')
+    ride_id = request.data.get('ride_id')
+    
+    if not recipient_id or not content:
+        return Response(
+            {'error': 'recipient_id et content sont requis'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    try:
+        recipient = User.objects.get(id=recipient_id)
+    except User.DoesNotExist:
+        return Response(
+            {'error': 'Destinataire non trouvé'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    
+    if recipient == request.user:
+        return Response(
+            {'error': 'Vous ne pouvez pas vous envoyer un message à vous-même'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    # Create message
+    from rides.models import Ride
+    message = Message.objects.create(
+        sender=request.user,
+        recipient=recipient,
+        content=content,
+        ride=Ride.objects.get(id=ride_id) if ride_id else None
+    )
+    
+    # Create notification
+    Notification.objects.create(
+        user=recipient,
+        type='NEW_MESSAGE',
+        title='Nouveau message',
+        message=f'Vous avez reçu un message de {request.user.email}'
+    )
+    
+    return Response({
+        'message': 'Message envoyé avec succès',
+        'data': MessageSerializer(message).data
+    }, status=status.HTTP_201_CREATED)
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+@extend_schema(
+    tags=['User Profile'],
+    summary='Déclencher une alerte SOS',
+    description='Créer une alerte SOS d\'urgence',
+    request={
+        'application/json': {
+            'type': 'object',
+            'properties': {
+                'latitude': {'type': 'number'},
+                'longitude': {'type': 'number'},
+                'address': {'type': 'string'},
+                'description': {'type': 'string'},
+                'ride_id': {'type': 'integer', 'nullable': True},
+                'delivery_id': {'type': 'integer', 'nullable': True}
+            },
+            'required': ['latitude', 'longitude']
+        }
+    }
+)
+def trigger_user_sos(request):
+    """Trigger an SOS alert"""
+    from notifications.models import SOS
+    from notifications.serializers import SOSCreateSerializer, SOSSerializer
+    
+    serializer = SOSCreateSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    
+    sos = serializer.save(user=request.user)
+    
+    # Trigger alert to admins
+    sos.trigger_alert()
+    
+    return Response({
+        'message': 'Alerte SOS déclenchée avec succès. Les administrateurs ont été notifiés.',
+        'sos': SOSSerializer(sos).data
+    }, status=status.HTTP_201_CREATED)
