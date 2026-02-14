@@ -4,8 +4,24 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 
 
 class Location(models.Model):
-    latitude = models.DecimalField(max_digits=10, decimal_places=8)
-    longitude = models.DecimalField(max_digits=11, decimal_places=8)
+    latitude = models.DecimalField(
+        max_digits=9, 
+        decimal_places=6,
+        validators=[
+            MinValueValidator(Decimal('-90')),
+            MaxValueValidator(Decimal('90'))
+        ],
+        help_text="Latitude between -90 and 90"
+    )
+    longitude = models.DecimalField(
+        max_digits=9, 
+        decimal_places=6,
+        validators=[
+            MinValueValidator(Decimal('-180')),
+            MaxValueValidator(Decimal('180'))
+        ],
+        help_text="Longitude between -180 and 180"
+    )
     address = models.CharField(max_length=500, null=True, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
 
