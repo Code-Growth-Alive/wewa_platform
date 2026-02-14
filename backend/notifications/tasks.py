@@ -338,7 +338,7 @@ def send_ride_notifications(ride_id, event_type):
                 ride.customer.user.id,
                 'RIDE_ACCEPTED',
                 'Course acceptée',
-                f'Votre course a été acceptée par {ride.driver.user.first_name}',
+                f'Votre course a été acceptée par {ride.driver.user.email}',
                 ride_id=ride_id
             )
             # Notify admins
@@ -355,7 +355,7 @@ def send_ride_notifications(ride_id, event_type):
                 ride.customer.user.id,
                 'RIDE_STARTED',
                 'Course démarrée',
-                f'Votre course a démarré. Chauffeur: {ride.driver.user.first_name}',
+                f'Votre course a démarré. Chauffeur: {ride.driver.user.email}',
                 ride_id=ride_id
             )
             # Notify admins
@@ -470,7 +470,7 @@ def send_delivery_notifications(delivery_id, event_type):
                 delivery.customer.user.id,
                 'DELIVERY_ACCEPTED',
                 'Livraison acceptée',
-                f'Votre livraison a été acceptée par {delivery.driver.user.first_name}',
+                f'Votre livraison a été acceptée par {delivery.driver.user.email}',
                 delivery_id=delivery_id
             )            # Notify admins
             notify_all_admins.delay(
@@ -485,7 +485,7 @@ def send_delivery_notifications(delivery_id, event_type):
                 delivery.customer.user.id,
                 'DELIVERY_PICKED_UP',
                 'Colis récupéré',
-                f'Votre colis a été récupéré par {delivery.driver.user.first_name}',
+                f'Votre colis a été récupéré par {delivery.driver.user.email}',
                 delivery_id=delivery_id
             )
             # Notify admins
