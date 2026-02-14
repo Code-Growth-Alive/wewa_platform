@@ -403,6 +403,64 @@ def create_notification_interactive():
     print_success(f"Notification created for {user.email}")
 
 # ============================================================================
+# MESSAGE CREATION
+# ============================================================================
+
+def create_message_interactive():
+    print_header("CREATE NEW MESSAGE")
+    
+    # Check if users exist
+    if User.objects.count() < 2:
+        print_warning("Need at least 2 users! Create more users first.")
+        return
+    
+    # Select sender
+    print("Available Users (Sender):")
+    users = User.objects.all()
+    for i, user in enumerate(users, 1):
+        print(f"  {i}. {user.email} ({user.role})")
+    
+    sender_choice = int(get_input("Select sender (number)", "1"))
+    sender = users[sender_choice - 1] if 0 < sender_choice <= len(users) else users[0]
+    
+    # Select recipient (exclude sender)
+    print("\nAvailable Users (Recipient):")
+    recipients = [u for u in users if u != sender]
+    for i, user in enumerate(recipients, 1):
+        print(f"  {i}. {user.email} ({user.role})")
+    
+    recipient_choice = int(get_input("Select recipient (number)", "1"))
+    recipient = recipients[recipient_choice - 1] if 0 < recipient_choice <= len(recipients) else recipients[0]
+    
+    # Message content
+    content = get_input("Message content", "Hello! This is a test message.")
+    
+    # Optional: Link to a ride
+    link_ride = confirm("Link to a ride?")
+    ride = None
+    if link_ride and Ride.objects.count() > 0:
+        print("\nAvailable Rides:")
+        rides = Ride.objects.all()[:10]
+        for i, r in enumerate(rides, 1):
+            print(f"  {i}. Ride #{r.id} - {r.status} ({r.estimated_price} CDF)")
+        
+        ride_choice = int(get_input("Select ride (number, 0 for none)", "0"))
+        ride = rides[ride_choice - 1] if 0 < ride_choice <= len(rides) else None
+    
+    # Create message (this will automatically create a notification via signal)
+    message = Message.objects.create(
+        sender=sender,
+        recipient=recipient,
+        content=content,
+        ride=ride,
+        is_read=False
+    )
+    
+    print_success(f"Message created: {sender.email} → {recipient.email}")
+    print_info(f"Content: {content[:50]}{'...' if len(content) > 50 else ''}")
+    print_info("✨ Automatic notification created for recipient!")
+
+# ============================================================================
 # STATISTICS
 # ============================================================================
 
@@ -441,11 +499,12 @@ def main_menu():
     print("  2. Create Location")
     print("  3. Create Motorcycle")
     print("  4. Create Ride")
-    print("  5. Create Notification")
-    print("  6. Show Statistics")
+    print("  5. Create Message (auto-creates notification)")
+    print("  6. Create Notification")
+    print("  7. Show Statistics")
     print("  0. Exit")
     
-    choice = get_input("\nSelect option (0-6)")
+    choice = get_input("\nSelect option (0-7)")
     
     if choice == '1':
         create_user_interactive()
@@ -456,8 +515,10 @@ def main_menu():
     elif choice == '4':
         create_ride_interactive()
     elif choice == '5':
-        create_notification_interactive()
+        create_message_interactive()
     elif choice == '6':
+        create_notification_interactive()
+    elif choice == '7':
         show_statistics()
     elif choice == '0':
         print_success("Goodbye!")
