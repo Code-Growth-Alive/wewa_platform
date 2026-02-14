@@ -312,7 +312,7 @@ class RevenueViewSet(viewsets.ModelViewSet):
             monthly = Revenue.calculate_monthly(owner=user.owner)
         else:
             return Response(
-                {'error': 'Utilisateur non autorisé'},
+                {"error": "Unauthorized access"},
                 status=status.HTTP_403_FORBIDDEN
             )
         
