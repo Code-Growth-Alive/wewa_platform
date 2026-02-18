@@ -1,7 +1,3 @@
-"""
-OTP Utility Functions for WEWA Platform
-Handles OTP generation, validation, and delivery
-"""
 import random
 import string
 from datetime import timedelta
