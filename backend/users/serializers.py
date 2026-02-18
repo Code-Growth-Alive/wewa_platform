@@ -10,23 +10,20 @@ from notifications.models import Notification, SOS, Message
 
 class CustomerProfileSerializer(serializers.ModelSerializer):
     """Profil détaillé du client"""
-    thumbnail = serializers.ImageField(required=False, allow_null=True)
-    
     class Meta:
         model = Customer
-        fields = ['id', 'national_id', 'photo', 'thumbnail', 'rating', 'total_rides', 'created_at']
+        fields = ['id', 'national_id', 'photo', 'rating', 'total_rides', 'created_at']
         read_only_fields = ['id', 'rating', 'total_rides', 'created_at']
 
 
 class DriverProfileSerializer(serializers.ModelSerializer):
     """Profil détaillé du chauffeur"""
     motorcycle_info = serializers.SerializerMethodField()
-    thumbnail = serializers.ImageField(required=False, allow_null=True)
     
     class Meta:
         model = Driver
         fields = [
-            'id', 'national_id', 'driver_license', 'photo', 'thumbnail', 'plate_number',
+            'id', 'national_id', 'driver_license', 'photo', 'plate_number',
             'rating', 'is_available', 'total_rides', 'is_self_managed',
             'own_motorcycle_brand', 'own_motorcycle_color', 'current_latitude',
             'current_longitude', 'motorcycle_info', 'created_at'
@@ -48,11 +45,10 @@ class DriverProfileSerializer(serializers.ModelSerializer):
 class OwnerProfileSerializer(serializers.ModelSerializer):
     """Profil détaillé du propriétaire"""
     fleet_stats = serializers.SerializerMethodField()
-    thumbnail = serializers.ImageField(required=False, allow_null=True)
     
     class Meta:
         model = Owner
-        fields = ['id', 'national_id', 'photo', 'thumbnail', 'company_name', 'fleet_stats', 'created_at']
+        fields = ['id', 'national_id', 'photo', 'company_name', 'fleet_stats', 'created_at']
         read_only_fields = ['id', 'created_at']
     
     # stats = assigned_drivers, assigned_motorcycles, total rides, total earnings, fleet number, drivers number, assigned_rides, assigned_deliveries, total deliveries
