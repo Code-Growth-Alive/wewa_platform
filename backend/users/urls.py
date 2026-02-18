@@ -7,6 +7,7 @@ from .views import (
     RegisterView, LoginView, LogoutView, 
     ProfileView, ChangePasswordView,
     ForgotPasswordView, VerifyOTPView, ResetPasswordView,
+    RequestOTPView, VerifyOTPLoginView,
     UserViewSet,
     register_own_motorcycle, update_own_motorcycle, delete_own_motorcycle,
     update_location, toggle_availability, owner_profile,
@@ -22,6 +23,10 @@ urlpatterns = [
     path('login/', LoginView.as_view(), name='login'),
     path('logout/', LogoutView.as_view(), name='logout'),
     path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    
+    # OTP Authentication (Passwordless Login)
+    path('auth/request-otp/', RequestOTPView.as_view(), name='request-otp'),
+    path('auth/verify-otp/', VerifyOTPLoginView.as_view(), name='verify-otp-login'),
     
     # Profile Management
     path('profile/', ProfileView.as_view(), name='profile'),

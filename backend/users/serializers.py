@@ -10,20 +10,23 @@ from notifications.models import Notification, SOS, Message
 
 class CustomerProfileSerializer(serializers.ModelSerializer):
     """Profil détaillé du client"""
+    thumbnail = serializers.ImageField(required=False, allow_null=True)
+    
     class Meta:
         model = Customer
-        fields = ['id', 'national_id', 'photo', 'rating', 'total_rides', 'created_at']
+        fields = ['id', 'national_id', 'photo', 'thumbnail', 'rating', 'total_rides', 'created_at']
         read_only_fields = ['id', 'rating', 'total_rides', 'created_at']
 
 
 class DriverProfileSerializer(serializers.ModelSerializer):
     """Profil détaillé du chauffeur"""
     motorcycle_info = serializers.SerializerMethodField()
+    thumbnail = serializers.ImageField(required=False, allow_null=True)
     
     class Meta:
         model = Driver
         fields = [
-            'id', 'national_id', 'driver_license', 'photo', 'plate_number',
+            'id', 'national_id', 'driver_license', 'photo', 'thumbnail', 'plate_number',
             'rating', 'is_available', 'total_rides', 'is_self_managed',
             'own_motorcycle_brand', 'own_motorcycle_color', 'current_latitude',
             'current_longitude', 'motorcycle_info', 'created_at'
@@ -45,10 +48,11 @@ class DriverProfileSerializer(serializers.ModelSerializer):
 class OwnerProfileSerializer(serializers.ModelSerializer):
     """Profil détaillé du propriétaire"""
     fleet_stats = serializers.SerializerMethodField()
+    thumbnail = serializers.ImageField(required=False, allow_null=True)
     
     class Meta:
         model = Owner
-        fields = ['id', 'national_id', 'photo', 'company_name', 'fleet_stats', 'created_at']
+        fields = ['id', 'national_id', 'photo', 'thumbnail', 'company_name', 'fleet_stats', 'created_at']
         read_only_fields = ['id', 'created_at']
     
     # stats = assigned_drivers, assigned_motorcycles, total rides, total earnings, fleet number, drivers number, assigned_rides, assigned_deliveries, total deliveries
@@ -401,3 +405,25 @@ class UpdateLocationSerializer(serializers.Serializer):
 class DriverAvailabilitySerializer(serializers.Serializer):
     """Changer la disponibilité du chauffeur"""
     is_available = serializers.BooleanField()
+
+
+class RequestOTPSerializer(serializers.Serializer):
+    """Request OTP for login"""
+    email = serializers.EmailField(required=False)
+    phone = serializers.CharField(max_length=20, required=False)
+    
+    def validate(self, data):
+        if not data.get('email') and not data.get('phone'):
+            raise serializers.ValidationError('Email or phone is required')
+        return data
+
+
+class VerifyOTPLoginSerializer(serializers.Serializer):
+    """Verify OTP and login"""
+    identifier = serializers.CharField(help_text="Email or phone number")
+    otp = serializers.CharField(max_length=6, min_length=6)
+    
+    def validate_otp(self, value):
+        if not value.isdigit():
+            raise serializers.ValidationError('OTP must contain only digits')
+        return value

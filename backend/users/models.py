@@ -60,6 +60,7 @@ class Customer(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='customer_profile')
     national_id = models.CharField(max_length=50, unique=True)
     photo = models.ImageField(upload_to='customers/photos/', null=True, blank=True)
+    thumbnail = models.ImageField(upload_to='customers/thumbnails/', null=True, blank=True)
     rating = models.DecimalField(max_digits=3, decimal_places=2, default=0.00)
     total_rides = models.IntegerField(default=0)
     created_at = models.DateTimeField(default=timezone.now)
@@ -79,6 +80,7 @@ class Driver(models.Model):
     national_id = models.CharField(max_length=50, unique=True)
     driver_license = models.CharField(max_length=50, unique=True)
     photo = models.ImageField(upload_to='drivers/photos/', null=True, blank=True)
+    thumbnail = models.ImageField(upload_to='drivers/thumbnails/', null=True, blank=True)
     plate_number = models.CharField(max_length=20, null=True, blank=True)
     rating = models.DecimalField(max_digits=3, decimal_places=2, default=0.00)
     is_available = models.BooleanField(default=True)
@@ -107,6 +109,7 @@ class Owner(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='owner_profile')
     national_id = models.CharField(max_length=50, unique=True)
     photo = models.ImageField(upload_to='owners/photos/', null=True, blank=True)
+    thumbnail = models.ImageField(upload_to='owners/thumbnails/', null=True, blank=True)
     company_name = models.CharField(max_length=200, null=True, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
     
