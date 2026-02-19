@@ -65,8 +65,8 @@ POST {{baseUrl}}/auth/login
 Content-Type: {{contentType}}
 
 {
-  "login": "+243970075385",
-  "password": "Test123456!"
+  "phone": "+243970075385",
+  "password": "NewTest123456!"
 }
 
 
@@ -79,8 +79,8 @@ POST {{baseUrl}}/auth/verify-otp
 Content-Type: {{contentType}}
 
 {
-  "identifier": "customer1@test.com",
-  "otp": "631315"
+  "identifier": "+243970075385",
+  "otp": "397168"
 }
 
 ### Save the tokens from response:
@@ -121,8 +121,8 @@ POST {{baseUrl}}/auth/reset-password
 Content-Type: {{contentType}}
 
 {
-  "user_id": 1,
-  "otp": "123456",
+  "user_id": 22,
+  "otp": "220007",
   "new_password": "NewTest123456!",
   "confirm_password": "NewTest123456!"
 }
