@@ -70,8 +70,8 @@ class MobileLoginView(APIView):
 
     @extend_schema(
         tags=['Mobile Auth'],
-        summary='Login and request OTP',
-        description='Authenticate with email/phone and password, then receive OTP for verification',
+        summary='Login and get OTP',
+        description='Authenticate with email/phone and password, then receive OTP in response for verification',
         request={
             'application/json': {
                 'type': 'object',
@@ -100,7 +100,7 @@ class MobileLoginView(APIView):
             )
         ],
         responses={
-            200: OpenApiResponse(description='OTP sent for verification'),
+            200: OpenApiResponse(description='OTP generated for verification'),
             401: OpenApiResponse(description='Invalid credentials')
         }
     )
@@ -140,18 +140,13 @@ class MobileLoginView(APIView):
                 status=status.HTTP_401_UNAUTHORIZED
             )
         
-        # Password is correct, send OTP for additional verification
+        # Password is correct, generate OTP for additional verification
         success, otp = send_login_otp(user)
         
-        if not success:
-            return Response(
-                {'error': 'Failed to send OTP. Please try again.'},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
-        
         return Response({
-            'message': 'Password verified. OTP sent to your email and phone for final verification.',
+            'message': 'Password verified. Use the OTP below for final verification.',
             'user_id': user.id,
+            'otp': otp,
             'requires_otp': True,
             'expires_in': 600
         }, status=status.HTTP_200_OK)
@@ -229,7 +224,7 @@ class MobileForgotPasswordView(APIView):
     @extend_schema(
         tags=['Mobile Auth'],
         summary='Request password reset',
-        description='Send OTP to user email/phone for password reset',
+        description='Generate OTP for password reset (OTP returned in response)',
         request=ForgotPasswordSerializer,
         examples=[
             OpenApiExample(
@@ -240,7 +235,7 @@ class MobileForgotPasswordView(APIView):
             )
         ],
         responses={
-            200: OpenApiResponse(description='OTP sent successfully'),
+            200: OpenApiResponse(description='OTP generated successfully'),
             404: OpenApiResponse(description='User not found')
         }
     )
@@ -261,18 +256,13 @@ class MobileForgotPasswordView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
         
-        # Send OTP for password reset
+        # Generate OTP for password reset
         success, otp = send_password_reset_otp(user)
         
-        if not success:
-            return Response(
-                {'error': 'Failed to send OTP. Please try again.'},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
-        
         return Response({
-            'message': 'OTP sent successfully',
+            'message': 'OTP generated successfully',
             'user_id': user.id,
+            'otp': otp,
             'expires_in': 600
         }, status=status.HTTP_200_OK)
 
