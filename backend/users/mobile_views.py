@@ -7,7 +7,7 @@ from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiExample
 from django.contrib.auth import authenticate
 from django.core.cache import cache
 from .serializers import (
-    RegisterSerializer, UserSerializer, 
+    RegisterSerializer, UserSerializer, CustomerDriverLoginSerializer,
     RequestOTPSerializer, VerifyOTPLoginSerializer,
     ForgotPasswordSerializer, ResetPasswordSerializer
 )
@@ -65,36 +65,27 @@ class MobileRegisterView(APIView):
 
 
 class MobileLoginView(APIView):
-    """Login with password and request OTP verification (mobile)"""
+    """Login with password and request OTP verification (mobile) - For CUSTOMER and DRIVER"""
     permission_classes = [AllowAny]
+    serializer_class = CustomerDriverLoginSerializer
 
     @extend_schema(
         tags=['Mobile Auth'],
-        summary='Login and get OTP',
-        description='Authenticate with email/phone and password, then receive OTP in response for verification',
-        request={
-            'application/json': {
-                'type': 'object',
-                'properties': {
-                    'email': {'type': 'string', 'format': 'email'},
-                    'phone': {'type': 'string'},
-                    'password': {'type': 'string'}
-                },
-                'required': ['password']
-            }
-        },
+        summary='Login CUSTOMER/DRIVER and get OTP',
+        description='Authenticate customer or driver with username/phone and password, then receive OTP for verification',
+        request=CustomerDriverLoginSerializer,
         examples=[
             OpenApiExample(
-                'Login with Email',
+                'Login with Username',
                 value={
-                    "email": "client@example.com",
+                    "login": "johndoe",
                     "password": "SecurePass123!"
                 }
             ),
             OpenApiExample(
                 'Login with Phone',
                 value={
-                    "phone": "+243123456789",
+                    "login": "+243123456789",
                     "password": "SecurePass123!"
                 }
             )
@@ -105,40 +96,11 @@ class MobileLoginView(APIView):
         }
     )
     def post(self, request):
-        email = request.data.get('email')
-        phone = request.data.get('phone')
-        password = request.data.get('password')
+        # Validate credentials using CustomerDriverLoginSerializer
+        serializer = CustomerDriverLoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
         
-        if not password:
-            return Response(
-                {'error': 'Password is required'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        
-        if not email and not phone:
-            return Response(
-                {'error': 'Email or phone is required'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        
-        # Find user
-        try:
-            if email:
-                user = User.objects.get(email=email)
-            else:
-                user = User.objects.get(phone=phone)
-        except User.DoesNotExist:
-            return Response(
-                {'error': 'Invalid credentials'},
-                status=status.HTTP_401_UNAUTHORIZED
-            )
-        
-        # Verify password
-        if not user.check_password(password):
-            return Response(
-                {'error': 'Invalid credentials'},
-                status=status.HTTP_401_UNAUTHORIZED
-            )
+        user = serializer.validated_data['user']
         
         # Password is correct, generate OTP for additional verification
         success, otp = send_login_otp(user)

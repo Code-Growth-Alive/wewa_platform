@@ -363,6 +363,74 @@ class LoginSerializer(serializers.Serializer):
         return data
 
 
+class AdminOwnerLoginSerializer(serializers.Serializer):
+    """Login serializer for ADMIN and OWNER - email based authentication"""
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True)
+
+    def validate(self, data):
+        email = data.get('email')
+        password = data.get('password')
+        
+        # Find user by email
+        try:
+            user = User.objects.get(email=email)
+        except User.DoesNotExist:
+            raise serializers.ValidationError("Invalid email or password")
+        
+        # Verify user role is ADMIN or OWNER
+        if user.role not in ['ADMIN', 'OWNER']:
+            raise serializers.ValidationError("This login method is only for administrators and owners")
+        
+        # Verify password
+        if not user.check_password(password):
+            raise serializers.ValidationError("Invalid email or password")
+        
+        # Verify account is active
+        if not user.is_active:
+            raise serializers.ValidationError("User account is disabled")
+        
+        data['user'] = user
+        return data
+
+
+class CustomerDriverLoginSerializer(serializers.Serializer):
+    """Login serializer for CUSTOMER and DRIVER - username or phone based authentication"""
+    login = serializers.CharField(help_text="Username or phone number")
+    password = serializers.CharField(write_only=True)
+
+    def validate(self, data):
+        login = data.get('login')
+        password = data.get('password')
+        
+        # Try to find user by username or phone
+        user = None
+        try:
+            # Try username first
+            user = User.objects.get(username=login)
+        except User.DoesNotExist:
+            try:
+                # Try phone
+                user = User.objects.get(phone=login)
+            except User.DoesNotExist:
+                raise serializers.ValidationError("Invalid username/phone or password")
+        
+        # Verify user role is CUSTOMER or DRIVER
+        if user.role not in ['CUSTOMER', 'DRIVER']:
+            raise serializers.ValidationError("This login method is only for customers and drivers")
+        
+        # Verify password
+        if not user.check_password(password):
+            raise serializers.ValidationError("Invalid username/phone or password")
+        
+        # Verify account is active
+        if not user.is_active:
+            raise serializers.ValidationError("User account is disabled")
+        
+        data['user'] = user
+        return data
+
+
 class ChangePasswordSerializer(serializers.Serializer):
     old_password = serializers.CharField(write_only=True)
     new_password = serializers.CharField(write_only=True, min_length=8)

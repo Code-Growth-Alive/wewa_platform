@@ -11,7 +11,7 @@ from django.db.models import Count, Avg, Sum, Q
 from django.utils import timezone
 from datetime import timedelta
 from .serializers import (
-    RegisterSerializer, LoginSerializer, UserSerializer, UserCompleteSerializer,
+    RegisterSerializer, LoginSerializer, AdminOwnerLoginSerializer, UserSerializer, UserCompleteSerializer,
     ChangePasswordSerializer, DriverSelfManageSerializer, UpdateLocationSerializer,
     DriverAvailabilitySerializer, CustomerProfileSerializer, DriverProfileSerializer,
     OwnerProfileSerializer, ForgotPasswordSerializer, VerifyOTPSerializer, 
@@ -78,20 +78,20 @@ class RegisterView(generics.CreateAPIView):
 
 
 class LoginView(APIView):
-    """Connexion utilisateur"""
+    """Connexion utilisateur pour ADMIN et OWNER (authentification par email)"""
     permission_classes = [AllowAny]
-    serializer_class = LoginSerializer
+    serializer_class = AdminOwnerLoginSerializer
 
     @extend_schema(
         tags=['Authentication'],
-        summary='Connexion utilisateur',
-        description='Authentifier un utilisateur et obtenir les tokens JWT.',
-        request=LoginSerializer,
+        summary='Connexion ADMIN/OWNER',
+        description='Authentifier un administrateur ou propriétaire par email et obtenir les tokens JWT.',
+        request=AdminOwnerLoginSerializer,
         examples=[
             OpenApiExample(
                 'Login Example',
                 value={
-                    "email": "driver@example.com",
+                    "email": "admin@example.com",
                     "password": "SecurePass123!"
                 }
             )
@@ -103,7 +103,7 @@ class LoginView(APIView):
         }
     )
     def post(self, request):
-        serializer = LoginSerializer(data=request.data)
+        serializer = AdminOwnerLoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         
         user = serializer.validated_data['user']
