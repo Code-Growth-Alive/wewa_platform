@@ -84,9 +84,9 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 AUTHENTICATION_BACKENDS = [
-    'users.backends.EmailAuthBackend',  # Email-based auth for admin panel
+    'django.contrib.auth.backends.ModelBackend',  # Django default - uses USERNAME_FIELD (phone)
+    'users.backends.EmailAuthBackend',  # Email-based auth for API
     'users.backends.PhoneAuthBackend',  # Phone-based auth fallback
-    'django.contrib.auth.backends.ModelBackend',  # Django default
 ]
 
 # REST Framework
