@@ -1,0 +1,349 @@
+@baseUrl = http://localhost:8000/api/mobile
+@contentType = application/json
+
+### Variables (update these after registration/login)
+@accessToken = your_access_token_here
+@refreshToken = your_refresh_token_here
+@userId = 1
+
+
+###############################################
+### 1. REGISTER NEW USER (Customer)
+###############################################
+
+POST {{baseUrl}}/auth/register
+Content-Type: {{contentType}}
+
+{
+  "email": "customer1@test.com",
+  "phone": "+243970075385",
+  "password": "Test123456!",
+  "password_confirm": "Test123456!",
+  "role": "CUSTOMER",
+  "national_id": "CN001234567"
+}
+
+
+###############################################
+### 2. REGISTER NEW USER (Driver)
+###############################################
+
+POST {{baseUrl}}/auth/register
+Content-Type: {{contentType}}
+
+{
+  "email": "driver1@test.com",
+  "phone": "+243970137369",
+  "password": "Test123456!",
+  "password_confirm": "Test123456!",
+  "role": "DRIVER",
+  "national_id": "DR001234567",
+  "driver_license": "DL001234567"
+}
+
+
+###############################################
+### 3. LOGIN - Step 1: Verify Password (Get OTP)
+###############################################
+
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "customer1@test.com",
+  "password": "Test123456!"
+}
+
+### OR Login with phone
+
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "phone": "+243970075385",
+  "password": "Test123456!"
+}
+
+
+###############################################
+### 4. LOGIN - Step 2: Verify OTP (Complete Login)
+###############################################
+
+POST {{baseUrl}}/auth/verify-otp
+Content-Type: {{contentType}}
+
+{
+  "identifier": "customer1@test.com",
+  "otp": "123456"
+}
+
+### Save the tokens from response:
+### @accessToken = <access_token_from_response>
+### @refreshToken = <refresh_token_from_response>
+
+
+###############################################
+### 5. FORGOT PASSWORD - Request OTP
+###############################################
+
+POST {{baseUrl}}/auth/forgot-password
+Content-Type: {{contentType}}
+
+{
+  "email": "customer1@test.com"
+}
+
+### OR with phone
+
+POST {{baseUrl}}/auth/forgot-password
+Content-Type: {{contentType}}
+
+{
+  "phone": "+243970075385"
+}
+
+
+###############################################
+### 6. RESET PASSWORD - Verify OTP and Reset
+###############################################
+
+POST {{baseUrl}}/auth/reset-password
+Content-Type: {{contentType}}
+
+{
+  "user_id": 1,
+  "otp": "123456",
+  "new_password": "NewTest123456!",
+  "confirm_password": "NewTest123456!"
+}
+
+
+###############################################
+### 7. LOGOUT
+###############################################
+
+POST {{baseUrl}}/auth/logout
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "refresh": "{{refreshToken}}"
+}
+
+
+###############################################
+### COMPLETE FLOW TEST SCENARIO
+###############################################
+
+### Scenario 1: New Customer Registration and Login
+### Step 1: Register
+POST {{baseUrl}}/auth/register
+Content-Type: {{contentType}}
+
+{
+  "email": "newcustomer@test.com",
+  "phone": "+243894097071",
+  "password": "SecurePass123!",
+  "password_confirm": "SecurePass123!",
+  "role": "CUSTOMER",
+  "national_id": "CN999888777"
+}
+
+### Step 2: Login with password (receive OTP)
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "newcustomer@test.com",
+  "password": "SecurePass123!"
+}
+
+### Step 3: Check email/SMS for OTP, then verify
+POST {{baseUrl}}/auth/verify-otp
+Content-Type: {{contentType}}
+
+{
+  "identifier": "newcustomer@test.com",
+  "otp": "123456"
+}
+
+
+###############################################
+### Scenario 2: Driver Registration and Login
+###############################################
+
+### Step 1: Register Driver
+POST {{baseUrl}}/auth/register
+Content-Type: {{contentType}}
+
+{
+  "email": "newdriver@test.com",
+  "phone": "+243991122334",
+  "password": "DriverPass123!",
+  "password_confirm": "DriverPass123!",
+  "role": "DRIVER",
+  "national_id": "DR999888777",
+  "driver_license": "DL999888777"
+}
+
+### Step 2: Login with phone (receive OTP)
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "phone": "+243991122334",
+  "password": "DriverPass123!"
+}
+
+### Step 3: Verify OTP and get tokens
+POST {{baseUrl}}/auth/verify-otp
+Content-Type: {{contentType}}
+
+{
+  "identifier": "+243991122334",
+  "otp": "123456"
+}
+
+
+###############################################
+### Scenario 3: Password Reset Flow
+###############################################
+
+### Step 1: Request password reset
+POST {{baseUrl}}/auth/forgot-password
+Content-Type: {{contentType}}
+
+{
+  "email": "customer1@test.com"
+}
+
+### Step 2: Check email/SMS for OTP
+
+### Step 3: Reset password with OTP
+POST {{baseUrl}}/auth/reset-password
+Content-Type: {{contentType}}
+
+{
+  "user_id": 1,
+  "otp": "123456",
+  "new_password": "BrandNewPass123!",
+  "confirm_password": "BrandNewPass123!"
+}
+
+### Step 4: Login with new password
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "customer1@test.com",
+  "password": "BrandNewPass123!"
+}
+
+### Step 5: Verify OTP
+POST {{baseUrl}}/auth/verify-otp
+Content-Type: {{contentType}}
+
+{
+  "identifier": "customer1@test.com",
+  "otp": "123456"
+}
+
+
+###############################################
+### ERROR CASES TESTING
+###############################################
+
+### Test 1: Login with wrong password
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "customer1@test.com",
+  "password": "WrongPassword123!"
+}
+# Expected: 401 Unauthorized
+
+
+### Test 2: Verify with invalid OTP
+POST {{baseUrl}}/auth/verify-otp
+Content-Type: {{contentType}}
+
+{
+  "identifier": "customer1@test.com",
+  "otp": "000000"
+}
+# Expected: 400 Bad Request
+
+
+### Test 3: Register with mismatched passwords
+POST {{baseUrl}}/auth/register
+Content-Type: {{contentType}}
+
+{
+  "email": "test@test.com",
+  "phone": "+243999999999",
+  "password": "Test123456!",
+  "password_confirm": "Different123!",
+  "role": "CUSTOMER",
+  "national_id": "CN000000000"
+}
+# Expected: 400 Bad Request
+
+
+### Test 4: Login with non-existent user
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "nonexistent@test.com",
+  "password": "Test123456!"
+}
+# Expected: 401 Unauthorized
+
+
+### Test 5: Reset password with wrong OTP
+POST {{baseUrl}}/auth/reset-password
+Content-Type: {{contentType}}
+
+{
+  "user_id": 1,
+  "otp": "999999",
+  "new_password": "NewPass123!",
+  "confirm_password": "NewPass123!"
+}
+# Expected: 400 Bad Request
+
+
+### Test 6: Logout without token
+POST {{baseUrl}}/auth/logout
+Content-Type: {{contentType}}
+
+{
+  "refresh": "invalid_token"
+}
+# Expected: 400 Bad Request
+
+
+###############################################
+### NOTES
+###############################################
+
+# 1. OTP expires in 10 minutes (600 seconds)
+# 2. OTPs are single-use and removed after successful verification
+# 3. OTPs are sent to both email and phone number
+# 4. For testing, check the console logs or email/SMS for actual OTP codes
+# 5. Update @accessToken and @refreshToken variables after successful login
+# 6. Update @userId with the actual user ID from registration/login response
+
+###############################################
+### QUICK REFERENCE
+###############################################
+
+# Register: POST /api/mobile/auth/register
+# Login (Step 1 - Get OTP): POST /api/mobile/auth/login
+# Login (Step 2 - Verify OTP): POST /api/mobile/auth/verify-otp  
+# Forgot Password: POST /api/mobile/auth/forgot-password
+# Reset Password: POST /api/mobile/auth/reset-password
+# Logout: POST /api/mobile/auth/logout
+
+###############################################
