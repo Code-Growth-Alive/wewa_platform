@@ -272,10 +272,11 @@ class RegisterSerializer(serializers.ModelSerializer):
     photo = serializers.ImageField(required=False, allow_null=True)
     driver_license = serializers.CharField(required=False, allow_null=True)
     company_name = serializers.CharField(required=False, allow_null=True)
+    email = serializers.EmailField(required=False, allow_null=True, allow_blank=True)
 
     class Meta:
         model = User
-        fields = ['email', 'phone', 'password', 'password_confirm', 'role', 
+        fields = ['username', 'email', 'phone', 'password', 'password_confirm', 'role', 
                   'national_id', 'photo', 'driver_license', 'company_name']
 
     def validate(self, data):
@@ -283,6 +284,10 @@ class RegisterSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Passwords don't match")
         
         role = data.get('role')
+        
+        # Email is optional for CUSTOMER and DRIVER, but required for OWNER and ADMIN
+        if role in ['OWNER', 'ADMIN'] and not data.get('email'):
+            raise serializers.ValidationError("Email is required for owners and admins")
         
         if role == 'DRIVER' and not data.get('driver_license'):
             raise serializers.ValidationError("Driver license is required for drivers")
@@ -296,9 +301,13 @@ class RegisterSerializer(serializers.ModelSerializer):
         driver_license = validated_data.pop('driver_license', None)
         company_name = validated_data.pop('company_name', None)
         
+        # Extract email (optional for customers/drivers)
+        email = validated_data.get('email') or None
+        
         user = User.objects.create_user(
-            email=validated_data['email'],
             phone=validated_data['phone'],
+            username=validated_data['username'],
+            email=email,
             password=validated_data['password'],
             role=validated_data['role']
         )
