@@ -12,7 +12,7 @@ from .serializers import (
 )
 from .models import Customer, User
 from rides.models import Ride, Delivery
-from notifications.models import SOS, Problem
+from notifications.models import SOS, Message
 from core.models import Location
 
 
