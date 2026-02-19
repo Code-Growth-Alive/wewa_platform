@@ -11,7 +11,10 @@ urlpatterns = [
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
     
-    # API Endpoints
+    # Mobile API Endpoints
+    path('api/mobile/', include('users.mobile_urls')),
+    
+    # Web API Endpoints (existing)
     path('api/auth/', include('users.urls')),
     path('api/', include('motorcycles.urls')),
     path('api/', include('rides.urls')),
