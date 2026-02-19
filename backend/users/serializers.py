@@ -490,13 +490,10 @@ class SOSAlertSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'status', 'triggered_at']
 
 
+
+
 class ProblemReportSerializer(serializers.Serializer):
-    """Problem report serializer"""
-    from notifications.models import Problem
-    
-    problem_type = serializers.ChoiceField(choices=Problem.PROBLEM_TYPES)
-    title = serializers.CharField(max_length=200)
-    description = serializers.TextField()
+    """Problem report serializer - sends message to admins"""
+    message = serializers.CharField()
     ride_id = serializers.IntegerField(required=False, allow_null=True)
     delivery_id = serializers.IntegerField(required=False, allow_null=True)
-    driver_id = serializers.IntegerField(required=False, allow_null=True)
