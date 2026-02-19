@@ -15,7 +15,7 @@ POST {{baseUrl}}/auth/register
 Content-Type: {{contentType}}
 
 {
-  "email": "customer1@test.com",
+  "username": "customer1",
   "phone": "+243970075385",
   "password": "Test123456!",
   "password_confirm": "Test123456!",
@@ -32,7 +32,7 @@ POST {{baseUrl}}/auth/register
 Content-Type: {{contentType}}
 
 {
-  "email": "driver1@test.com",
+  "username": "driver1",
   "phone": "+243970137369",
   "password": "Test123456!",
   "password_confirm": "Test123456!",
@@ -45,13 +45,14 @@ Content-Type: {{contentType}}
 ###############################################
 ### 3. LOGIN - Step 1: Verify Password (Get OTP)
 ### NOTE: OTP is returned in the response body
+### You can login with username, phone, or email
 ###############################################
 
 POST {{baseUrl}}/auth/login
 Content-Type: {{contentType}}
 
 {
-  "email": "driver1@test.com",
+  "login": "driver1",
   "password": "Test123456!"
 }
 
@@ -64,7 +65,7 @@ POST {{baseUrl}}/auth/login
 Content-Type: {{contentType}}
 
 {
-  "phone": "+243970075385",
+  "login": "+243970075385",
   "password": "Test123456!"
 }
 
