@@ -418,7 +418,7 @@ class PassengerReportProblemView(APIView):
             if ride:
                 problem_details.append(f"🚗 Ride ID: {ride.id}")
                 problem_details.append(f"   Status: {ride.status}")
-                problem_details.append(f"   Cost: {ride.cost}")
+                problem_details.append(f"   Cost: {ride.final_price or ride.estimated_price}")
                 problem_details.append(f"   Created: {ride.created_at.strftime('%Y-%m-%d %H:%M')}")
                 
                 if ride.driver:
