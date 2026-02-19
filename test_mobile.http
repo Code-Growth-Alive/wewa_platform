@@ -2,9 +2,9 @@
 @contentType = application/json
 
 ### Variables (update these after registration/login)
-@accessToken = your_access_token_here
-@refreshToken = your_refresh_token_here
-@userId = 1
+@accessToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcxNTA0Nzk4LCJpYXQiOjE3NzE1MDExOTgsImp0aSI6IjRjNjE4MTU3ZTliMTQzMjY4OGNiNjc2YmY5NjM4ZTViIiwidXNlcl9pZCI6MjN9.F3EqeUCZF___3HoYqUq5KKDOwIj2-cLLTeUwgfOvEg4
+@refreshToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoicmVmcmVzaCIsImV4cCI6MTc3MjEwNTk5OCwiaWF0IjoxNzcxNTAxMTk4LCJqdGkiOiIyNTIyOGMzYTc4YWI0OTYxYjhhYzBkMjQwYWYxODcxMyIsInVzZXJfaWQiOjIzfQ.iO3vcYPjr1kgBdU8wTKggvMbPxIcs7BTbBXCuP_LO9o
+@userId = 23
 
 
 ###############################################
@@ -51,7 +51,7 @@ POST {{baseUrl}}/auth/login
 Content-Type: {{contentType}}
 
 {
-  "email": "customer1@test.com",
+  "email": "driver1@test.com",
   "password": "Test123456!"
 }
 
@@ -79,7 +79,7 @@ Content-Type: {{contentType}}
 
 {
   "identifier": "customer1@test.com",
-  "otp": "123456"
+  "otp": "631315"
 }
 
 ### Save the tokens from response:
