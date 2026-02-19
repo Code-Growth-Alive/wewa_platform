@@ -249,4 +249,57 @@ class Rating(models.Model):
         elif hasattr(self.rated, 'customer'):
             self.rated.customer.average_rating = avg_rating or 0
             self.rated.customer.total_ratings = Rating.objects.filter(rated=self.rated).count()
-            self.rated.customer.save()
+            self.rated.customer.save()            self.rated.customer.save()
+
+
+class Problem(models.Model):
+    """
+    Système de signalement de problèmes
+    """
+    PROBLEM_TYPES = [
+        ('DRIVER_BEHAVIOR', 'Comportement du chauffeur'),
+        ('VEHICLE_CONDITION', 'État du véhicule'),
+        ('ROUTE_ISSUE', 'Problème de trajet'),
+        ('PAYMENT_ISSUE', 'Problème de paiement'),
+        ('APP_BUG', 'Bug de l\'application'),
+        ('SAFETY_CONCERN', 'Préoccupation de sécurité'),
+        ('OTHER', 'Autre'),
+    ]
+    
+    STATUS_CHOICES = [
+        ('PENDING', 'En attente'),
+        ('IN_REVIEW', 'En cours d\'examen'),
+        ('RESOLVED', 'Résolu'),
+        ('CLOSED', 'Fermé'),
+    ]
+    
+    user = models.ForeignKey('users.User', on_delete=models.CASCADE, related_name='reported_problems')
+    problem_type = models.CharField(max_length=30, choices=PROBLEM_TYPES)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
+    
+    title = models.CharField(max_length=200)
+    description = models.TextField()
+    
+    # Références optionnelles
+    ride = models.ForeignKey('rides.Ride', on_delete=models.SET_NULL, null=True, blank=True)
+    delivery = models.ForeignKey('rides.Delivery', on_delete=models.SET_NULL, null=True, blank=True)
+    driver = models.ForeignKey('users.Driver', on_delete=models.SET_NULL, null=True, blank=True)
+    
+    # Réponse de l'admin
+    admin_response = models.TextField(null=True, blank=True)
+    resolved_by = models.ForeignKey('users.Admin', on_delete=models.SET_NULL, null=True, blank=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        db_table = 'problems'
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user', 'status']),
+            models.Index(fields=['status', 'created_at']),
+        ]
+    
+    def __str__(self):
+        return f"Problem #{self.id} - {self.problem_type} - {self.user.username}"

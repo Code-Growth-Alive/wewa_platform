@@ -442,3 +442,61 @@ class VerifyOTPLoginSerializer(serializers.Serializer):
         if not value.isdigit():
             raise serializers.ValidationError('OTP must contain only digits')
         return value
+
+
+# Mobile Passenger (Customer) Serializers
+class PassengerProfileUpdateSerializer(serializers.ModelSerializer):
+    """Update passenger profile"""
+    username = serializers.CharField(source='user.username', read_only=True)
+    email = serializers.EmailField(source='user.email', required=False, allow_blank=True, allow_null=True)
+    phone = serializers.CharField(source='user.phone', read_only=True)
+    
+    class Meta:
+        model = Customer
+        fields = ['id', 'username', 'email', 'phone', 'national_id', 'photo', 'rating', 'total_rides']
+        read_only_fields = ['id', 'rating', 'total_rides']
+
+
+class PassengerActivitySerializer(serializers.Serializer):
+    """Serializer for passenger rides and deliveries"""
+    id = serializers.IntegerField()
+    type = serializers.CharField()  # 'ride' or 'delivery'
+    status = serializers.CharField()
+    cost = serializers.DecimalField(max_digits=10, decimal_places=2)
+    created_at = serializers.DateTimeField()
+    completed_at = serializers.DateTimeField(allow_null=True)
+    driver_name = serializers.CharField(allow_null=True)
+    driver_phone = serializers.CharField(allow_null=True)
+    driver_photo = serializers.ImageField(allow_null=True)
+
+
+class PassengerStatisticsSerializer(serializers.Serializer):
+    """Passenger statistics"""
+    total_rides = serializers.IntegerField()
+    completed_rides = serializers.IntegerField()
+    cancelled_rides = serializers.IntegerField()
+    total_spent = serializers.DecimalField(max_digits=10, decimal_places=2)
+    average_rating = serializers.DecimalField(max_digits=3, decimal_places=2)
+    favorite_drivers = serializers.ListField()
+
+
+class SOSAlertSerializer(serializers.ModelSerializer):
+    """SOS Alert creation"""
+    from notifications.models import SOS
+    
+    class Meta:
+        model = SOS
+        fields = ['id', 'location', 'description', 'ride', 'delivery', 'status', 'triggered_at']
+        read_only_fields = ['id', 'status', 'triggered_at']
+
+
+class ProblemReportSerializer(serializers.Serializer):
+    """Problem report serializer"""
+    from notifications.models import Problem
+    
+    problem_type = serializers.ChoiceField(choices=Problem.PROBLEM_TYPES)
+    title = serializers.CharField(max_length=200)
+    description = serializers.TextField()
+    ride_id = serializers.IntegerField(required=False, allow_null=True)
+    delivery_id = serializers.IntegerField(required=False, allow_null=True)
+    driver_id = serializers.IntegerField(required=False, allow_null=True)
