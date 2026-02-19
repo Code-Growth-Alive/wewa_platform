@@ -448,7 +448,7 @@ class VerifyOTPLoginSerializer(serializers.Serializer):
 class PassengerProfileUpdateSerializer(serializers.ModelSerializer):
     """Update passenger profile"""
     username = serializers.CharField(source='user.username', read_only=True)
-    email = serializers.EmailField(source='user.email', required=False, allow_blank=True, allow_null=True)
+    email = serializers.EmailField(source='user.email', read_only=True)
     phone = serializers.CharField(source='user.phone', read_only=True)
     
     class Meta:

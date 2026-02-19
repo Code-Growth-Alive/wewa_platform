@@ -4,7 +4,7 @@ from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.parsers import MultiPartParser, FormParser
 from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiExample
-from django.db.models import Sum, Count, Q, Avg
+from django.db.models import Sum, Count, Q, Avg, Case, When, F
 from .serializers import (
     CustomerProfileSerializer, PassengerProfileUpdateSerializer,
     PassengerActivitySerializer, PassengerStatisticsSerializer,
@@ -72,10 +72,18 @@ class PassengerProfileView(APIView):
         try:
             customer = user.customer_profile
             
-            # Update user fields if provided
+            # Update user email if provided
             if 'email' in request.data:
-                user.email = request.data['email']
-                user.save()
+                email = request.data['email']
+                if email:  # Only update if email is not empty
+                    # Check if email is already taken by another user
+                    if User.objects.filter(email=email).exclude(id=user.id).exists():
+                        return Response(
+                            {'error': 'This email is already in use'},
+                            status=status.HTTP_400_BAD_REQUEST
+                        )
+                    user.email = email
+                    user.save()
             
             # Update customer fields
             serializer = PassengerProfileUpdateSerializer(customer, data=request.data, partial=True)
@@ -177,9 +185,9 @@ class PassengerActivitiesView(APIView):
                     'id': ride.id,
                     'type': 'ride',
                     'status': ride.status,
-                    'cost': ride.cost,
+                    'cost': ride.final_price or ride.estimated_price,
                     'created_at': ride.created_at,
-                    'completed_at': ride.completed_at,
+                    'completed_at': ride.end_time,
                     'driver_name': ride.driver.user.username if ride.driver else None,
                     'driver_phone': ride.driver.user.phone if ride.driver else None,
                     'driver_photo': ride.driver.photo.url if ride.driver and ride.driver.photo else None
@@ -195,7 +203,7 @@ class PassengerActivitiesView(APIView):
                     'status': delivery.status,
                     'cost': delivery.cost,
                     'created_at': delivery.created_at,
-                    'completed_at': delivery.completed_at if delivery.status == 'DELIVERED' else None,
+                    'completed_at': delivery.delivery_time,
                     'driver_name': delivery.driver.user.username if delivery.driver else None,
                     'driver_phone': delivery.driver.user.phone if delivery.driver else None,
                     'driver_photo': delivery.driver.photo.url if delivery.driver and delivery.driver.photo else None
@@ -250,7 +258,14 @@ class PassengerStatisticsView(APIView):
             total_deliveries = deliveries.count()
             
             # Calculate total spent (completed rides + delivered deliveries)
-            ride_spending = rides.filter(status='COMPLETED').aggregate(total=Sum('cost'))['total'] or 0
+            # For rides, use final_price if available, otherwise estimated_price
+            from django.db.models import Case, When, F
+            ride_spending = rides.filter(status='COMPLETED').aggregate(
+                total=Sum(Case(
+                    When(final_price__isnull=False, then=F('final_price')),
+                    default=F('estimated_price')
+                ))
+            )['total'] or 0
             delivery_spending = deliveries.filter(status='DELIVERED').aggregate(total=Sum('cost'))['total'] or 0
             total_spent = ride_spending + delivery_spending
             

@@ -2,7 +2,7 @@
 @contentType = application/json
 
 ### Variables (update these after registration/login)
-@accessToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcxNTA0Nzk4LCJpYXQiOjE3NzE1MDExOTgsImp0aSI6IjRjNjE4MTU3ZTliMTQzMjY4OGNiNjc2YmY5NjM4ZTViIiwidXNlcl9pZCI6MjN9.F3EqeUCZF___3HoYqUq5KKDOwIj2-cLLTeUwgfOvEg4
+@accessToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcxNTA3MjMzLCJpYXQiOjE3NzE1MDM2MzMsImp0aSI6IjA4M2ZlOTQyZjBkMDQ3ZTA4YzEwNjczOTA4NzFlMjI2IiwidXNlcl9pZCI6MjJ9.DRbiaZICUycXBGXQaeUtW3aaU9mYvUDSwTbDSpaCGqo
 @refreshToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoicmVmcmVzaCIsImV4cCI6MTc3MjEwNTk5OCwiaWF0IjoxNzcxNTAxMTk4LCJqdGkiOiIyNTIyOGMzYTc4YWI0OTYxYjhhYzBkMjQwYWYxODcxMyIsInVzZXJfaWQiOjIzfQ.iO3vcYPjr1kgBdU8wTKggvMbPxIcs7BTbBXCuP_LO9o
 @userId = 23
 
@@ -80,7 +80,7 @@ Content-Type: {{contentType}}
 
 {
   "identifier": "+243970075385",
-  "otp": "397168"
+  "otp": "266247"
 }
 
 ### Save the tokens from response:
