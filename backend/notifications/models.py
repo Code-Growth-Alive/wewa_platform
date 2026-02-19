@@ -249,4 +249,4 @@ class Rating(models.Model):
         elif hasattr(self.rated, 'customer'):
             self.rated.customer.average_rating = avg_rating or 0
             self.rated.customer.total_ratings = Rating.objects.filter(rated=self.rated).count()
-                        self.rated.customer.save()
+            self.rated.customer.save()

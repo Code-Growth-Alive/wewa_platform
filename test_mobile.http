@@ -357,3 +357,114 @@ Content-Type: {{contentType}}
 # Logout: POST /api/mobile/auth/logout
 
 ###############################################
+
+
+###############################################
+### PASSENGER (CUSTOMER) ENDPOINTS
+###############################################
+
+
+###############################################
+### 8. GET PASSENGER PROFILE
+###############################################
+
+GET {{baseUrl}}/passengers/me
+Authorization: Bearer {{accessToken}}
+
+
+###############################################
+### 9. UPDATE PASSENGER PROFILE
+###############################################
+
+PUT {{baseUrl}}/passengers/me
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "email": "updated_customer@test.com",
+  "national_id": "CN001234567"
+}
+
+
+###############################################
+### 10. UPLOAD PASSENGER PHOTO
+###############################################
+
+POST {{baseUrl}}/passengers/upload-photo
+Authorization: Bearer {{accessToken}}
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="photo"; filename="profile.jpg"
+Content-Type: image/jpeg
+
+< ./path/to/your/photo.jpg
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+
+###############################################
+### 11. GET PASSENGER ACTIVITIES (Rides & Deliveries)
+###############################################
+
+GET {{baseUrl}}/passengers/activities
+Authorization: Bearer {{accessToken}}
+
+
+###############################################
+### 12. GET PASSENGER STATISTICS
+###############################################
+
+GET {{baseUrl}}/passengers/statistics
+Authorization: Bearer {{accessToken}}
+
+
+###############################################
+### 13. CREATE EMERGENCY ALERT (SOS)
+###############################################
+
+POST {{baseUrl}}/passengers/emergency-alert
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "latitude": "-4.3276",
+  "longitude": "15.3136",
+  "address": "Avenue Kasa-Vubu, Kinshasa",
+  "description": "Accident on highway, need immediate assistance",
+  "ride": 5
+}
+
+
+###############################################
+### 14. REPORT A PROBLEM
+###############################################
+
+### Report problem with a ride
+POST {{baseUrl}}/passengers/report-problem
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "message": "The driver was rude and the motorcycle was in poor condition. The ride was very uncomfortable.",
+  "ride_id": 5
+}
+
+### Report problem with a delivery
+POST {{baseUrl}}/passengers/report-problem
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "message": "Package was damaged during delivery. The driver was careless.",
+  "delivery_id": 10
+}
+
+### Report general problem (no ride/delivery)
+POST {{baseUrl}}/passengers/report-problem
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "message": "App keeps crashing when I try to request a ride. This has happened 3 times today."
+}
+

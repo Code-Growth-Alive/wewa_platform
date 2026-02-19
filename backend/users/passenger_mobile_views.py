@@ -352,17 +352,21 @@ class PassengerReportProblemView(APIView):
     @extend_schema(
         tags=['Mobile Passenger'],
         summary='Report a problem',
-        description='Report a problem or issue experienced by the passenger',
+        description='Report a problem or issue - sends message to admins with ride/delivery, driver, motorcycle, and owner details',
         request=ProblemReportSerializer,
         examples=[
             OpenApiExample(
-                'Report Driver Behavior',
+                'Report Problem with Ride',
                 value={
-                    "problem_type": "DRIVER_BEHAVIOR",
-                    "title": "Rude driver",
-                    "description": "The driver was very rude and unprofessional",
-                    "ride_id": 5,
-                    "driver_id": 3
+                    "message": "The driver was rude and the motorcycle was in poor condition",
+                    "ride_id": 5
+                }
+            ),
+            OpenApiExample(
+                'Report Problem with Delivery',
+                value={
+                    "message": "Package was damaged during delivery",
+                    "delivery_id": 10
                 }
             )
         ],
@@ -377,47 +381,112 @@ class PassengerReportProblemView(APIView):
         serializer = ProblemReportSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         
-        # Create problem report
-        problem_data = {
-            'user': user,
-            'problem_type': serializer.validated_data['problem_type'],
-            'title': serializer.validated_data['title'],
-            'description': serializer.validated_data['description'],
-        }
+        message_content = serializer.validated_data['message']
+        ride_id = serializer.validated_data.get('ride_id')
+        delivery_id = serializer.validated_data.get('delivery_id')
         
-        # Add optional references
-        if 'ride_id' in serializer.validated_data and serializer.validated_data['ride_id']:
-            ride = Ride.objects.filter(id=serializer.validated_data['ride_id']).first()
+        # Build detailed problem report
+        problem_details = []
+        problem_details.append(f"📢 Problem Report from {user.username} ({user.phone})")
+        problem_details.append(f"\n💬 Message: {message_content}\n")
+        
+        ride = None
+        delivery = None
+        driver = None
+        motorcycle = None
+        owner = None
+        
+        # Get ride details if provided
+        if ride_id:
+            ride = Ride.objects.filter(id=ride_id).select_related(
+                'driver__user', 'driver__motorcycle__owner__user'
+            ).first()
+            
             if ride:
-                problem_data['ride'] = ride
+                problem_details.append(f"🚗 Ride ID: {ride.id}")
+                problem_details.append(f"   Status: {ride.status}")
+                problem_details.append(f"   Cost: {ride.cost}")
+                problem_details.append(f"   Created: {ride.created_at.strftime('%Y-%m-%d %H:%M')}")
+                
+                if ride.driver:
+                    driver = ride.driver
+                    problem_details.append(f"\n👤 Driver: {driver.user.username} ({driver.user.phone})")
+                    problem_details.append(f"   License: {driver.driver_license}")
+                    problem_details.append(f"   Rating: {driver.rating}/5.0")
+                    
+                    if driver.motorcycle:
+                        motorcycle = driver.motorcycle
+                        problem_details.append(f"\n🏍️ Motorcycle: {motorcycle.brand} {motorcycle.color}")
+                        problem_details.append(f"   Plate: {motorcycle.plate_number}")
+                        problem_details.append(f"   Self-owned: {motorcycle.is_self_owned}")
+                        
+                        if motorcycle.owner:
+                            owner = motorcycle.owner
+                            problem_details.append(f"\n🏢 Owner: {owner.user.username} ({owner.user.phone})")
+                            if owner.company_name:
+                                problem_details.append(f"   Company: {owner.company_name}")
         
-        if 'delivery_id' in serializer.validated_data and serializer.validated_data['delivery_id']:
-            delivery = Delivery.objects.filter(id=serializer.validated_data['delivery_id']).first()
+        # Get delivery details if provided
+        if delivery_id:
+            delivery = Delivery.objects.filter(id=delivery_id).select_related(
+                'driver__user', 'driver__motorcycle__owner__user'
+            ).first()
+            
             if delivery:
-                problem_data['delivery'] = delivery
+                problem_details.append(f"📦 Delivery ID: {delivery.id}")
+                problem_details.append(f"   Status: {delivery.status}")
+                problem_details.append(f"   Cost: {delivery.cost}")
+                problem_details.append(f"   Recipient: {delivery.recipient_name}")
+                problem_details.append(f"   Created: {delivery.created_at.strftime('%Y-%m-%d %H:%M')}")
+                
+                if delivery.driver:
+                    driver = delivery.driver
+                    problem_details.append(f"\n👤 Driver: {driver.user.username} ({driver.user.phone})")
+                    problem_details.append(f"   License: {driver.driver_license}")
+                    problem_details.append(f"   Rating: {driver.rating}/5.0")
+                    
+                    if driver.motorcycle:
+                        motorcycle = driver.motorcycle
+                        problem_details.append(f"\n🏍️ Motorcycle: {motorcycle.brand} {motorcycle.color}")
+                        problem_details.append(f"   Plate: {motorcycle.plate_number}")
+                        problem_details.append(f"   Self-owned: {motorcycle.is_self_owned}")
+                        
+                        if motorcycle.owner:
+                            owner = motorcycle.owner
+                            problem_details.append(f"\n🏢 Owner: {owner.user.username} ({owner.user.phone})")
+                            if owner.company_name:
+                                problem_details.append(f"   Company: {owner.company_name}")
         
-        if 'driver_id' in serializer.validated_data and serializer.validated_data['driver_id']:
-            from .models import Driver
-            driver = Driver.objects.filter(id=serializer.validated_data['driver_id']).first()
-            if driver:
-                problem_data['driver'] = driver
+        formatted_message = "\n".join(problem_details)
         
-        problem = Problem.objects.create(**problem_data)
-        
-        # Notify admins about the problem
+        # Send message to all admins
         from notifications.models import Notification
         from .models import Admin
         
-        admins = Admin.objects.all()
+        admins = Admin.objects.select_related('user').all()
+        messages_sent = 0
+        
         for admin in admins:
+            # Create message
+            Message.objects.create(
+                sender=user,
+                recipient=admin.user,
+                content=formatted_message,
+                ride=ride,
+            )
+            
+            # Create notification
             Notification.objects.create(
                 user=admin.user,
                 type='REPORT_SUBMITTED',
-                title='New Problem Report',
-                message=f'Problem reported by {user.username}: {problem.title}'
+                title='⚠️ New Problem Report',
+                message=f'Problem reported by {user.username}: {message_content[:50]}...',
+                ride=ride
             )
+            messages_sent += 1
         
         return Response({
             'message': 'Problem reported successfully',
-            'problem_id': problem.id
+            'messages_sent': messages_sent,
+            'admins_notified': admins.count()
         }, status=status.HTTP_201_CREATED)
