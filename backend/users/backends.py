@@ -25,8 +25,18 @@ class EmailAuthBackend(ModelBackend):
             
             # Check password
             if user.check_password(password):
-                return user
+                # For admin panel, ensure user is staff
+                if user.is_staff or user.is_superuser:
+                    return user
+                # For regular admin users with ADMIN role
+                elif user.role in ['ADMIN', 'OWNER']:
+                    return user
         except User.DoesNotExist:
+            # Run the default password hasher to reduce timing attacks
+            User().set_password(password)
+            return None
+        except User.MultipleObjectsReturned:
+            # Multiple users with same email (shouldn't happen with unique constraint)
             return None
         
         return None
