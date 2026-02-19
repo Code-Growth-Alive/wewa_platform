@@ -196,14 +196,19 @@ PLATFORM_REVENUE_PERCENTAGE = 10 # 10% for platform commission
 # CELERY CONFIGURATION
 # ==============================================================================
 
-# Redis configuration from cPanel
+# Redis configuration
+# For local development, use default Redis port 6379 without password
+# For production (cPanel), set these in environment variables
 REDIS_HOST = config('REDIS_HOST', default='127.0.0.1')
-REDIS_PORT = config('REDIS_PORT', default='45459')
-REDIS_PASSWORD = config('REDIS_PASSWORD', default='kILWizLpibbL7jzaxC9')
+REDIS_PORT = config('REDIS_PORT', default='6379')  # Changed from 45459 to default port
+REDIS_PASSWORD = config('REDIS_PASSWORD', default='')  # Empty for local development
 REDIS_DB = config('REDIS_DB', default='0')
 
-# Build Redis URL with authentication
-REDIS_URL = f'redis://:{REDIS_PASSWORD}@{REDIS_HOST}:{REDIS_PORT}/{REDIS_DB}'
+# Build Redis URL with or without authentication
+if REDIS_PASSWORD:
+    REDIS_URL = f'redis://:{REDIS_PASSWORD}@{REDIS_HOST}:{REDIS_PORT}/{REDIS_DB}'
+else:
+    REDIS_URL = f'redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_DB}'
 
 CELERY_BROKER_URL = config('CELERY_BROKER_URL', default=REDIS_URL)
 CELERY_RESULT_BACKEND = config('CELERY_RESULT_BACKEND', default=REDIS_URL)
