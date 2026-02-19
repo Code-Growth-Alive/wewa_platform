@@ -328,18 +328,28 @@ class RegisterSerializer(serializers.ModelSerializer):
 
 
 class LoginSerializer(serializers.Serializer):
-    email = serializers.EmailField()
+    login = serializers.CharField()  # Can be username, phone, or email
     password = serializers.CharField(write_only=True)
 
     def validate(self, data):
-        email = data.get('email')
+        login = data.get('login')
         password = data.get('password')
         
-        # Chercher l'utilisateur par email
+        # Try to find user by phone, username, or email
+        user = None
         try:
-            user = User.objects.get(email=email)
+            # Try phone first
+            user = User.objects.get(phone=login)
         except User.DoesNotExist:
-            raise serializers.ValidationError("Invalid credentials")
+            try:
+                # Try username
+                user = User.objects.get(username=login)
+            except User.DoesNotExist:
+                try:
+                    # Try email
+                    user = User.objects.get(email=login)
+                except User.DoesNotExist:
+                    raise serializers.ValidationError("Invalid credentials")
         
         # Vérifier le mot de passe
         if not user.check_password(password):

@@ -36,7 +36,7 @@ class User(AbstractBaseUser, PermissionsMixin):
         ('ADMIN', 'Administrateur'),
     ]
 
-    username = models.CharField(max_length=150, unique=True)
+    username = models.CharField(max_length=150, unique=True, default='temp_user')
     email = models.EmailField(unique=True, null=True, blank=True)
     phone = models.CharField(max_length=20, unique=True)
     role = models.CharField(max_length=10, choices=ROLE_CHOICES)
