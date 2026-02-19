@@ -2,6 +2,11 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from simple_history.admin import SimpleHistoryAdmin
 from .models import User, Customer, Driver, Owner, Admin
+from .forms import AdminAuthenticationForm
+
+# Customize admin site
+admin.site.login_form = AdminAuthenticationForm
+admin.site.login_template = 'admin/login.html'
 
 
 @admin.register(User)
