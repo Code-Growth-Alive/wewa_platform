@@ -63,7 +63,7 @@ class Notification(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.type} - {self.user.email}"
+        return f"{self.type} - {self.user.username}"
 
     def mark_as_read(self):
         """Marquer la notification comme lue"""
@@ -131,7 +131,7 @@ class SOS(models.Model):
         ]
 
     def __str__(self):
-        return f"SOS Alert #{self.id} - {self.user.email} - {self.status}"
+        return f"SOS Alert #{self.id} - {self.user.username} - {self.status}"
 
     def trigger_alert(self):
         """Déclencher l'alerte SOS"""
@@ -144,7 +144,7 @@ class SOS(models.Model):
                 user=admin.user,
                 type='SOS',
                 title='ALERTE SOS',
-                message=f'Alerte SOS déclenchée par {self.user.email} à {self.location}',
+                message=f'Alerte SOS déclenchée par {self.user.username} à {self.location}',
             )
 
     def resolve(self, admin, notes=''):
