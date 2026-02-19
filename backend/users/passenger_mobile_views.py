@@ -259,7 +259,6 @@ class PassengerStatisticsView(APIView):
             
             # Calculate total spent (completed rides + delivered deliveries)
             # For rides, use final_price if available, otherwise estimated_price
-            from django.db.models import Case, When, F
             ride_spending = rides.filter(status='COMPLETED').aggregate(
                 total=Sum(Case(
                     When(final_price__isnull=False, then=F('final_price')),
@@ -270,7 +269,6 @@ class PassengerStatisticsView(APIView):
             total_spent = ride_spending + delivery_spending
             
             # Get favorite drivers (drivers used most frequently)
-            from django.db.models import Count
             favorite_drivers_qs = Ride.objects.filter(
                 customer=customer,
                 status='COMPLETED'
