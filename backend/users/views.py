@@ -15,12 +15,11 @@ from .serializers import (
     ChangePasswordSerializer, DriverSelfManageSerializer, UpdateLocationSerializer,
     DriverAvailabilitySerializer, CustomerProfileSerializer, DriverProfileSerializer,
     OwnerProfileSerializer, ForgotPasswordSerializer, VerifyOTPSerializer, 
-    ResetPasswordSerializer, RequestOTPSerializer, VerifyOTPLoginSerializer
+    ResetPasswordSerializer
 )
 from .models import User, Driver, Owner, Customer
 from motorcycles.models import Motorcycle
 from rides.models import Ride, Delivery
-from .otp_utils import send_login_otp, verify_otp
 
 
 class StandardResultsPagination(PageNumberPagination):
@@ -141,137 +140,6 @@ class LogoutView(APIView):
             return Response({'message': 'Logout successful'}, status=status.HTTP_205_RESET_CONTENT)
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
-
-class RequestOTPView(APIView):
-    """Request OTP for passwordless login"""
-    permission_classes = [AllowAny]
-    serializer_class = RequestOTPSerializer
-
-    @extend_schema(
-        tags=['Authentication'],
-        summary='Request OTP for Login',
-        description='Request an OTP code to be sent via email/SMS for passwordless authentication. The OTP acts as a temporary password.',
-        request=RequestOTPSerializer,
-        examples=[
-            OpenApiExample(
-                'Request by Email',
-                value={
-                    "email": "client@example.com"
-                }
-            ),
-            OpenApiExample(
-                'Request by Phone',
-                value={
-                    "phone": "+243123456789"
-                }
-            )
-        ],
-        responses={
-            200: OpenApiResponse(description='OTP sent successfully'),
-            404: OpenApiResponse(description='User not found'),
-            500: OpenApiResponse(description='Failed to send OTP')
-        }
-    )
-    def post(self, request):
-        serializer = RequestOTPSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        
-        identifier = serializer.validated_data.get('email') or serializer.validated_data.get('phone')
-        
-        # Find user by email or phone
-        try:
-            if serializer.validated_data.get('email'):
-                user = User.objects.get(email=identifier)
-            else:
-                user = User.objects.get(phone=identifier)
-        except User.DoesNotExist:
-            return Response(
-                {'error': 'User not found'}, 
-                status=status.HTTP_404_NOT_FOUND
-            )
-        
-        # Generate and send OTP
-        success, otp = send_login_otp(user)
-        
-        if not success:
-            return Response(
-                {'error': 'Failed to send OTP. Please try again.'}, 
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
-        
-        return Response({
-            'message': 'OTP sent successfully to your email and phone',
-            'user_id': user.id,
-            'expires_in': 600  # 10 minutes
-        }, status=status.HTTP_200_OK)
-
-
-class VerifyOTPLoginView(APIView):
-    """Verify OTP and login (OTP acts as temporary password)"""
-    permission_classes = [AllowAny]
-    serializer_class = VerifyOTPLoginSerializer
-
-    @extend_schema(
-        tags=['Authentication'],
-        summary='Verify OTP and Login',
-        description='Verify the OTP code and authenticate user. The OTP is removed after successful verification and a JWT session is created.',
-        request=VerifyOTPLoginSerializer,
-        examples=[
-            OpenApiExample(
-                'Verify OTP',
-                value={
-                    "identifier": "client@example.com",
-                    "otp": "123456"
-                }
-            )
-        ],
-        responses={
-            200: OpenApiResponse(description='Login successful, OTP removed'),
-            400: OpenApiResponse(description='Invalid or expired OTP'),
-            404: OpenApiResponse(description='User not found')
-        }
-    )
-    def post(self, request):
-        serializer = VerifyOTPLoginSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        
-        identifier = serializer.validated_data['identifier']
-        otp = serializer.validated_data['otp']
-        
-        # Find user by email or phone
-        user = None
-        try:
-            # Try email first
-            if '@' in identifier:
-                user = User.objects.get(email=identifier)
-            else:
-                user = User.objects.get(phone=identifier)
-        except User.DoesNotExist:
-            return Response(
-                {'error': 'User not found'}, 
-                status=status.HTTP_404_NOT_FOUND
-            )
-        
-        # Verify OTP
-        if not verify_otp(user.id, otp, purpose='login'):
-            return Response(
-                {'error': 'Invalid or expired OTP'}, 
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        
-        # OTP is automatically removed after successful verification
-        # Generate JWT tokens for session
-        refresh = RefreshToken.for_user(user)
-        
-        return Response({
-            'message': 'Login successful. OTP has been removed.',
-            'user': UserSerializer(user).data,
-            'tokens': {
-                'refresh': str(refresh),
-                'access': str(refresh.access_token),
-            }
-        }, status=status.HTTP_200_OK)
 
 
 class ChangePasswordView(APIView):
