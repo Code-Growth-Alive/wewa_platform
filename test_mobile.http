@@ -339,8 +339,8 @@ Content-Type: {{contentType}}
 
 # 1. OTP expires in 10 minutes (600 seconds)
 # 2. OTPs are single-use and removed after successful verification
-# 3. OTPs are sent to both email and phone number
-# 4. For testing, check the console logs or email/SMS for actual OTP codes
+# 3. OTPs are returned directly in the API response (not sent via email/SMS)
+# 4. Copy the OTP from the login/forgot-password response to use in verify-otp/reset-password
 # 5. Update @accessToken and @refreshToken variables after successful login
 # 6. Update @userId with the actual user ID from registration/login response
 
