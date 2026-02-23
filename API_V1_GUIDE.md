@@ -48,13 +48,7 @@ When running locally on `http://localhost:8000`:
 - ✅ Optimized database queries (prevents N+1 problems)
 - ✅ Distance can be provided by mobile app or calculated server-side
 
-**Breaking Changes**: None - fully backward compatible
-
-### Version 2.0.0 (Legacy)
-
-Legacy endpoints remain available for backward compatibility:
-- Legacy Docs: `/api/docs/`
-- Legacy Endpoints: `/api/mobile/`, `/api/auth/`, etc.
+**Breaking Changes**: None
 
 ---
 
@@ -386,32 +380,6 @@ All mobile endpoints now return **complete information** in single requests:
 
 ---
 
-## 🔧 Migration Guide
-
-### From v2 to v3
-
-**Good News**: v3 is **100% backward compatible**!
-
-You can migrate gradually:
-
-1. **Continue using v2 endpoints** - they still work
-2. **Test v3 endpoints** - use the new documentation
-3. **Update mobile apps** - benefit from enhanced data
-4. **Deprecate v2** - when ready (recommended timeline: 6 months)
-
-### Key Differences
-
-| Feature | v2 | v3 |
-|---------|----|----|
-| Documentation | Single docs | Separated mobile/web docs |
-| Base URL | `/api/mobile/` | `/api/v3/mobile/` |
-| Response Data | Basic fields | Complete info (driver, customer, motorcycle, owner) |
-| Photos | Not included | Full URLs included |
-| Motorcycle Info | Not included | Complete details |
-| Owner Info | Not included | Complete details |
-
----
-
 ## 🧪 Testing
 
 ### Testing Mobile Endpoints
@@ -442,14 +410,14 @@ Access the Swagger UI:
 
 ### For Mobile Developers
 
-1. Access mobile documentation: http://localhost:8000/api/v3/mobile/docs/
+1. Access mobile documentation: http://localhost:8000/api/mobile/docs/
 2. Implement authentication flow (login → OTP → verify)
 3. Use enhanced endpoints for rides, profiles, activities
 4. Benefit from complete data in responses
 
 ### For Web/Admin Developers
 
-1. Access web documentation: http://localhost:8000/api/v3/web/docs/
+1. Access web documentation: http://localhost:8000/api/web/docs/
 2. Use ViewSet endpoints for full CRUD operations
 3. Access dashboard and analytics endpoints
 4. Manage users, rides, fleet, and revenue
@@ -470,5 +438,5 @@ For questions or issues:
 - Review this guide
 - Contact the development team
 
-**API Version**: 3.0.0  
+**API Version**: 1.0.0  
 **Last Updated**: February 23, 2026
