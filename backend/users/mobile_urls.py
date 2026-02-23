@@ -40,6 +40,18 @@ from payments.mobile_finance_views import (
     MobilePlatformTotalRevenueView,
     MobilePlatformDailyRevenueView
 )
+from .driver_mobile_views import (
+    MobileDriverMeView,
+    MobileDriverMeUpdateView,
+    MobileDriverUploadDocumentsView,
+    MobileDriverToggleAvailabilityView,
+    MobileDriverRequestsView,
+    MobileDriverAcceptRideView,
+    MobileDriverRejectRideView,
+    MobileDriverConfirmCodeView,
+    MobileDriverActivitiesView,
+    MobileDriverRevenuesView
+)
 
 urlpatterns = [
     # Mobile Authentication Endpoints
@@ -57,6 +69,18 @@ urlpatterns = [
     path('passengers/statistics', PassengerStatisticsView.as_view(), name='mobile-passenger-statistics'),
     path('passengers/emergency-alert', PassengerEmergencyAlertView.as_view(), name='mobile-passenger-emergency-alert'),
     path('passengers/report-problem', PassengerReportProblemView.as_view(), name='mobile-passenger-report-problem'),
+    
+    # Mobile Driver Endpoints
+    path('drivers/me', MobileDriverMeView.as_view(), name='mobile-driver-me'),
+    path('drivers/me/update', MobileDriverMeUpdateView.as_view(), name='mobile-driver-me-update'),
+    path('drivers/upload-documents', MobileDriverUploadDocumentsView.as_view(), name='mobile-driver-upload-documents'),
+    path('drivers/toggle-availability', MobileDriverToggleAvailabilityView.as_view(), name='mobile-driver-toggle-availability'),
+    path('drivers/requests', MobileDriverRequestsView.as_view(), name='mobile-driver-requests'),
+    path('drivers/accept-ride', MobileDriverAcceptRideView.as_view(), name='mobile-driver-accept-ride'),
+    path('drivers/reject-ride', MobileDriverRejectRideView.as_view(), name='mobile-driver-reject-ride'),
+    path('drivers/confirm-code', MobileDriverConfirmCodeView.as_view(), name='mobile-driver-confirm-code'),
+    path('drivers/activities', MobileDriverActivitiesView.as_view(), name='mobile-driver-activities'),
+    path('drivers/revenues', MobileDriverRevenuesView.as_view(), name='mobile-driver-revenues'),
     
     # Mobile Rides Endpoints
     path('rides/create', MobileRideCreateView.as_view(), name='mobile-ride-create'),

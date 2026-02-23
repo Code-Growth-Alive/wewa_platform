@@ -1,0 +1,971 @@
+"""
+Mobile API Views for Driver-specific endpoints
+"""
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
+from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiExample
+from django.db.models import Sum, Count, Q
+from decimal import Decimal
+from datetime import datetime, timedelta
+
+from .models import Driver, User
+from rides.models import Ride
+from payments.models import Revenue
+from .serializers import DriverProfileSerializer as DriverSerializer
+
+
+class MobileDriverMeView(APIView):
+    """
+    Get current driver profile
+    """
+    permission_classes = [IsAuthenticated]
+    
+    @extend_schema(
+        summary="Get Driver Profile",
+        description="Retrieve current authenticated driver's profile information",
+        responses={
+            200: OpenApiResponse(
+                description="Driver profile retrieved successfully",
+                response={
+                    'type': 'object',
+                    'properties': {
+                        'id': {'type': 'integer'},
+                        'user': {
+                            'type': 'object',
+                            'properties': {
+                                'id': {'type': 'integer'},
+                                'email': {'type': 'string'},
+                                'phone': {'type': 'string'},
+                                'username': {'type': 'string'},
+                            }
+                        },
+                        'national_id': {'type': 'string'},
+                        'driver_license': {'type': 'string'},
+                        'photo': {'type': 'string', 'nullable': True},
+                        'plate_number': {'type': 'string', 'nullable': True},
+                        'rating': {'type': 'string'},
+                        'is_available': {'type': 'boolean'},
+                        'total_rides': {'type': 'integer'},
+                        'current_latitude': {'type': 'string', 'nullable': True},
+                        'current_longitude': {'type': 'string', 'nullable': True},
+                        'is_self_managed': {'type': 'boolean'},
+                        'own_motorcycle_brand': {'type': 'string', 'nullable': True},
+                        'own_motorcycle_color': {'type': 'string', 'nullable': True},
+                    }
+                }
+            ),
+            403: OpenApiResponse(description="Not a driver account"),
+        },
+        tags=["Mobile - Drivers"]
+    )
+    def get(self, request):
+        # Check if user is a driver
+        if request.user.role != 'DRIVER':
+            return Response(
+                {"error": "Only drivers can access this endpoint"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        try:
+            driver = request.user.driver_profile
+            serializer = DriverSerializer(driver)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        except Driver.DoesNotExist:
+            return Response(
+                {"error": "Driver profile not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+
+class MobileDriverMeUpdateView(APIView):
+    """
+    Update current driver profile
+    """
+    permission_classes = [IsAuthenticated]
+    parser_classes = [JSONParser]
+    
+    @extend_schema(
+        summary="Update Driver Profile",
+        description="Update current authenticated driver's profile information",
+        request={
+            'type': 'object',
+            'properties': {
+                'plate_number': {'type': 'string'},
+                'is_self_managed': {'type': 'boolean'},
+                'own_motorcycle_brand': {'type': 'string'},
+                'own_motorcycle_color': {'type': 'string'},
+            }
+        },
+        responses={
+            200: OpenApiResponse(description="Profile updated successfully"),
+            403: OpenApiResponse(description="Not a driver account"),
+        },
+        tags=["Mobile - Drivers"]
+    )
+    def put(self, request):
+        # Check if user is a driver
+        if request.user.role != 'DRIVER':
+            return Response(
+                {"error": "Only drivers can access this endpoint"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        try:
+            driver = request.user.driver_profile
+            
+            # Update allowed fields
+            allowed_fields = ['plate_number', 'is_self_managed', 'own_motorcycle_brand', 'own_motorcycle_color']
+            for field in allowed_fields:
+                if field in request.data:
+                    setattr(driver, field, request.data[field])
+            
+            driver.save()
+            
+            serializer = DriverSerializer(driver)
+            return Response({
+                "message": "Profile updated successfully",
+                "driver": serializer.data
+            }, status=status.HTTP_200_OK)
+            
+        except Driver.DoesNotExist:
+            return Response(
+                {"error": "Driver profile not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+
+class MobileDriverUploadDocumentsView(APIView):
+    """
+    Upload driver documents (license photo, vehicle documents, etc.)
+    """
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+    
+    @extend_schema(
+        summary="Upload Driver Documents",
+        description="Upload driver documents such as license photo or vehicle registration",
+        request={
+            'type': 'object',
+            'properties': {
+                'photo': {'type': 'string', 'format': 'binary'},
+            }
+        },
+        responses={
+            200: OpenApiResponse(
+                description="Documents uploaded successfully",
+                response={
+                    'type': 'object',
+                    'properties': {
+                        'message': {'type': 'string'},
+                        'photo_url': {'type': 'string'},
+                    }
+                }
+            ),
+            400: OpenApiResponse(description="No file uploaded"),
+            403: OpenApiResponse(description="Not a driver account"),
+        },
+        tags=["Mobile - Drivers"]
+    )
+    def post(self, request):
+        # Check if user is a driver
+        if request.user.role != 'DRIVER':
+            return Response(
+                {"error": "Only drivers can access this endpoint"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        try:
+            driver = request.user.driver_profile
+            
+            if 'photo' in request.FILES:
+                driver.photo = request.FILES['photo']
+                driver.save()
+                
+                return Response({
+                    "message": "Photo uploaded successfully",
+                    "photo_url": request.build_absolute_uri(driver.photo.url) if driver.photo else None
+                }, status=status.HTTP_200_OK)
+            
+            return Response(
+                {"error": "No photo file provided"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+            
+        except Driver.DoesNotExist:
+            return Response(
+                {"error": "Driver profile not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+
+class MobileDriverToggleAvailabilityView(APIView):
+    """
+    Toggle driver online/offline status
+    """
+    permission_classes = [IsAuthenticated]
+    
+    @extend_schema(
+        summary="Toggle Driver Availability",
+        description="Switch driver status between online (available) and offline (unavailable)",
+        request={
+            'type': 'object',
+            'properties': {
+                'is_available': {'type': 'boolean'},
+            }
+        },
+        responses={
+            200: OpenApiResponse(
+                description="Availability status updated",
+                response={
+                    'type': 'object',
+                    'properties': {
+                        'message': {'type': 'string'},
+                        'is_available': {'type': 'boolean'},
+                    }
+                }
+            ),
+            403: OpenApiResponse(description="Not a driver account"),
+        },
+        tags=["Mobile - Drivers"]
+    )
+    def post(self, request):
+        # Check if user is a driver
+        if request.user.role != 'DRIVER':
+            return Response(
+                {"error": "Only drivers can access this endpoint"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        try:
+            driver = request.user.driver_profile
+            
+            # Toggle or set availability
+            if 'is_available' in request.data:
+                driver.is_available = request.data['is_available']
+            else:
+                driver.is_available = not driver.is_available
+            
+            driver.save()
+            
+            return Response({
+                "message": f"Driver is now {'online' if driver.is_available else 'offline'}",
+                "is_available": driver.is_available
+            }, status=status.HTTP_200_OK)
+            
+        except Driver.DoesNotExist:
+            return Response(
+                {"error": "Driver profile not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+
+class MobileDriverRequestsView(APIView):
+    """
+    Get pending ride requests for driver
+    """
+    permission_classes = [IsAuthenticated]
+    
+    @extend_schema(
+        summary="Get Pending Ride Requests",
+        description="Retrieve list of pending ride requests available for the driver",
+        responses={
+            200: OpenApiResponse(
+                description="Pending rides retrieved",
+                response={
+                    'type': 'object',
+                    'properties': {
+                        'count': {'type': 'integer'},
+                        'rides': {
+                            'type': 'array',
+                            'items': {
+                                'type': 'object',
+                                'properties': {
+                                    'id': {'type': 'integer'},
+                                    'customer': {
+                                        'type': 'object',
+                                        'properties': {
+                                            'name': {'type': 'string'},
+                                            'phone': {'type': 'string'},
+                                            'rating': {'type': 'string'},
+                                        }
+                                    },
+                                    'pickup_location': {
+                                        'type': 'object',
+                                        'properties': {
+                                            'address': {'type': 'string'},
+                                            'latitude': {'type': 'string'},
+                                            'longitude': {'type': 'string'},
+                                        }
+                                    },
+                                    'destination': {
+                                        'type': 'object',
+                                        'properties': {
+                                            'address': {'type': 'string'},
+                                            'latitude': {'type': 'string'},
+                                            'longitude': {'type': 'string'},
+                                        }
+                                    },
+                                    'estimated_price': {'type': 'string'},
+                                    'distance': {'type': 'string'},
+                                    'request_time': {'type': 'string'},
+                                }
+                            }
+                        }
+                    }
+                }
+            ),
+            403: OpenApiResponse(description="Not a driver account"),
+        },
+        tags=["Mobile - Drivers"]
+    )
+    def get(self, request):
+        # Check if user is a driver
+        if request.user.role != 'DRIVER':
+            return Response(
+                {"error": "Only drivers can access this endpoint"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        try:
+            driver = request.user.driver_profile
+            
+            # Get pending rides (not assigned to any driver or assigned to this driver)
+            pending_rides = Ride.objects.filter(
+                Q(status='PENDING') & (Q(driver__isnull=True) | Q(driver=driver))
+            ).select_related(
+                'customer', 'customer__user', 'pickup_location', 'destination'
+            ).order_by('-request_time')[:20]  # Limit to 20 most recent
+            
+            rides_data = []
+            for ride in pending_rides:
+                rides_data.append({
+                    'id': ride.id,
+                    'customer': {
+                        'name': ride.customer.user.username,
+                        'phone': ride.customer.user.phone,
+                        'rating': str(ride.customer.rating),
+                    },
+                    'pickup_location': {
+                        'address': ride.pickup_location.address,
+                        'latitude': str(ride.pickup_location.latitude),
+                        'longitude': str(ride.pickup_location.longitude),
+                    },
+                    'destination': {
+                        'address': ride.destination.address,
+                        'latitude': str(ride.destination.latitude),
+                        'longitude': str(ride.destination.longitude),
+                    },
+                    'estimated_price': str(ride.estimated_price),
+                    'distance': str(ride.distance) if ride.distance else None,
+                    'request_time': ride.request_time.isoformat(),
+                })
+            
+            return Response({
+                'count': len(rides_data),
+                'rides': rides_data
+            }, status=status.HTTP_200_OK)
+            
+        except Driver.DoesNotExist:
+            return Response(
+                {"error": "Driver profile not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+
+class MobileDriverAcceptRideView(APIView):
+    """
+    Accept a ride request
+    """
+    permission_classes = [IsAuthenticated]
+    
+    @extend_schema(
+        summary="Accept Ride Request",
+        description="Driver accepts a pending ride request",
+        request={
+            'type': 'object',
+            'properties': {
+                'ride_id': {'type': 'integer'},
+            },
+            'required': ['ride_id']
+        },
+        responses={
+            200: OpenApiResponse(
+                description="Ride accepted successfully",
+                response={
+                    'type': 'object',
+                    'properties': {
+                        'message': {'type': 'string'},
+                        'ride_id': {'type': 'integer'},
+                        'status': {'type': 'string'},
+                    }
+                }
+            ),
+            400: OpenApiResponse(description="Invalid request"),
+            403: OpenApiResponse(description="Not a driver account"),
+            404: OpenApiResponse(description="Ride not found"),
+        },
+        tags=["Mobile - Drivers"]
+    )
+    def post(self, request):
+        # Check if user is a driver
+        if request.user.role != 'DRIVER':
+            return Response(
+                {"error": "Only drivers can access this endpoint"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        ride_id = request.data.get('ride_id')
+        if not ride_id:
+            return Response(
+                {"error": "ride_id is required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            driver = request.user.driver_profile
+            
+            # Check if driver is available
+            if not driver.is_available:
+                return Response(
+                    {"error": "Driver is not available"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            
+            # Get the ride
+            try:
+                ride = Ride.objects.select_related('customer', 'customer__user').get(id=ride_id)
+            except Ride.DoesNotExist:
+                return Response(
+                    {"error": "Ride not found"},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+            
+            # Check if ride is still pending
+            if ride.status != 'PENDING':
+                return Response(
+                    {"error": f"Ride is already {ride.status.lower()}"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            
+            # Assign driver and update status
+            ride.driver = driver
+            ride.status = 'ACCEPTED'
+            ride.accepted_time = timezone.now()
+            ride.save()
+            
+            # Send notification to customer (async task)
+            from notifications.tasks import send_ride_notification
+            send_ride_notification.delay(
+                user_id=ride.customer.user.id,
+                title="Driver Found!",
+                message=f"Driver {driver.user.username} has accepted your ride request.",
+                notification_type="RIDE_ACCEPTED",
+                ride_id=ride.id
+            )
+            
+            return Response({
+                "message": "Ride accepted successfully",
+                "ride_id": ride.id,
+                "status": ride.status,
+                "customer": {
+                    "name": ride.customer.user.username,
+                    "phone": ride.customer.user.phone,
+                },
+                "pickup_location": {
+                    "address": ride.pickup_location.address,
+                    "latitude": str(ride.pickup_location.latitude),
+                    "longitude": str(ride.pickup_location.longitude),
+                }
+            }, status=status.HTTP_200_OK)
+            
+        except Driver.DoesNotExist:
+            return Response(
+                {"error": "Driver profile not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+
+class MobileDriverRejectRideView(APIView):
+    """
+    Reject a ride request
+    """
+    permission_classes = [IsAuthenticated]
+    
+    @extend_schema(
+        summary="Reject Ride Request",
+        description="Driver rejects a pending ride request",
+        request={
+            'type': 'object',
+            'properties': {
+                'ride_id': {'type': 'integer'},
+                'reason': {'type': 'string'},
+            },
+            'required': ['ride_id']
+        },
+        responses={
+            200: OpenApiResponse(
+                description="Ride rejected successfully",
+                response={
+                    'type': 'object',
+                    'properties': {
+                        'message': {'type': 'string'},
+                    }
+                }
+            ),
+            400: OpenApiResponse(description="Invalid request"),
+            403: OpenApiResponse(description="Not a driver account"),
+            404: OpenApiResponse(description="Ride not found"),
+        },
+        tags=["Mobile - Drivers"]
+    )
+    def post(self, request):
+        # Check if user is a driver
+        if request.user.role != 'DRIVER':
+            return Response(
+                {"error": "Only drivers can access this endpoint"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        ride_id = request.data.get('ride_id')
+        if not ride_id:
+            return Response(
+                {"error": "ride_id is required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            driver = request.user.driver_profile
+            
+            # Get the ride
+            try:
+                ride = Ride.objects.get(id=ride_id, status='PENDING')
+            except Ride.DoesNotExist:
+                return Response(
+                    {"error": "Ride not found or not in pending status"},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+            
+            # Note: In a production app, you might want to track rejections
+            # For now, just return success - the ride remains pending for other drivers
+            
+            return Response({
+                "message": "Ride rejected successfully"
+            }, status=status.HTTP_200_OK)
+            
+        except Driver.DoesNotExist:
+            return Response(
+                {"error": "Driver profile not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+
+class MobileDriverConfirmCodeView(APIView):
+    """
+    Confirm pickup/dropoff code
+    """
+    permission_classes = [IsAuthenticated]
+    
+    @extend_schema(
+        summary="Confirm Pickup/Dropoff Code",
+        description="Driver confirms customer's pickup or dropoff verification code",
+        request={
+            'type': 'object',
+            'properties': {
+                'ride_id': {'type': 'integer'},
+                'code': {'type': 'string'},
+                'action': {'type': 'string', 'enum': ['pickup', 'dropoff']},
+            },
+            'required': ['ride_id', 'code', 'action']
+        },
+        responses={
+            200: OpenApiResponse(
+                description="Code confirmed successfully",
+                response={
+                    'type': 'object',
+                    'properties': {
+                        'message': {'type': 'string'},
+                        'ride_status': {'type': 'string'},
+                    }
+                }
+            ),
+            400: OpenApiResponse(description="Invalid code or request"),
+            403: OpenApiResponse(description="Not a driver account"),
+            404: OpenApiResponse(description="Ride not found"),
+        },
+        tags=["Mobile - Drivers"]
+    )
+    def post(self, request):
+        # Check if user is a driver
+        if request.user.role != 'DRIVER':
+            return Response(
+                {"error": "Only drivers can access this endpoint"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        ride_id = request.data.get('ride_id')
+        code = request.data.get('code')
+        action = request.data.get('action')  # 'pickup' or 'dropoff'
+        
+        if not all([ride_id, code, action]):
+            return Response(
+                {"error": "ride_id, code, and action are required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        if action not in ['pickup', 'dropoff']:
+            return Response(
+                {"error": "action must be 'pickup' or 'dropoff'"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            driver = request.user.driver_profile
+            
+            # Get the ride
+            try:
+                ride = Ride.objects.get(id=ride_id, driver=driver)
+            except Ride.DoesNotExist:
+                return Response(
+                    {"error": "Ride not found or not assigned to you"},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+            
+            # In a production app, you'd verify the code against a stored/generated code
+            # For this example, we'll just simulate the verification
+            
+            # Simple code validation (you'd implement a real verification system)
+            expected_code = str(ride.id * 1234)[-4:]  # Simple example
+            
+            if code != expected_code:
+                return Response(
+                    {"error": "Invalid verification code"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            
+            if action == 'pickup':
+                if ride.status != 'ACCEPTED':
+                    return Response(
+                        {"error": "Ride must be in ACCEPTED status for pickup"},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+                ride.status = 'IN_PROGRESS'
+                ride.start_time = timezone.now()
+                message = "Pickup confirmed. Ride started."
+            else:  # dropoff
+                if ride.status != 'IN_PROGRESS':
+                    return Response(
+                        {"error": "Ride must be IN_PROGRESS for dropoff"},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+                ride.status = 'COMPLETED'
+                ride.end_time = timezone.now()
+                message = "Dropoff confirmed. Ride completed."
+            
+            ride.save()
+            
+            return Response({
+                "message": message,
+                "ride_status": ride.status
+            }, status=status.HTTP_200_OK)
+            
+        except Driver.DoesNotExist:
+            return Response(
+                {"error": "Driver profile not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+
+class MobileDriverActivitiesView(APIView):
+    """
+    Get driver activity history
+    """
+    permission_classes = [IsAuthenticated]
+    
+    @extend_schema(
+        summary="Get Driver Activities",
+        description="Retrieve driver's ride history and activity log",
+        parameters=[
+            {
+                'name': 'days',
+                'in': 'query',
+                'description': 'Number of days to look back (default: 7)',
+                'required': False,
+                'schema': {'type': 'integer'}
+            }
+        ],
+        responses={
+            200: OpenApiResponse(
+                description="Activities retrieved successfully",
+                response={
+                    'type': 'object',
+                    'properties': {
+                        'period': {'type': 'string'},
+                        'total_rides': {'type': 'integer'},
+                        'completed_rides': {'type': 'integer'},
+                        'cancelled_rides': {'type': 'integer'},
+                        'total_earnings': {'type': 'string'},
+                        'rides': {
+                            'type': 'array',
+                            'items': {
+                                'type': 'object',
+                                'properties': {
+                                    'id': {'type': 'integer'},
+                                    'status': {'type': 'string'},
+                                    'customer_name': {'type': 'string'},
+                                    'pickup_address': {'type': 'string'},
+                                    'destination_address': {'type': 'string'},
+                                    'distance': {'type': 'string'},
+                                    'price': {'type': 'string'},
+                                    'date': {'type': 'string'},
+                                }
+                            }
+                        }
+                    }
+                }
+            ),
+            403: OpenApiResponse(description="Not a driver account"),
+        },
+        tags=["Mobile - Drivers"]
+    )
+    def get(self, request):
+        # Check if user is a driver
+        if request.user.role != 'DRIVER':
+            return Response(
+                {"error": "Only drivers can access this endpoint"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        try:
+            driver = request.user.driver_profile
+            
+            # Get number of days from query params
+            days = int(request.query_params.get('days', 7))
+            start_date = timezone.now() - timedelta(days=days)
+            
+            # Get rides for this driver in the period
+            rides = Ride.objects.filter(
+                driver=driver,
+                created_at__gte=start_date
+            ).select_related(
+                'customer', 'customer__user', 'pickup_location', 'destination'
+            ).order_by('-created_at')
+            
+            # Calculate statistics
+            total_rides = rides.count()
+            completed_rides = rides.filter(status='COMPLETED').count()
+            cancelled_rides = rides.filter(status='CANCELLED').count()
+            
+            # Get earnings
+            revenues = Revenue.objects.filter(
+                driver=driver,
+                created_at__gte=start_date
+            ).aggregate(
+                total=Sum('driver_amount')
+            )
+            total_earnings = revenues['total'] or Decimal('0')
+            
+            # Format rides data
+            rides_data = []
+            for ride in rides:
+                rides_data.append({
+                    'id': ride.id,
+                    'status': ride.status,
+                    'customer_name': ride.customer.user.username,
+                    'pickup_address': ride.pickup_location.address,
+                    'destination_address': ride.destination.address,
+                    'distance': str(ride.distance) if ride.distance else None,
+                    'price': str(ride.final_price) if ride.final_price else str(ride.estimated_price),
+                    'date': ride.created_at.isoformat(),
+                })
+            
+            return Response({
+                'period': f'Last {days} days',
+                'total_rides': total_rides,
+                'completed_rides': completed_rides,
+                'cancelled_rides': cancelled_rides,
+                'total_earnings': str(total_earnings),
+                'rides': rides_data
+            }, status=status.HTTP_200_OK)
+            
+        except Driver.DoesNotExist:
+            return Response(
+                {"error": "Driver profile not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+
+class MobileDriverRevenuesView(APIView):
+    """
+    Get driver revenues summary (similar to finance endpoint but with more detail)
+    """
+    permission_classes = [IsAuthenticated]
+    
+    @extend_schema(
+        summary="Get Driver Revenues",
+        description="Retrieve driver's revenue summary including breakdown by ride type",
+        parameters=[
+            {
+                'name': 'period',
+                'in': 'query',
+                'description': 'Period: daily, weekly, monthly (default: daily)',
+                'required': False,
+                'schema': {'type': 'string', 'enum': ['daily', 'weekly', 'monthly']}
+            }
+        ],
+        responses={
+            200: OpenApiResponse(
+                description="Revenues retrieved successfully",
+                response={
+                    'type': 'object',
+                    'properties': {
+                        'period': {'type': 'string'},
+                        'total_revenue': {'type': 'string'},
+                        'rides_count': {'type': 'integer'},
+                        'deliveries_count': {'type': 'integer'},
+                        'average_per_ride': {'type': 'string'},
+                        'breakdown': {
+                            'type': 'array',
+                            'items': {
+                                'type': 'object',
+                                'properties': {
+                                    'date': {'type': 'string'},
+                                    'revenue': {'type': 'string'},
+                                    'trips': {'type': 'integer'},
+                                }
+                            }
+                        }
+                    }
+                }
+            ),
+            403: OpenApiResponse(description="Not a driver account"),
+        },
+        tags=["Mobile - Drivers"]
+    )
+    def get(self, request):
+        # Check if user is a driver
+        if request.user.role != 'DRIVER':
+            return Response(
+                {"error": "Only drivers can access this endpoint"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        try:
+            driver = request.user.driver_profile
+            
+            # Get period from query params
+            period = request.query_params.get('period', 'daily')
+            
+            today = timezone.now().date()
+            
+            if period == 'daily':
+                # Today's revenue
+                revenues = Revenue.objects.filter(
+                    driver=driver,
+                    created_at__date=today
+                ).aggregate(
+                    total=Sum('driver_amount'),
+                    rides=Count('ride', filter=Q(ride__isnull=False)),
+                    deliveries=Count('delivery', filter=Q(delivery__isnull=False))
+                )
+                
+                total_revenue = revenues['total'] or Decimal('0')
+                rides_count = revenues['rides'] or 0
+                deliveries_count = revenues['deliveries'] or 0
+                total_trips = rides_count + deliveries_count
+                
+                avg_per_ride = total_revenue / total_trips if total_trips > 0 else Decimal('0')
+                
+                return Response({
+                    'period': 'daily',
+                    'date': today.isoformat(),
+                    'total_revenue': str(total_revenue),
+                    'rides_count': rides_count,
+                    'deliveries_count': deliveries_count,
+                    'total_trips': total_trips,
+                    'average_per_ride': str(avg_per_ride),
+                }, status=status.HTTP_200_OK)
+                
+            elif period == 'weekly':
+                # Last 7 days
+                week_start = today - timedelta(days=6)
+                
+                daily_revenues = []
+                for i in range(7):
+                    day = week_start + timedelta(days=i)
+                    day_revenues = Revenue.objects.filter(
+                        driver=driver,
+                        created_at__date=day
+                    ).aggregate(
+                        total=Sum('driver_amount'),
+                        trips=Count('id')
+                    )
+                    
+                    daily_revenues.append({
+                        'date': day.isoformat(),
+                        'revenue': str(day_revenues['total'] or Decimal('0')),
+                        'trips': day_revenues['trips'] or 0
+                    })
+                
+                # Calculate totals
+                total_revenue = sum(Decimal(d['revenue']) for d in daily_revenues)
+                total_trips = sum(d['trips'] for d in daily_revenues)
+                
+                return Response({
+                    'period': 'weekly',
+                    'week_start': week_start.isoformat(),
+                    'week_end': today.isoformat(),
+                    'total_revenue': str(total_revenue),
+                    'total_trips': total_trips,
+                    'breakdown': daily_revenues
+                }, status=status.HTTP_200_OK)
+                
+            elif period == 'monthly':
+                # Current month
+                month_start = today.replace(day=1)
+                
+                revenues = Revenue.objects.filter(
+                    driver=driver,
+                    created_at__date__gte=month_start,
+                    created_at__date__lte=today
+                ).aggregate(
+                    total=Sum('driver_amount'),
+                    rides=Count('ride', filter=Q(ride__isnull=False)),
+                    deliveries=Count('delivery', filter=Q(delivery__isnull=False))
+                )
+                
+                total_revenue = revenues['total'] or Decimal('0')
+                rides_count = revenues['rides'] or 0
+                deliveries_count = revenues['deliveries'] or 0
+                total_trips = rides_count + deliveries_count
+                
+                # Days in month so far
+                days_in_month = (today - month_start).days + 1
+                avg_per_day = total_revenue / days_in_month if days_in_month > 0 else Decimal('0')
+                
+                return Response({
+                    'period': 'monthly',
+                    'month': today.strftime('%B %Y'),
+                    'month_start': month_start.isoformat(),
+                    'total_revenue': str(total_revenue),
+                    'rides_count': rides_count,
+                    'deliveries_count': deliveries_count,
+                    'total_trips': total_trips,
+                    'days_active': days_in_month,
+                    'average_per_day': str(avg_per_day),
+                }, status=status.HTTP_200_OK)
+            
+            else:
+                return Response(
+                    {"error": "Invalid period. Must be 'daily', 'weekly', or 'monthly'"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            
+        except Driver.DoesNotExist:
+            return Response(
+                {"error": "Driver profile not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )

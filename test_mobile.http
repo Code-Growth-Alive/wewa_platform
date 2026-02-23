@@ -658,3 +658,99 @@ Authorization: Bearer {{accessToken}}
 GET {{baseUrl}}/finance/platform/daily?date=2026-02-23
 Authorization: Bearer {{accessToken}}
 
+
+### ============================================
+### CHAUFFEUR (DRIVER) ENDPOINTS
+### ============================================
+
+### Get Driver Profile
+GET http://localhost:8000/api/mobile/drivers/me
+Authorization: Bearer {{driver_token}}
+
+### Update Driver Profile
+PUT http://localhost:8000/api/mobile/drivers/me/update
+Authorization: Bearer {{driver_token}}
+Content-Type: application/json
+
+{
+  "plate_number": "KN-789-AB",
+  "is_self_managed": true,
+  "own_motorcycle_brand": "Honda CG 125",
+  "own_motorcycle_color": "Red"
+}
+
+### Upload Driver Documents
+POST http://localhost:8000/api/mobile/drivers/upload-documents
+Authorization: Bearer {{driver_token}}
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="photo"; filename="driver_license.jpg"
+Content-Type: image/jpeg
+
+< /path/to/driver_license.jpg
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+### Toggle Driver Availability (Go Online/Offline)
+POST http://localhost:8000/api/mobile/drivers/toggle-availability
+Authorization: Bearer {{driver_token}}
+Content-Type: application/json
+
+{
+  "is_available": true
+}
+
+### Get Pending Ride Requests
+GET http://localhost:8000/api/mobile/drivers/requests
+Authorization: Bearer {{driver_token}}
+
+### Accept Ride Request
+POST http://localhost:8000/api/mobile/drivers/accept-ride
+Authorization: Bearer {{driver_token}}
+Content-Type: application/json
+
+{
+  "ride_id": 6
+}
+
+### Reject Ride Request
+POST http://localhost:8000/api/mobile/drivers/reject-ride
+Authorization: Bearer {{driver_token}}
+Content-Type: application/json
+
+{
+  "ride_id": 6,
+  "reason": "Too far from my location"
+}
+
+### Confirm Pickup/Dropoff Code
+POST http://localhost:8000/api/mobile/drivers/confirm-code
+Authorization: Bearer {{driver_token}}
+Content-Type: application/json
+
+{
+  "ride_id": 6,
+  "code": "4104",
+  "action": "pickup"
+}
+
+### Get Driver Activities (default: last 7 days)
+GET http://localhost:8000/api/mobile/drivers/activities
+Authorization: Bearer {{driver_token}}
+
+### Get Driver Activities (last 30 days)
+GET http://localhost:8000/api/mobile/drivers/activities?days=30
+Authorization: Bearer {{driver_token}}
+
+### Get Driver Revenues (Daily)
+GET http://localhost:8000/api/mobile/drivers/revenues?period=daily
+Authorization: Bearer {{driver_token}}
+
+### Get Driver Revenues (Weekly)
+GET http://localhost:8000/api/mobile/drivers/revenues?period=weekly
+Authorization: Bearer {{driver_token}}
+
+### Get Driver Revenues (Monthly)
+GET http://localhost:8000/api/mobile/drivers/revenues?period=monthly
+Authorization: Bearer {{driver_token}}
+
