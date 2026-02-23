@@ -140,16 +140,14 @@ SPECTACULAR_SETTINGS = {
     'DESCRIPTION': '''
     Complete API documentation for WEWA motorcycle ride-hailing and delivery platform.
     
-    **API v3** introduces separate documentation for:
+    **API v1** with separate documentation for:
     - **Mobile Apps**: Optimized endpoints for iOS/Android applications
     - **Web/Admin**: Full-featured REST API for web dashboards and admin panels
     
-    All v3 endpoints include enhanced response data with complete information about:
+    All endpoints include enhanced response data with complete information about:
     drivers, customers, motorcycles, owners, and detailed statistics.
-    
-    Legacy v2 endpoints remain available for backward compatibility.
     ''',
-    'VERSION': '3.0.0',
+    'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
     
     'COMPONENT_SPLIT_REQUEST': True,

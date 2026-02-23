@@ -1,14 +1,14 @@
-# WEWA Platform API v3 Documentation
+# WEWA Platform API v1 Documentation
 
 ## 🎯 Overview
 
-The WEWA Platform API v3 introduces a **separated documentation structure** for better organization and clarity:
+The WEWA Platform API v1 provides a **separated documentation structure** for better organization and clarity:
 
 - **Mobile API**: Optimized endpoints for iOS/Android applications
 - **Web/Admin API**: Full-featured REST API for web dashboards and admin panels
 - **Combined API**: Access to all endpoints in one place
 
-All v3 endpoints include **enhanced data** with complete information about drivers, customers, motorcycles, owners, and detailed statistics.
+All endpoints include **enhanced data** with complete information about drivers, customers, motorcycles, owners, and detailed statistics.
 
 ---
 
@@ -18,25 +18,25 @@ All v3 endpoints include **enhanced data** with complete information about drive
 
 | Documentation Type | URL | Description |
 |-------------------|-----|-------------|
-| **Mobile API** | `/api/v3/mobile/docs/` | Swagger UI for mobile endpoints |
-| **Web/Admin API** | `/api/v3/web/docs/` | Swagger UI for web/admin endpoints |
-| **Combined API** | `/api/v3/docs/` | All endpoints in one documentation |
-| **Mobile ReDoc** | `/api/v3/mobile/redoc/` | Alternative mobile documentation |
-| **Web ReDoc** | `/api/v3/web/redoc/` | Alternative web documentation |
+| **Mobile API** | `/api/mobile/docs/` | Swagger UI for mobile endpoints |
+| **Web/Admin API** | `/api/web/docs/` | Swagger UI for web/admin endpoints |
+| **Combined API** | `/api/docs/` | All endpoints in one documentation |
+| **Mobile ReDoc** | `/api/mobile/redoc/` | Alternative mobile documentation |
+| **Web ReDoc** | `/api/web/redoc/` | Alternative web documentation |
 
 ### Local Development URLs
 
 When running locally on `http://localhost:8000`:
 
-- Mobile Docs: http://localhost:8000/api/v3/mobile/docs/
-- Web Docs: http://localhost:8000/api/v3/web/docs/
-- Combined Docs: http://localhost:8000/api/v3/docs/
+- Mobile Docs: http://localhost:8000/api/mobile/docs/
+- Web Docs: http://localhost:8000/api/web/docs/
+- Combined Docs: http://localhost:8000/api/docs/
 
 ---
 
-## 🔄 API Versions
+## 🔄 API Version
 
-### Version 3.0.0 (Current)
+### Version 1.0.0 (Current)
 
 **Release Date**: February 2026
 
@@ -46,7 +46,7 @@ When running locally on `http://localhost:8000`:
 - ✅ Motorcycle and owner information in ride responses
 - ✅ Customer photos and ratings in driver views
 - ✅ Optimized database queries (prevents N+1 problems)
-- ✅ Backward compatible with v2
+- ✅ Distance can be provided by mobile app or calculated server-side
 
 **Breaking Changes**: None - fully backward compatible
 
@@ -60,7 +60,7 @@ Legacy endpoints remain available for backward compatibility:
 
 ## 📱 Mobile API Endpoints
 
-Base URL: `/api/v3/mobile/`
+Base URL: `/api/mobile/`
 
 ### Authentication
 - `POST /auth/register` - Register new user
@@ -127,7 +127,7 @@ Base URL: `/api/v3/mobile/`
 
 ## 🌐 Web/Admin API Endpoints
 
-Base URL: `/api/v3/`
+Base URL: `/api/`
 
 ### Authentication
 - `POST /auth/register/` - Register new user
@@ -243,7 +243,7 @@ Base URL: `/api/v3/`
 
 1. **Login with credentials**:
 ```http
-POST /api/v3/mobile/auth/login
+POST /api/mobile/auth/login
 Content-Type: application/json
 
 {
@@ -265,7 +265,7 @@ Response includes OTP:
 
 2. **Verify OTP**:
 ```http
-POST /api/v3/mobile/auth/verify-otp
+POST /api/mobile/auth/verify-otp
 Content-Type: application/json
 
 {
@@ -291,7 +291,7 @@ Response includes JWT tokens:
 **Direct email/password authentication**:
 
 ```http
-POST /api/v3/auth/login/
+POST /api/auth/login/
 Content-Type: application/json
 
 {
@@ -313,7 +313,7 @@ Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGc...
 When access token expires:
 
 ```http
-POST /api/v3/auth/token/refresh/
+POST /api/auth/token/refresh/
 Content-Type: application/json
 
 {
@@ -323,9 +323,9 @@ Content-Type: application/json
 
 ---
 
-## 📊 Enhanced Response Data (v3)
+## 📊 Enhanced Response Data
 
-### What's New in v3?
+### What's Included?
 
 All mobile endpoints now return **complete information** in single requests:
 
@@ -422,7 +422,7 @@ Use the test file provided:
 ### Testing Web Endpoints
 
 Access the Swagger UI:
-- http://localhost:8000/api/v3/web/docs/
+- http://localhost:8000/api/web/docs/
 
 ---
 
@@ -430,18 +430,11 @@ Access the Swagger UI:
 
 ### Important Considerations
 
-1. **No Breaking Changes**: All v2 endpoints remain functional
-2. **Enhanced Data**: v3 returns more information per request
-3. **Performance**: Optimized queries prevent N+1 database problems
-4. **Field Names**: No field names changed - only added new fields
-5. **Models**: No database changes required
-
-### Backward Compatibility
-
-Legacy endpoints are maintained:
-- `/api/mobile/*` → Maps to v3 mobile endpoints
-- `/api/auth/*` → Maps to v3 auth endpoints
-- `/api/*` → Maps to v3 web endpoints
+1. **Enhanced Data**: API returns complete information per request
+2. **Performance**: Optimized queries prevent N+1 database problems
+3. **Field Names**: No field names changed - only added new fields
+4. **Models**: No database changes required
+5. **Separated Docs**: Mobile and web endpoints have their own documentation
 
 ---
 

@@ -1,6 +1,6 @@
 """
 Main URLs Configuration for WEWA Platform
-API v3 with separate mobile and web/admin documentation
+API v1 with separate mobile and web/admin documentation
 """
 from django.contrib import admin
 from django.urls import path, include
@@ -15,76 +15,64 @@ urlpatterns = [
     # ========================================
     # Root Redirect to API Documentation
     # ========================================
-    path('', RedirectView.as_view(url='/api/v3/docs/', permanent=False), name='root'),
+    path('', RedirectView.as_view(url='/api/docs/', permanent=False), name='root'),
     
     # ========================================
-    # API v3 - Mobile Documentation
+    # API Documentation - Mobile Only
     # ========================================
-    path('api/v3/mobile/schema/', SpectacularAPIView.as_view(
+    path('api/mobile/schema/', SpectacularAPIView.as_view(
         urlconf='users.mobile_urls',
-        api_version='3.0.0'
-    ), name='mobile-schema-v3'),
+        api_version='1.0.0'
+    ), name='mobile-schema'),
     
-    path('api/v3/mobile/docs/', SpectacularSwaggerView.as_view(
-        url_name='mobile-schema-v3',
+    path('api/mobile/docs/', SpectacularSwaggerView.as_view(
+        url_name='mobile-schema',
         template_name='drf_spectacular/swagger_ui.html',
-    ), name='mobile-docs-v3'),
+    ), name='mobile-docs'),
     
-    path('api/v3/mobile/redoc/', SpectacularRedocView.as_view(
-        url_name='mobile-schema-v3'
-    ), name='mobile-redoc-v3'),
+    path('api/mobile/redoc/', SpectacularRedocView.as_view(
+        url_name='mobile-schema'
+    ), name='mobile-redoc'),
     
     # ========================================
-    # API v3 - Web/Admin Documentation
+    # API Documentation - Web/Admin Only
     # ========================================
-    path('api/v3/web/schema/', SpectacularAPIView.as_view(
+    path('api/web/schema/', SpectacularAPIView.as_view(
         urlconf='main.web_urls',
-        api_version='3.0.0'
-    ), name='web-schema-v3'),
+        api_version='1.0.0'
+    ), name='web-schema'),
     
-    path('api/v3/web/docs/', SpectacularSwaggerView.as_view(
-        url_name='web-schema-v3',
+    path('api/web/docs/', SpectacularSwaggerView.as_view(
+        url_name='web-schema',
         template_name='drf_spectacular/swagger_ui.html',
-    ), name='web-docs-v3'),
+    ), name='web-docs'),
     
-    path('api/v3/web/redoc/', SpectacularRedocView.as_view(
-        url_name='web-schema-v3'
-    ), name='web-redoc-v3'),
-    
-    # ========================================
-    # API v3 Combined Documentation (All Endpoints)
-    # ========================================
-    path('api/v3/schema/', SpectacularAPIView.as_view(api_version='3.0.0'), name='combined-schema-v3'),
-    path('api/v3/docs/', SpectacularSwaggerView.as_view(url_name='combined-schema-v3'), name='combined-docs-v3'),
-    path('api/v3/redoc/', SpectacularRedocView.as_view(url_name='combined-schema-v3'), name='combined-redoc-v3'),
+    path('api/web/redoc/', SpectacularRedocView.as_view(
+        url_name='web-schema'
+    ), name='web-redoc'),
     
     # ========================================
-    # Legacy API Documentation (v2 - backward compatibility)
+    # API Documentation - Combined (All Endpoints)
     # ========================================
-    path('api/schema/', SpectacularAPIView.as_view(api_version='2.0.0'), name='schema-legacy'),
-    path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema-legacy'), name='swagger-ui-legacy'),
+    path('api/schema/', SpectacularAPIView.as_view(api_version='1.0.0'), name='combined-schema'),
+    path('api/docs/', SpectacularSwaggerView.as_view(url_name='combined-schema'), name='combined-docs'),
+    path('api/redoc/', SpectacularRedocView.as_view(url_name='combined-schema'), name='combined-redoc'),
     
     # ========================================
-    # API v3 Endpoints - Mobile
+    # API Endpoints - Mobile Apps
     # ========================================
-    path('api/v3/mobile/', include('users.mobile_urls')),
+    path('api/mobile/', include('users.mobile_urls')),
     
     # ========================================
-    # API v3 Endpoints - Web/Admin
+    # API Endpoints - Web/Admin
     # ========================================
-    path('api/v3/', include('main.web_urls')),
-    
-    # ========================================
-    # Legacy API Endpoints (v2 - backward compatibility)
-    # ========================================
-    path('api/mobile/', include('users.mobile_urls')),  # Legacy mobile
-    path('api/auth/', include('users.urls')),
-    path('api/', include('motorcycles.urls')),
-    path('api/', include('rides.urls')),
-    path('api/', include('core.urls')),
-    path('api/', include('payments.urls')),
-    path('api/', include('notifications.urls')),
+    path('api/', include('main.web_urls')),
 ]
+
+# Servir les fichiers media et static en développement
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 
 # Servir les fichiers media et static en développement
 if settings.DEBUG:
