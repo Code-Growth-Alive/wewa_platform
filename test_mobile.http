@@ -477,6 +477,26 @@ Authorization: Bearer {{accessToken}}
 ### 1. CREATE NEW RIDE (Customer)
 ###############################################
 
+### Option 1: With distance from mobile app (RECOMMENDED)
+POST {{baseUrl}}/rides/create
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "pickup_location": {
+    "latitude": -4.321,
+    "longitude": 15.307,
+    "address": "Avenue de la Paix, Kinshasa"
+  },
+  "destination": {
+    "latitude": -4.331,
+    "longitude": 15.317,
+    "address": "Boulevard du 30 Juin, Kinshasa"
+  },
+  "distance": 2.45
+}
+
+### Option 2: Without distance (server calculates using Haversine formula)
 POST {{baseUrl}}/rides/create
 Content-Type: {{contentType}}
 Authorization: Bearer {{accessToken}}

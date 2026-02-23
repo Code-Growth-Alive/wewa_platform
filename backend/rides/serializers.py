@@ -37,6 +37,9 @@ class RideSerializer(serializers.ModelSerializer):
     # Owner details
     owner = serializers.SerializerMethodField()
     
+    # Distance - optional, can be provided by mobile app or calculated on server
+    distance = serializers.DecimalField(max_digits=10, decimal_places=2, required=False, allow_null=True)
+    
     class Meta:
         model = Ride
         fields = [
@@ -48,7 +51,7 @@ class RideSerializer(serializers.ModelSerializer):
             'status', 'cancellation_reason', 'created_at'
         ]
         read_only_fields = ['id', 'customer', 'estimated_price', 'final_price', 
-                           'distance', 'accepted_time', 'start_time', 'end_time', 'created_at']
+                           'accepted_time', 'start_time', 'end_time', 'created_at']
     
     def get_customer_photo(self, obj):
         """Get customer photo URL"""
@@ -127,7 +130,7 @@ class RideSerializer(serializers.ModelSerializer):
         return None
 
     def calculate_distance(self, pickup, destination):
-        """Calculer la distance entre deux points (formule haversine)"""
+        """Calculer la distance entre deux points (formule haversine) - Fallback method"""
         lat1, lon1 = float(pickup['latitude']), float(pickup['longitude'])
         lat2, lon2 = float(destination['latitude']), float(destination['longitude'])
         
@@ -151,8 +154,13 @@ class RideSerializer(serializers.ModelSerializer):
         pickup = Location.objects.create(**pickup_data)
         destination = Location.objects.create(**destination_data)
         
-        # Calculer distance
-        distance = Decimal(str(self.calculate_distance(pickup_data, destination_data)))
+        # Get distance from validated_data if provided, otherwise calculate it
+        if 'distance' in validated_data and validated_data['distance']:
+            # Use distance provided by client (mobile app)
+            distance = validated_data.pop('distance')
+        else:
+            # Calculer distance (fallback)
+            distance = Decimal(str(self.calculate_distance(pickup_data, destination_data)))
         
         # Créer la course avec distance
         ride = Ride.objects.create(
@@ -194,6 +202,9 @@ class DeliverySerializer(serializers.ModelSerializer):
     # Owner details
     owner = serializers.SerializerMethodField()
     
+    # Distance - optional, can be provided by mobile app or calculated on server
+    distance = serializers.DecimalField(max_digits=10, decimal_places=2, required=False, allow_null=True)
+    
     class Meta:
         model = Delivery
         fields = [
@@ -205,7 +216,7 @@ class DeliverySerializer(serializers.ModelSerializer):
             'estimated_delivery_time', 'status', 'package_description',
             'recipient_name', 'recipient_phone', 'created_at'
         ]
-        read_only_fields = ['id', 'customer', 'cost', 'distance', 'accepted_time',
+        read_only_fields = ['id', 'customer', 'cost', 'accepted_time',
                            'pickup_time', 'delivery_time', 'created_at']
     
     def get_customer_photo(self, obj):
@@ -285,7 +296,7 @@ class DeliverySerializer(serializers.ModelSerializer):
         return None
 
     def calculate_distance(self, pickup, delivery_point):
-        """Calculer la distance"""
+        """Calculer la distance - Fallback method"""
         lat1, lon1 = float(pickup['latitude']), float(pickup['longitude'])
         lat2, lon2 = float(delivery_point['latitude']), float(delivery_point['longitude'])
         
@@ -306,7 +317,13 @@ class DeliverySerializer(serializers.ModelSerializer):
         pickup = Location.objects.create(**pickup_data)
         delivery_point = Location.objects.create(**delivery_data)
         
-        distance = Decimal(str(self.calculate_distance(pickup_data, delivery_data)))
+        # Get distance from validated_data if provided, otherwise calculate it
+        if 'distance' in validated_data and validated_data['distance']:
+            # Use distance provided by client (mobile app)
+            distance = validated_data.pop('distance')
+        else:
+            # Calculer distance (fallback)
+            distance = Decimal(str(self.calculate_distance(pickup_data, delivery_data)))
         
         # Utiliser le pricing engine pour calculer le coût
         from payments.models import PricingConfig
