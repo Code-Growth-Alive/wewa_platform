@@ -33,6 +33,13 @@ from .tracking_views import (
     MobileDriverLocationView,
     MobileRideLocationView
 )
+from payments.mobile_finance_views import (
+    MobileDriverDailyEarningsView,
+    MobileDriverWeeklyEarningsView,
+    MobileDriverMonthlyEarningsView,
+    MobilePlatformTotalRevenueView,
+    MobilePlatformDailyRevenueView
+)
 
 urlpatterns = [
     # Mobile Authentication Endpoints
@@ -64,4 +71,13 @@ urlpatterns = [
     path('location/update', MobileLocationUpdateView.as_view(), name='mobile-location-update'),
     path('location/driver/<int:driver_id>', MobileDriverLocationView.as_view(), name='mobile-driver-location'),
     path('location/ride/<int:ride_id>', MobileRideLocationView.as_view(), name='mobile-ride-location'),
+    
+    # Mobile Finance Endpoints - Driver Earnings
+    path('finance/driver/daily', MobileDriverDailyEarningsView.as_view(), name='mobile-driver-daily-earnings'),
+    path('finance/driver/weekly', MobileDriverWeeklyEarningsView.as_view(), name='mobile-driver-weekly-earnings'),
+    path('finance/driver/monthly', MobileDriverMonthlyEarningsView.as_view(), name='mobile-driver-monthly-earnings'),
+    
+    # Mobile Finance Endpoints - Platform Revenue
+    path('finance/platform/total', MobilePlatformTotalRevenueView.as_view(), name='mobile-platform-total-revenue'),
+    path('finance/platform/daily', MobilePlatformDailyRevenueView.as_view(), name='mobile-platform-daily-revenue'),
 ]
