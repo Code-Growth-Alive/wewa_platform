@@ -285,6 +285,10 @@ class RegisterSerializer(serializers.ModelSerializer):
         
         role = data.get('role')
         
+        # Username is required for CUSTOMER and DRIVER
+        if role in ['CUSTOMER', 'DRIVER'] and not data.get('username'):
+            raise serializers.ValidationError("Username is required for customers and drivers")
+        
         # Email is optional for CUSTOMER and DRIVER, but required for OWNER and ADMIN
         if role in ['OWNER', 'ADMIN'] and not data.get('email'):
             raise serializers.ValidationError("Email is required for owners and admins")

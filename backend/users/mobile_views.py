@@ -29,12 +29,26 @@ class MobileRegisterView(APIView):
             OpenApiExample(
                 'Customer Registration',
                 value={
+                    "username": "johndoe",
                     "email": "client@example.com",
                     "phone": "+243123456789",
                     "password": "SecurePass123!",
                     "password_confirm": "SecurePass123!",
                     "role": "CUSTOMER",
                     "national_id": "CN123456"
+                }
+            ),
+            OpenApiExample(
+                'Driver Registration',
+                value={
+                    "username": "driver_john",
+                    "email": "driver@example.com",
+                    "phone": "+243987654321",
+                    "password": "SecurePass123!",
+                    "password_confirm": "SecurePass123!",
+                    "role": "DRIVER",
+                    "national_id": "DR123456",
+                    "driver_license": "DL987654"
                 }
             )
         ],
