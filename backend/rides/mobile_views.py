@@ -1,0 +1,601 @@
+"""
+Mobile Rides API Views for WEWA Platform
+Simplified endpoints for mobile applications
+"""
+from rest_framework import status
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework.permissions import IsAuthenticated
+from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiExample
+from django.utils import timezone
+from django.db.models import Q
+from decimal import Decimal
+import math
+
+from .models import Ride
+from .serializers import RideSerializer
+from core.models import Location
+from users.models import Customer, Driver
+from notifications.tasks import send_ride_notifications
+import logging
+
+logger = logging.getLogger(__name__)
+
+
+class MobileRideCreateView(APIView):
+    """Create a new ride request"""
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=['Mobile Rides'],
+        summary='Create a new ride',
+        description='Request a new ride from pickup to destination location',
+        request={
+            'application/json': {
+                'type': 'object',
+                'properties': {
+                    'pickup_location': {
+                        'type': 'object',
+                        'properties': {
+                            'latitude': {'type': 'number'},
+                            'longitude': {'type': 'number'},
+                            'address': {'type': 'string'}
+                        }
+                    },
+                    'destination': {
+                        'type': 'object',
+                        'properties': {
+                            'latitude': {'type': 'number'},
+                            'longitude': {'type': 'number'},
+                            'address': {'type': 'string'}
+                        }
+                    }
+                }
+            }
+        },
+        examples=[
+            OpenApiExample(
+                'Create Ride',
+                value={
+                    "pickup_location": {
+                        "latitude": -4.321,
+                        "longitude": 15.307,
+                        "address": "Avenue de la Paix, Kinshasa"
+                    },
+                    "destination": {
+                        "latitude": -4.331,
+                        "longitude": 15.317,
+                        "address": "Boulevard du 30 Juin, Kinshasa"
+                    }
+                }
+            )
+        ],
+        responses={
+            201: OpenApiResponse(description='Ride created successfully'),
+            400: OpenApiResponse(description='Invalid data'),
+            403: OpenApiResponse(description='Permission denied')
+        }
+    )
+    def post(self, request):
+        user = request.user
+        
+        # Only customers can create rides
+        if user.role != 'CUSTOMER':
+            return Response(
+                {'error': 'Only customers can request rides'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        try:
+            customer = user.customer_profile
+        except Customer.DoesNotExist:
+            return Response(
+                {'error': 'Customer profile not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        # Get location data
+        pickup_data = request.data.get('pickup_location')
+        destination_data = request.data.get('destination')
+        
+        if not pickup_data or not destination_data:
+            return Response(
+                {'error': 'Both pickup_location and destination are required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Create locations
+        pickup = Location.objects.create(
+            latitude=pickup_data['latitude'],
+            longitude=pickup_data['longitude'],
+            address=pickup_data.get('address', '')
+        )
+        
+        destination = Location.objects.create(
+            latitude=destination_data['latitude'],
+            longitude=destination_data['longitude'],
+            address=destination_data.get('address', '')
+        )
+        
+        # Calculate distance
+        distance = self.calculate_distance(
+            float(pickup_data['latitude']),
+            float(pickup_data['longitude']),
+            float(destination_data['latitude']),
+            float(destination_data['longitude'])
+        )
+        
+        # Create ride
+        ride = Ride.objects.create(
+            customer=customer,
+            pickup_location=pickup,
+            destination=destination,
+            distance=Decimal(str(distance)),
+            estimated_price=Decimal('0')  # Will be calculated
+        )
+        
+        # Calculate price using pricing engine
+        estimated_price = ride.calculate_price()
+        ride.estimated_price = estimated_price
+        ride.save()
+        
+        # Notify available drivers
+        send_ride_notifications.delay(ride.id, 'requested')
+        
+        logger.info(f"Ride {ride.id} created by customer {customer.id}")
+        
+        serializer = RideSerializer(ride)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+    
+    def calculate_distance(self, lat1, lon1, lat2, lon2):
+        """Calculate distance between two points using Haversine formula"""
+        R = 6371  # Earth radius in km
+        
+        dlat = math.radians(lat2 - lat1)
+        dlon = math.radians(lon2 - lon1)
+        
+        a = math.sin(dlat/2)**2 + math.cos(math.radians(lat1)) * \
+            math.cos(math.radians(lat2)) * math.sin(dlon/2)**2
+        
+        c = 2 * math.atan2(math.sqrt(a), math.sqrt(1-a))
+        
+        return round(R * c, 2)
+
+
+class MobileRideDetailView(APIView):
+    """Get ride details"""
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=['Mobile Rides'],
+        summary='Get ride details',
+        description='Get details of a specific ride',
+        responses={
+            200: RideSerializer,
+            403: OpenApiResponse(description='Permission denied'),
+            404: OpenApiResponse(description='Ride not found')
+        }
+    )
+    def get(self, request, ride_id):
+        user = request.user
+        
+        try:
+            ride = Ride.objects.select_related(
+                'customer__user', 'driver__user', 
+                'pickup_location', 'destination'
+            ).get(id=ride_id)
+        except Ride.DoesNotExist:
+            return Response(
+                {'error': 'Ride not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        # Check permissions
+        if user.role == 'CUSTOMER':
+            if ride.customer.user != user:
+                return Response(
+                    {'error': 'You do not have permission to view this ride'},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+        elif user.role == 'DRIVER':
+            if ride.driver and ride.driver.user != user and ride.status != 'PENDING':
+                return Response(
+                    {'error': 'You do not have permission to view this ride'},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+        elif user.role not in ['ADMIN', 'OWNER']:
+            return Response(
+                {'error': 'Permission denied'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        serializer = RideSerializer(ride)
+        return Response(serializer.data)
+
+
+class MobileRideCancelView(APIView):
+    """Cancel a ride"""
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=['Mobile Rides'],
+        summary='Cancel a ride',
+        description='Cancel a pending or accepted ride',
+        request={
+            'application/json': {
+                'type': 'object',
+                'properties': {
+                    'ride_id': {'type': 'integer'},
+                    'reason': {'type': 'string'}
+                }
+            }
+        },
+        examples=[
+            OpenApiExample(
+                'Cancel Ride',
+                value={
+                    "ride_id": 1,
+                    "reason": "Changed plans"
+                }
+            )
+        ],
+        responses={
+            200: OpenApiResponse(description='Ride cancelled'),
+            400: OpenApiResponse(description='Cannot cancel ride'),
+            403: OpenApiResponse(description='Permission denied'),
+            404: OpenApiResponse(description='Ride not found')
+        }
+    )
+    def post(self, request):
+        user = request.user
+        ride_id = request.data.get('ride_id')
+        reason = request.data.get('reason', '')
+        
+        if not ride_id:
+            return Response(
+                {'error': 'ride_id is required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            ride = Ride.objects.get(id=ride_id)
+        except Ride.DoesNotExist:
+            return Response(
+                {'error': 'Ride not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        # Check permissions
+        if user.role == 'CUSTOMER':
+            if ride.customer.user != user:
+                return Response(
+                    {'error': 'You can only cancel your own rides'},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+        elif user.role == 'DRIVER':
+            if not ride.driver or ride.driver.user != user:
+                return Response(
+                    {'error': 'You can only cancel rides assigned to you'},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+        else:
+            return Response(
+                {'error': 'Only customers and drivers can cancel rides'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        # Check if ride can be cancelled
+        if ride.status in ['COMPLETED', 'CANCELLED']:
+            return Response(
+                {'error': 'This ride cannot be cancelled'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        ride.status = 'CANCELLED'
+        ride.cancellation_reason = reason
+        ride.save()
+        
+        # Notify parties
+        send_ride_notifications.delay(ride.id, 'cancelled')
+        
+        logger.info(f"Ride {ride.id} cancelled by {user.role} {user.id}")
+        
+        return Response({
+            'message': 'Ride cancelled successfully',
+            'ride': RideSerializer(ride).data
+        })
+
+
+class MobileRideStartView(APIView):
+    """Start a ride (Driver only)"""
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=['Mobile Rides'],
+        summary='Start a ride',
+        description='Driver starts an accepted ride',
+        request={
+            'application/json': {
+                'type': 'object',
+                'properties': {
+                    'ride_id': {'type': 'integer'}
+                }
+            }
+        },
+        examples=[
+            OpenApiExample(
+                'Start Ride',
+                value={"ride_id": 1}
+            )
+        ],
+        responses={
+            200: OpenApiResponse(description='Ride started'),
+            400: OpenApiResponse(description='Cannot start ride'),
+            403: OpenApiResponse(description='Permission denied'),
+            404: OpenApiResponse(description='Ride not found')
+        }
+    )
+    def post(self, request):
+        user = request.user
+        
+        if user.role != 'DRIVER':
+            return Response(
+                {'error': 'Only drivers can start rides'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        ride_id = request.data.get('ride_id')
+        
+        if not ride_id:
+            return Response(
+                {'error': 'ride_id is required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            ride = Ride.objects.get(id=ride_id)
+        except Ride.DoesNotExist:
+            return Response(
+                {'error': 'Ride not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        # Check if driver owns this ride
+        if not ride.driver or ride.driver.user != user:
+            return Response(
+                {'error': 'This ride is not assigned to you'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        # Check if ride is in correct status
+        if ride.status != 'ACCEPTED':
+            return Response(
+                {'error': 'Ride must be in ACCEPTED status to start'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        ride.status = 'IN_PROGRESS'
+        ride.start_time = timezone.now()
+        ride.save()
+        
+        # Notify customer
+        send_ride_notifications.delay(ride.id, 'started')
+        
+        logger.info(f"Ride {ride.id} started by driver {user.id}")
+        
+        return Response({
+            'message': 'Ride started successfully',
+            'ride': RideSerializer(ride).data
+        })
+
+
+class MobileRideCompleteView(APIView):
+    """Complete a ride (Driver only)"""
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=['Mobile Rides'],
+        summary='Complete a ride',
+        description='Driver completes a ride in progress',
+        request={
+            'application/json': {
+                'type': 'object',
+                'properties': {
+                    'ride_id': {'type': 'integer'}
+                }
+            }
+        },
+        examples=[
+            OpenApiExample(
+                'Complete Ride',
+                value={"ride_id": 1}
+            )
+        ],
+        responses={
+            200: OpenApiResponse(description='Ride completed'),
+            400: OpenApiResponse(description='Cannot complete ride'),
+            403: OpenApiResponse(description='Permission denied'),
+            404: OpenApiResponse(description='Ride not found')
+        }
+    )
+    def post(self, request):
+        user = request.user
+        
+        if user.role != 'DRIVER':
+            return Response(
+                {'error': 'Only drivers can complete rides'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        ride_id = request.data.get('ride_id')
+        
+        if not ride_id:
+            return Response(
+                {'error': 'ride_id is required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            ride = Ride.objects.get(id=ride_id)
+        except Ride.DoesNotExist:
+            return Response(
+                {'error': 'Ride not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        # Check if driver owns this ride
+        if not ride.driver or ride.driver.user != user:
+            return Response(
+                {'error': 'This ride is not assigned to you'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        # Check if ride is in correct status
+        if ride.status != 'IN_PROGRESS':
+            return Response(
+                {'error': 'Ride must be in IN_PROGRESS status to complete'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        ride.status = 'COMPLETED'
+        ride.end_time = timezone.now()
+        
+        # Recalculate final price with actual duration
+        ride.final_price = ride.calculate_price()
+        ride.save()
+        
+        # Create payment
+        from payments.models import Payment
+        payment = Payment.objects.create(
+            ride=ride,
+            amount=ride.final_price,
+            method='PENDING',
+            status='PENDING'
+        )
+        
+        # Update statistics
+        ride.driver.total_rides += 1
+        ride.driver.save()
+        
+        ride.customer.total_rides += 1
+        ride.customer.save()
+        
+        # Notify customer
+        send_ride_notifications.delay(ride.id, 'completed')
+        
+        logger.info(f"Ride {ride.id} completed by driver {user.id}")
+        
+        return Response({
+            'message': 'Ride completed successfully',
+            'ride': RideSerializer(ride).data,
+            'payment_id': payment.id,
+            'final_price': str(ride.final_price)
+        })
+
+
+class MobileRideHistoryView(APIView):
+    """Get ride history"""
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=['Mobile Rides'],
+        summary='Get ride history',
+        description='Get completed and cancelled rides for the user',
+        responses={
+            200: RideSerializer(many=True),
+            403: OpenApiResponse(description='Permission denied')
+        }
+    )
+    def get(self, request):
+        user = request.user
+        
+        if user.role == 'CUSTOMER':
+            try:
+                customer = user.customer_profile
+                rides = Ride.objects.filter(
+                    customer=customer,
+                    status__in=['COMPLETED', 'CANCELLED']
+                ).select_related(
+                    'driver__user', 'pickup_location', 'destination'
+                ).order_by('-created_at')
+            except Customer.DoesNotExist:
+                return Response(
+                    {'error': 'Customer profile not found'},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+        elif user.role == 'DRIVER':
+            try:
+                driver = user.driver_profile
+                rides = Ride.objects.filter(
+                    driver=driver,
+                    status__in=['COMPLETED', 'CANCELLED']
+                ).select_related(
+                    'customer__user', 'pickup_location', 'destination'
+                ).order_by('-created_at')
+            except Driver.DoesNotExist:
+                return Response(
+                    {'error': 'Driver profile not found'},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+        else:
+            return Response(
+                {'error': 'Only customers and drivers can view ride history'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        serializer = RideSerializer(rides, many=True)
+        return Response(serializer.data)
+
+
+class MobileRideActiveView(APIView):
+    """Get active rides"""
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=['Mobile Rides'],
+        summary='Get active rides',
+        description='Get pending, accepted, or in-progress rides for the user',
+        responses={
+            200: RideSerializer(many=True),
+            403: OpenApiResponse(description='Permission denied')
+        }
+    )
+    def get(self, request):
+        user = request.user
+        
+        if user.role == 'CUSTOMER':
+            try:
+                customer = user.customer_profile
+                rides = Ride.objects.filter(
+                    customer=customer,
+                    status__in=['PENDING', 'ACCEPTED', 'IN_PROGRESS']
+                ).select_related(
+                    'driver__user', 'pickup_location', 'destination'
+                ).order_by('-created_at')
+            except Customer.DoesNotExist:
+                return Response(
+                    {'error': 'Customer profile not found'},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+        elif user.role == 'DRIVER':
+            try:
+                driver = user.driver_profile
+                rides = Ride.objects.filter(
+                    driver=driver,
+                    status__in=['ACCEPTED', 'IN_PROGRESS']
+                ).select_related(
+                    'customer__user', 'pickup_location', 'destination'
+                ).order_by('-created_at')
+            except Driver.DoesNotExist:
+                return Response(
+                    {'error': 'Driver profile not found'},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+        else:
+            return Response(
+                {'error': 'Only customers and drivers can view active rides'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        serializer = RideSerializer(rides, many=True)
+        return Response(serializer.data)

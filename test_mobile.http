@@ -468,3 +468,92 @@ Authorization: Bearer {{accessToken}}
   "message": "App keeps crashing when I try to request a ride. This has happened 3 times today."
 }
 
+
+###############################################
+### MOBILE RIDES ENDPOINTS
+###############################################
+
+###############################################
+### 1. CREATE NEW RIDE (Customer)
+###############################################
+
+POST {{baseUrl}}/rides/create
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "pickup_location": {
+    "latitude": -4.321,
+    "longitude": 15.307,
+    "address": "Avenue de la Paix, Kinshasa"
+  },
+  "destination": {
+    "latitude": -4.331,
+    "longitude": 15.317,
+    "address": "Boulevard du 30 Juin, Kinshasa"
+  }
+}
+
+
+###############################################
+### 2. GET RIDE DETAILS
+###############################################
+
+GET {{baseUrl}}/rides/1
+Authorization: Bearer {{accessToken}}
+
+
+###############################################
+### 3. CANCEL RIDE (Customer or Driver)
+###############################################
+
+POST {{baseUrl}}/rides/cancel
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "ride_id": 1,
+  "reason": "Changed my plans"
+}
+
+
+###############################################
+### 4. START RIDE (Driver only)
+###############################################
+
+POST {{baseUrl}}/rides/start
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "ride_id": 1
+}
+
+
+###############################################
+### 5. COMPLETE RIDE (Driver only)
+###############################################
+
+POST {{baseUrl}}/rides/complete
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "ride_id": 1
+}
+
+
+###############################################
+### 6. GET RIDE HISTORY (Completed/Cancelled)
+###############################################
+
+GET {{baseUrl}}/rides/history
+Authorization: Bearer {{accessToken}}
+
+
+###############################################
+### 7. GET ACTIVE RIDES (Pending/Accepted/In Progress)
+###############################################
+
+GET {{baseUrl}}/rides/active
+Authorization: Bearer {{accessToken}}

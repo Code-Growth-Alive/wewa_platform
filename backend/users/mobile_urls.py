@@ -19,6 +19,15 @@ from .passenger_mobile_views import (
     PassengerEmergencyAlertView,
     PassengerReportProblemView
 )
+from rides.mobile_views import (
+    MobileRideCreateView,
+    MobileRideDetailView,
+    MobileRideCancelView,
+    MobileRideStartView,
+    MobileRideCompleteView,
+    MobileRideHistoryView,
+    MobileRideActiveView
+)
 
 urlpatterns = [
     # Mobile Authentication Endpoints
@@ -36,4 +45,13 @@ urlpatterns = [
     path('passengers/statistics', PassengerStatisticsView.as_view(), name='mobile-passenger-statistics'),
     path('passengers/emergency-alert', PassengerEmergencyAlertView.as_view(), name='mobile-passenger-emergency-alert'),
     path('passengers/report-problem', PassengerReportProblemView.as_view(), name='mobile-passenger-report-problem'),
+    
+    # Mobile Rides Endpoints
+    path('rides/create', MobileRideCreateView.as_view(), name='mobile-ride-create'),
+    path('rides/<int:ride_id>', MobileRideDetailView.as_view(), name='mobile-ride-detail'),
+    path('rides/cancel', MobileRideCancelView.as_view(), name='mobile-ride-cancel'),
+    path('rides/start', MobileRideStartView.as_view(), name='mobile-ride-start'),
+    path('rides/complete', MobileRideCompleteView.as_view(), name='mobile-ride-complete'),
+    path('rides/history', MobileRideHistoryView.as_view(), name='mobile-ride-history'),
+    path('rides/active', MobileRideActiveView.as_view(), name='mobile-ride-active'),
 ]
