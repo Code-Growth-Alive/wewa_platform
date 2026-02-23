@@ -754,3 +754,78 @@ Authorization: Bearer {{driver_token}}
 GET http://localhost:8000/api/mobile/drivers/revenues?period=monthly
 Authorization: Bearer {{driver_token}}
 
+
+### ============================================
+### ADMIN ENDPOINTS
+### ============================================
+
+### Get All Drivers (Admin)
+GET http://localhost:8000/api/mobile/admin/drivers
+Authorization: Bearer {{admin_token}}
+
+### Get All Drivers - Filter by status (verified)
+GET http://localhost:8000/api/mobile/admin/drivers?status=verified
+Authorization: Bearer {{admin_token}}
+
+### Get All Drivers - Filter by status (unverified)
+GET http://localhost:8000/api/mobile/admin/drivers?status=unverified&limit=20
+Authorization: Bearer {{admin_token}}
+
+### Validate Driver
+PUT http://localhost:8000/api/mobile/admin/drivers/8/validate
+Authorization: Bearer {{admin_token}}
+
+### Suspend Driver
+PUT http://localhost:8000/api/mobile/admin/drivers/8/suspend
+Authorization: Bearer {{admin_token}}
+Content-Type: application/json
+
+{
+  "suspend": true,
+  "reason": "Violation of platform policies"
+}
+
+### Unsuspend Driver
+PUT http://localhost:8000/api/mobile/admin/drivers/8/suspend
+Authorization: Bearer {{admin_token}}
+Content-Type: application/json
+
+{
+  "suspend": false
+}
+
+### Get All Rides (Admin)
+GET http://localhost:8000/api/mobile/admin/rides
+Authorization: Bearer {{admin_token}}
+
+### Get All Rides - Filter by status and days
+GET http://localhost:8000/api/mobile/admin/rides?status=completed&days=30&limit=50
+Authorization: Bearer {{admin_token}}
+
+### Get Platform Statistics
+GET http://localhost:8000/api/mobile/admin/statistics
+Authorization: Bearer {{admin_token}}
+
+### Update Pricing Settings
+PUT http://localhost:8000/api/mobile/admin/settings/pricing
+Authorization: Bearer {{admin_token}}
+Content-Type: application/json
+
+{
+  "base_fare": 2500,
+  "price_per_km": 600,
+  "price_per_min": 120,
+  "surge_cap_multiplier": 1.20
+}
+
+### Update Commission Settings
+PUT http://localhost:8000/api/mobile/admin/settings/commission
+Authorization: Bearer {{admin_token}}
+Content-Type: application/json
+
+{
+  "driver_percentage": 70.00,
+  "owner_percentage": 20.00,
+  "platform_percentage": 10.00
+}
+
