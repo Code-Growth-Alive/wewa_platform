@@ -66,7 +66,7 @@ class MobileLocationUpdateView(APIView):
         # Update location
         driver.current_latitude = serializer.validated_data['latitude']
         driver.current_longitude = serializer.validated_data['longitude']
-        driver.save(update_fields=['current_latitude', 'current_longitude', 'updated_at'])
+        driver.save()
         
         logger.info(f"Driver {driver.id} location updated: {driver.current_latitude}, {driver.current_longitude}")
         
