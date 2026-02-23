@@ -29,7 +29,7 @@ class MobileRideCreateView(APIView):
     @extend_schema(
         tags=['Mobile Rides'],
         summary='Create a new ride',
-        description='Request a new ride from pickup to destination location',
+        description='Request a new ride from pickup to destination location. Distance can be provided by mobile app or will be calculated on server.',
         request={
             'application/json': {
                 'type': 'object',
@@ -40,7 +40,8 @@ class MobileRideCreateView(APIView):
                             'latitude': {'type': 'number'},
                             'longitude': {'type': 'number'},
                             'address': {'type': 'string'}
-                        }
+                        },
+                        'required': ['latitude', 'longitude']
                     },
                     'destination': {
                         'type': 'object',
@@ -48,14 +49,36 @@ class MobileRideCreateView(APIView):
                             'latitude': {'type': 'number'},
                             'longitude': {'type': 'number'},
                             'address': {'type': 'string'}
-                        }
+                        },
+                        'required': ['latitude', 'longitude']
+                    },
+                    'distance': {
+                        'type': 'number',
+                        'description': 'Distance in kilometers (provided by mobile app). If not provided, will be calculated using Haversine formula.'
                     }
-                }
+                },
+                'required': ['pickup_location', 'destination']
             }
         },
         examples=[
             OpenApiExample(
-                'Create Ride',
+                'Create Ride with Distance',
+                value={
+                    "pickup_location": {
+                        "latitude": -4.321,
+                        "longitude": 15.307,
+                        "address": "Avenue de la Paix, Kinshasa"
+                    },
+                    "destination": {
+                        "latitude": -4.331,
+                        "longitude": 15.317,
+                        "address": "Boulevard du 30 Juin, Kinshasa"
+                    },
+                    "distance": 2.45
+                }
+            ),
+            OpenApiExample(
+                'Create Ride without Distance (auto-calculated)',
                 value={
                     "pickup_location": {
                         "latitude": -4.321,
@@ -117,13 +140,22 @@ class MobileRideCreateView(APIView):
             address=destination_data.get('address', '')
         )
         
-        # Calculate distance
-        distance = self.calculate_distance(
-            float(pickup_data['latitude']),
-            float(pickup_data['longitude']),
-            float(destination_data['latitude']),
-            float(destination_data['longitude'])
-        )
+        # Get distance from mobile app or calculate it
+        distance_from_mobile = request.data.get('distance')
+        
+        if distance_from_mobile:
+            # Use distance provided by mobile app
+            distance = float(distance_from_mobile)
+            logger.info(f"Using distance from mobile: {distance} km")
+        else:
+            # Fallback: Calculate distance using Haversine formula
+            distance = self.calculate_distance(
+                float(pickup_data['latitude']),
+                float(pickup_data['longitude']),
+                float(destination_data['latitude']),
+                float(destination_data['longitude'])
+            )
+            logger.info(f"Calculated distance on server: {distance} km")
         
         # Create ride
         ride = Ride.objects.create(
