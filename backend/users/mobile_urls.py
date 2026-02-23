@@ -28,6 +28,11 @@ from rides.mobile_views import (
     MobileRideHistoryView,
     MobileRideActiveView
 )
+from .tracking_views import (
+    MobileLocationUpdateView,
+    MobileDriverLocationView,
+    MobileRideLocationView
+)
 
 urlpatterns = [
     # Mobile Authentication Endpoints
@@ -54,4 +59,9 @@ urlpatterns = [
     path('rides/complete', MobileRideCompleteView.as_view(), name='mobile-ride-complete'),
     path('rides/history', MobileRideHistoryView.as_view(), name='mobile-ride-history'),
     path('rides/active', MobileRideActiveView.as_view(), name='mobile-ride-active'),
+    
+    # Mobile Location Tracking Endpoints
+    path('location/update', MobileLocationUpdateView.as_view(), name='mobile-location-update'),
+    path('location/driver/<int:driver_id>', MobileDriverLocationView.as_view(), name='mobile-driver-location'),
+    path('location/ride/<int:ride_id>', MobileRideLocationView.as_view(), name='mobile-ride-location'),
 ]

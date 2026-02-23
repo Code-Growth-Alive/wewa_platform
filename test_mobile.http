@@ -557,3 +557,38 @@ Authorization: Bearer {{accessToken}}
 
 GET {{baseUrl}}/rides/active
 Authorization: Bearer {{accessToken}}
+
+###############################################
+### MOBILE LOCATION TRACKING ENDPOINTS
+###############################################
+
+###############################################
+### 1. UPDATE DRIVER LOCATION (Driver only)
+###############################################
+
+POST {{baseUrl}}/location/update
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "latitude": -4.321,
+  "longitude": 15.307
+}
+
+
+###############################################
+### 2. GET DRIVER LOCATION
+### (Customer with active ride or Admin)
+###############################################
+
+GET {{baseUrl}}/location/driver/1
+Authorization: Bearer {{accessToken}}
+
+
+###############################################
+### 3. GET RIDE LOCATION DATA
+### (Pickup, destination, and driver location)
+###############################################
+
+GET {{baseUrl}}/location/ride/1
+Authorization: Bearer {{accessToken}}
