@@ -591,4 +591,70 @@ Authorization: Bearer {{accessToken}}
 ###############################################
 
 GET {{baseUrl}}/location/ride/1
+Authorization: Bearer {{accessToken}}Authorization: Bearer {{accessToken}}
+
+
+###############################################
+### MOBILE FINANCE ENDPOINTS
+###############################################
+
+###############################################
+### DRIVER EARNINGS
+###############################################
+
+###############################################
+### 1. GET DRIVER DAILY EARNINGS (Driver only)
+###############################################
+
+GET {{baseUrl}}/finance/driver/daily
 Authorization: Bearer {{accessToken}}
+
+### With specific date
+GET {{baseUrl}}/finance/driver/daily?date=2026-02-23
+Authorization: Bearer {{accessToken}}
+
+
+###############################################
+### 2. GET DRIVER WEEKLY EARNINGS (Driver only)
+### Returns last 7 days earnings
+###############################################
+
+GET {{baseUrl}}/finance/driver/weekly
+Authorization: Bearer {{accessToken}}
+
+
+###############################################
+### 3. GET DRIVER MONTHLY EARNINGS (Driver only)
+###############################################
+
+GET {{baseUrl}}/finance/driver/monthly
+Authorization: Bearer {{accessToken}}
+
+### With specific year and month
+GET {{baseUrl}}/finance/driver/monthly?year=2026&month=2
+Authorization: Bearer {{accessToken}}
+
+
+###############################################
+### PLATFORM REVENUE (Admin only)
+###############################################
+
+###############################################
+### 4. GET PLATFORM TOTAL REVENUE (Admin only)
+###############################################
+
+GET {{baseUrl}}/finance/platform/total
+Authorization: Bearer {{accessToken}}
+
+
+###############################################
+### 5. GET PLATFORM DAILY REVENUE (Admin only)
+###############################################
+
+GET {{baseUrl}}/finance/platform/daily
+Authorization: Bearer {{accessToken}}
+
+### With specific date
+GET {{baseUrl}}/finance/platform/daily?date=2026-02-23
+Authorization: Bearer {{accessToken}}
+
