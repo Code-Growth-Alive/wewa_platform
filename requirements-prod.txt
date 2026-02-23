@@ -1,10 +1,10 @@
 # Core Django
-Django
-djangorestframework
-django-cors-headers
+Django>=5.0,<5.1
+djangorestframework>=3.14.0
+django-cors-headers>=4.3.0
 
 # Authentication
-djangorestframework-simplejwt
+djangorestframework-simplejwt>=5.3.0
 
 # Database
 django-filter
@@ -30,7 +30,7 @@ Pillow
 django-ratelimit
 
 # API Documentation
-drf-spectacular
+drf-spectacular>=0.27.0  # API v3 requires modern version for multiple schemas
 
 # WSGI Server
 gunicorn
