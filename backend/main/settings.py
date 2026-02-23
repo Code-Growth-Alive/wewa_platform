@@ -134,20 +134,44 @@ SIMPLE_JWT = {
     'TOKEN_TYPE_CLAIM': 'token_type',
 }
 
-# Swagger Settings
+# Swagger Settings for API v3
 SPECTACULAR_SETTINGS = {
     'TITLE': 'WEWA API',
-    'DESCRIPTION': 'API documentation for WEWA motorcycle ride-hailing platform',
-    'VERSION': '1.0.0',
+    'DESCRIPTION': '''
+    Complete API documentation for WEWA motorcycle ride-hailing and delivery platform.
+    
+    **API v3** introduces separate documentation for:
+    - **Mobile Apps**: Optimized endpoints for iOS/Android applications
+    - **Web/Admin**: Full-featured REST API for web dashboards and admin panels
+    
+    All v3 endpoints include enhanced response data with complete information about:
+    drivers, customers, motorcycles, owners, and detailed statistics.
+    
+    Legacy v2 endpoints remain available for backward compatibility.
+    ''',
+    'VERSION': '3.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
     
     'COMPONENT_SPLIT_REQUEST': True,
     'SCHEMA_PATH_PREFIX': '/api/',
     
+    # Separate schemas for mobile and web
+    'SCHEMA_COERCE_METHOD_NAMES': {
+        'retrieve': 'get',
+        'list': 'list',
+        'create': 'create',
+        'update': 'update',
+        'partial_update': 'patch',
+        'destroy': 'delete',
+    },
+    
     'SWAGGER_UI_SETTINGS': {
         'deepLinking': True,
         'persistAuthorization': True,
         'displayOperationId': True,
+        'filter': True,
+        'tryItOutEnabled': True,
+        'supportedSubmitMethods': ['get', 'post', 'put', 'delete', 'patch'],
     },
     
     'SECURITY': [{'Bearer': []}],
@@ -157,9 +181,24 @@ SPECTACULAR_SETTINGS = {
                 'type': 'http',
                 'scheme': 'bearer',
                 'bearerFormat': 'JWT',
+                'description': 'JWT token obtained from login endpoint',
             }
         }
     },
+    
+    # Tags for API organization
+    'TAGS': [
+        {'name': 'Mobile Auth', 'description': 'Mobile authentication endpoints'},
+        {'name': 'Mobile Passenger', 'description': 'Mobile passenger/customer endpoints'},
+        {'name': 'Mobile - Drivers', 'description': 'Mobile driver endpoints'},
+        {'name': 'Mobile Rides', 'description': 'Mobile ride management'},
+        {'name': 'Web Auth', 'description': 'Web authentication endpoints'},
+        {'name': 'Users', 'description': 'User management'},
+        {'name': 'Rides', 'description': 'Ride management'},
+        {'name': 'Motorcycles', 'description': 'Motorcycle and fleet management'},
+        {'name': 'Payments', 'description': 'Payment and revenue management'},
+        {'name': 'Notifications', 'description': 'Notifications and messaging'},
+    ],
 }
 
 
