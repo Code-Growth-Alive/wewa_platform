@@ -178,9 +178,43 @@ class PassengerActivitiesView(APIView):
             customer = user.customer_profile
             
             # Get rides
-            rides = Ride.objects.filter(customer=customer).order_by('-created_at')
+            rides = Ride.objects.filter(customer=customer).select_related(
+                'driver__user', 
+                'driver__motorcycle__owner__user'
+            ).order_by('-created_at')
             ride_activities = []
             for ride in rides:
+                # Build motorcycle info
+                motorcycle = None
+                owner = None
+                
+                if ride.driver:
+                    # Check if driver is self-managed
+                    if ride.driver.is_self_managed:
+                        motorcycle = {
+                            'brand': ride.driver.own_motorcycle_brand,
+                            'color': ride.driver.own_motorcycle_color,
+                            'plate_number': ride.driver.plate_number,
+                            'is_self_owned': True
+                        }
+                    # Check if driver has assigned motorcycle
+                    elif hasattr(ride.driver, 'motorcycle') and ride.driver.motorcycle:
+                        moto = ride.driver.motorcycle
+                        motorcycle = {
+                            'brand': moto.brand,
+                            'color': moto.color,
+                            'plate_number': moto.plate_number,
+                            'is_self_owned': moto.is_self_owned
+                        }
+                        
+                        # Get owner info if exists
+                        if moto.owner:
+                            owner = {
+                                'name': moto.owner.user.username,
+                                'phone': moto.owner.user.phone,
+                                'company_name': moto.owner.company_name
+                            }
+                
                 ride_activities.append({
                     'id': ride.id,
                     'type': 'ride',
@@ -190,13 +224,50 @@ class PassengerActivitiesView(APIView):
                     'completed_at': ride.end_time,
                     'driver_name': ride.driver.user.username if ride.driver else None,
                     'driver_phone': ride.driver.user.phone if ride.driver else None,
-                    'driver_photo': ride.driver.photo.url if ride.driver and ride.driver.photo else None
+                    'driver_photo': ride.driver.photo.url if ride.driver and ride.driver.photo else None,
+                    'driver_rating': str(ride.driver.rating) if ride.driver else None,
+                    'motorcycle': motorcycle,
+                    'owner': owner
                 })
             
             # Get deliveries
-            deliveries = Delivery.objects.filter(customer=customer).order_by('-created_at')
+            deliveries = Delivery.objects.filter(customer=customer).select_related(
+                'driver__user',
+                'driver__motorcycle__owner__user'
+            ).order_by('-created_at')
             delivery_activities = []
             for delivery in deliveries:
+                # Build motorcycle info
+                motorcycle = None
+                owner = None
+                
+                if delivery.driver:
+                    # Check if driver is self-managed
+                    if delivery.driver.is_self_managed:
+                        motorcycle = {
+                            'brand': delivery.driver.own_motorcycle_brand,
+                            'color': delivery.driver.own_motorcycle_color,
+                            'plate_number': delivery.driver.plate_number,
+                            'is_self_owned': True
+                        }
+                    # Check if driver has assigned motorcycle
+                    elif hasattr(delivery.driver, 'motorcycle') and delivery.driver.motorcycle:
+                        moto = delivery.driver.motorcycle
+                        motorcycle = {
+                            'brand': moto.brand,
+                            'color': moto.color,
+                            'plate_number': moto.plate_number,
+                            'is_self_owned': moto.is_self_owned
+                        }
+                        
+                        # Get owner info if exists
+                        if moto.owner:
+                            owner = {
+                                'name': moto.owner.user.username,
+                                'phone': moto.owner.user.phone,
+                                'company_name': moto.owner.company_name
+                            }
+                
                 delivery_activities.append({
                     'id': delivery.id,
                     'type': 'delivery',
@@ -206,7 +277,10 @@ class PassengerActivitiesView(APIView):
                     'completed_at': delivery.delivery_time,
                     'driver_name': delivery.driver.user.username if delivery.driver else None,
                     'driver_phone': delivery.driver.user.phone if delivery.driver else None,
-                    'driver_photo': delivery.driver.photo.url if delivery.driver and delivery.driver.photo else None
+                    'driver_photo': delivery.driver.photo.url if delivery.driver and delivery.driver.photo else None,
+                    'driver_rating': str(delivery.driver.rating) if delivery.driver else None,
+                    'motorcycle': motorcycle,
+                    'owner': owner
                 })
             
             # Combine and sort by date

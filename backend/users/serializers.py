@@ -10,20 +10,27 @@ from notifications.models import Notification, SOS, Message
 
 class CustomerProfileSerializer(serializers.ModelSerializer):
     """Profil détaillé du client"""
+    username = serializers.CharField(source='user.username', read_only=True)
+    email = serializers.EmailField(source='user.email', read_only=True)
+    phone = serializers.CharField(source='user.phone', read_only=True)
+    
     class Meta:
         model = Customer
-        fields = ['id', 'national_id', 'photo', 'rating', 'total_rides', 'created_at']
+        fields = ['id', 'username', 'email', 'phone', 'national_id', 'photo', 'rating', 'total_rides', 'created_at']
         read_only_fields = ['id', 'rating', 'total_rides', 'created_at']
 
 
 class DriverProfileSerializer(serializers.ModelSerializer):
     """Profil détaillé du chauffeur"""
+    username = serializers.CharField(source='user.username', read_only=True)
+    email = serializers.EmailField(source='user.email', read_only=True)
+    phone = serializers.CharField(source='user.phone', read_only=True)
     motorcycle_info = serializers.SerializerMethodField()
     
     class Meta:
         model = Driver
         fields = [
-            'id', 'national_id', 'driver_license', 'photo', 'plate_number',
+            'id', 'username', 'email', 'phone', 'national_id', 'driver_license', 'photo', 'plate_number',
             'rating', 'is_available', 'total_rides', 'is_self_managed',
             'own_motorcycle_brand', 'own_motorcycle_color', 'current_latitude',
             'current_longitude', 'motorcycle_info', 'created_at'
@@ -31,24 +38,49 @@ class DriverProfileSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'rating', 'total_rides', 'created_at']
     
     def get_motorcycle_info(self, obj):
-        if hasattr(obj, 'motorcycle') and obj.motorcycle:
+        # If driver is self-managed, return their own motorcycle info
+        if obj.is_self_managed:
             return {
-                'id': obj.motorcycle.id,
-                'plate_number': obj.motorcycle.plate_number,
-                'brand': obj.motorcycle.brand,
-                'color': obj.motorcycle.color,
-                'is_self_owned': obj.motorcycle.is_self_owned
+                'brand': obj.own_motorcycle_brand,
+                'color': obj.own_motorcycle_color,
+                'plate_number': obj.plate_number,
+                'is_self_owned': True,
+                'owner': None
+            }
+        
+        # Otherwise return assigned motorcycle info
+        if hasattr(obj, 'motorcycle') and obj.motorcycle:
+            motorcycle = obj.motorcycle
+            owner_info = None
+            if motorcycle.owner:
+                owner_info = {
+                    'id': motorcycle.owner.id,
+                    'name': motorcycle.owner.user.username,
+                    'company_name': motorcycle.owner.company_name,
+                    'phone': motorcycle.owner.user.phone
+                }
+            
+            return {
+                'id': motorcycle.id,
+                'plate_number': motorcycle.plate_number,
+                'brand': motorcycle.brand,
+                'color': motorcycle.color,
+                'is_self_owned': motorcycle.is_self_owned,
+                'owner': owner_info
             }
         return None
 
 
 class OwnerProfileSerializer(serializers.ModelSerializer):
     """Profil détaillé du propriétaire"""
+    username = serializers.CharField(source='user.username', read_only=True)
+    email = serializers.EmailField(source='user.email', read_only=True)
+    phone = serializers.CharField(source='user.phone', read_only=True)
     fleet_stats = serializers.SerializerMethodField()
     
     class Meta:
         model = Owner
-        fields = ['id', 'national_id', 'photo', 'company_name', 'fleet_stats', 'created_at']
+        fields = ['id', 'username', 'email', 'phone', 'national_id', 'photo', 'company_name', 'fleet_stats', 'created_at']
         read_only_fields = ['id', 'created_at']
     
     # stats = assigned_drivers, assigned_motorcycles, total rides, total earnings, fleet number, drivers number, assigned_rides, assigned_deliveries, total deliveries
@@ -259,7 +291,7 @@ class UserSerializer(serializers.ModelSerializer):
     """Serializer basique pour utilisateur"""
     class Meta:
         model = User
-        fields = ['id', 'email', 'phone', 'role', 'is_verified', 'created_at']
+        fields = ['id', 'username', 'email', 'phone', 'role', 'is_verified', 'created_at']
         read_only_fields = ['id', 'created_at']
 
 

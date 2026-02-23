@@ -342,12 +342,18 @@ class MobileDriverRequestsView(APIView):
             
             rides_data = []
             for ride in pending_rides:
+                # Get customer photo URL
+                customer_photo = None
+                if ride.customer.photo:
+                    customer_photo = request.build_absolute_uri(ride.customer.photo.url)
+                
                 rides_data.append({
                     'id': ride.id,
                     'customer': {
                         'name': ride.customer.user.username,
                         'phone': ride.customer.user.phone,
                         'rating': str(ride.customer.rating),
+                        'photo': customer_photo,
                     },
                     'pickup_location': {
                         'address': ride.pickup_location.address,
@@ -467,6 +473,11 @@ class MobileDriverAcceptRideView(APIView):
                 ride_id=ride.id
             )
             
+            # Get customer photo URL
+            customer_photo = None
+            if ride.customer.photo:
+                customer_photo = request.build_absolute_uri(ride.customer.photo.url)
+            
             return Response({
                 "message": "Ride accepted successfully",
                 "ride_id": ride.id,
@@ -474,12 +485,21 @@ class MobileDriverAcceptRideView(APIView):
                 "customer": {
                     "name": ride.customer.user.username,
                     "phone": ride.customer.user.phone,
+                    "photo": customer_photo,
+                    "rating": str(ride.customer.rating),
                 },
                 "pickup_location": {
                     "address": ride.pickup_location.address,
                     "latitude": str(ride.pickup_location.latitude),
                     "longitude": str(ride.pickup_location.longitude),
-                }
+                },
+                "destination": {
+                    "address": ride.destination.address,
+                    "latitude": str(ride.destination.latitude),
+                    "longitude": str(ride.destination.longitude),
+                },
+                "estimated_price": str(ride.estimated_price),
+                "distance": str(ride.distance) if ride.distance else None,
             }, status=status.HTTP_200_OK)
             
         except Driver.DoesNotExist:
@@ -771,10 +791,18 @@ class MobileDriverActivitiesView(APIView):
             # Format rides data
             rides_data = []
             for ride in rides:
+                # Get customer photo URL
+                customer_photo = None
+                if ride.customer.photo:
+                    customer_photo = request.build_absolute_uri(ride.customer.photo.url)
+                
                 rides_data.append({
                     'id': ride.id,
                     'status': ride.status,
                     'customer_name': ride.customer.user.username,
+                    'customer_phone': ride.customer.user.phone,
+                    'customer_photo': customer_photo,
+                    'customer_rating': str(ride.customer.rating),
                     'pickup_address': ride.pickup_location.address,
                     'destination_address': ride.destination.address,
                     'distance': str(ride.distance) if ride.distance else None,

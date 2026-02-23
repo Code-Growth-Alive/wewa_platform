@@ -16,20 +16,115 @@ class LocationSerializer(serializers.ModelSerializer):
 class RideSerializer(serializers.ModelSerializer):
     pickup_location = LocationSerializer()
     destination = LocationSerializer()
+    
+    # Customer details
     customer_email = serializers.EmailField(source='customer.user.email', read_only=True)
+    customer_name = serializers.CharField(source='customer.user.username', read_only=True)
+    customer_phone = serializers.CharField(source='customer.user.phone', read_only=True)
+    customer_photo = serializers.SerializerMethodField()
+    customer_rating = serializers.DecimalField(source='customer.rating', max_digits=3, decimal_places=2, read_only=True)
+    
+    # Driver details
     driver_email = serializers.EmailField(source='driver.user.email', read_only=True, allow_null=True)
+    driver_name = serializers.CharField(source='driver.user.username', read_only=True, allow_null=True)
     driver_phone = serializers.CharField(source='driver.user.phone', read_only=True, allow_null=True)
+    driver_photo = serializers.SerializerMethodField()
+    driver_rating = serializers.SerializerMethodField()
+    
+    # Motorcycle details
+    motorcycle = serializers.SerializerMethodField()
+    
+    # Owner details
+    owner = serializers.SerializerMethodField()
     
     class Meta:
         model = Ride
         fields = [
-            'id', 'customer', 'customer_email', 'driver', 'driver_email', 'driver_phone',
+            'id', 'customer', 'customer_email', 'customer_name', 'customer_phone', 'customer_photo', 'customer_rating',
+            'driver', 'driver_email', 'driver_name', 'driver_phone', 'driver_photo', 'driver_rating',
+            'motorcycle', 'owner',
             'pickup_location', 'destination', 'estimated_price', 'final_price',
             'distance', 'request_time', 'accepted_time', 'start_time', 'end_time',
             'status', 'cancellation_reason', 'created_at'
         ]
         read_only_fields = ['id', 'customer', 'estimated_price', 'final_price', 
                            'distance', 'accepted_time', 'start_time', 'end_time', 'created_at']
+    
+    def get_customer_photo(self, obj):
+        """Get customer photo URL"""
+        if obj.customer and obj.customer.photo:
+            request = self.context.get('request')
+            if request:
+                return request.build_absolute_uri(obj.customer.photo.url)
+            return obj.customer.photo.url
+        return None
+    
+    def get_driver_photo(self, obj):
+        """Get driver photo URL"""
+        if obj.driver and obj.driver.photo:
+            request = self.context.get('request')
+            if request:
+                return request.build_absolute_uri(obj.driver.photo.url)
+            return obj.driver.photo.url
+        return None
+    
+    def get_driver_rating(self, obj):
+        """Get driver rating"""
+        if obj.driver:
+            return str(obj.driver.rating)
+        return None
+    
+    def get_motorcycle(self, obj):
+        """Get motorcycle details"""
+        if not obj.driver:
+            return None
+        
+        # Check if driver is self-managed
+        if obj.driver.is_self_managed:
+            return {
+                'brand': obj.driver.own_motorcycle_brand,
+                'color': obj.driver.own_motorcycle_color,
+                'plate_number': obj.driver.plate_number,
+                'is_self_owned': True,
+                'owner': None
+            }
+        
+        # Check if driver has assigned motorcycle
+        if hasattr(obj.driver, 'motorcycle') and obj.driver.motorcycle:
+            motorcycle = obj.driver.motorcycle
+            return {
+                'id': motorcycle.id,
+                'brand': motorcycle.brand,
+                'color': motorcycle.color,
+                'plate_number': motorcycle.plate_number,
+                'is_self_owned': motorcycle.is_self_owned,
+            }
+        
+        return None
+    
+    def get_owner(self, obj):
+        """Get owner details if motorcycle has an owner"""
+        if not obj.driver:
+            return None
+        
+        # Self-managed drivers don't have owners
+        if obj.driver.is_self_managed:
+            return None
+        
+        # Check if driver has assigned motorcycle with owner
+        if hasattr(obj.driver, 'motorcycle') and obj.driver.motorcycle:
+            motorcycle = obj.driver.motorcycle
+            if motorcycle.owner:
+                owner = motorcycle.owner
+                return {
+                    'id': owner.id,
+                    'name': owner.user.username,
+                    'phone': owner.user.phone,
+                    'email': owner.user.email,
+                    'company_name': owner.company_name,
+                }
+        
+        return None
 
     def calculate_distance(self, pickup, destination):
         """Calculer la distance entre deux points (formule haversine)"""
@@ -78,15 +173,33 @@ class RideSerializer(serializers.ModelSerializer):
 class DeliverySerializer(serializers.ModelSerializer):
     pickup_point = LocationSerializer()
     delivery_point = LocationSerializer()
+    
+    # Customer details
     customer_email = serializers.EmailField(source='customer.user.email', read_only=True)
+    customer_name = serializers.CharField(source='customer.user.username', read_only=True)
+    customer_phone = serializers.CharField(source='customer.user.phone', read_only=True)
+    customer_photo = serializers.SerializerMethodField()
+    customer_rating = serializers.DecimalField(source='customer.rating', max_digits=3, decimal_places=2, read_only=True)
+    
+    # Driver details
     driver_email = serializers.EmailField(source='driver.user.email', read_only=True, allow_null=True)
+    driver_name = serializers.CharField(source='driver.user.username', read_only=True, allow_null=True)
     driver_phone = serializers.CharField(source='driver.user.phone', read_only=True, allow_null=True)
+    driver_photo = serializers.SerializerMethodField()
+    driver_rating = serializers.SerializerMethodField()
+    
+    # Motorcycle details
+    motorcycle = serializers.SerializerMethodField()
+    
+    # Owner details
+    owner = serializers.SerializerMethodField()
     
     class Meta:
         model = Delivery
         fields = [
-            'id', 'customer', 'customer_email', 'driver', 'driver_email',
-            'driver_phone',
+            'id', 'customer', 'customer_email', 'customer_name', 'customer_phone', 'customer_photo', 'customer_rating',
+            'driver', 'driver_email', 'driver_name', 'driver_phone', 'driver_photo', 'driver_rating',
+            'motorcycle', 'owner',
             'pickup_point', 'delivery_point', 'cost', 'distance',
             'order_time', 'accepted_time', 'pickup_time', 'delivery_time',
             'estimated_delivery_time', 'status', 'package_description',
@@ -94,6 +207,82 @@ class DeliverySerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'customer', 'cost', 'distance', 'accepted_time',
                            'pickup_time', 'delivery_time', 'created_at']
+    
+    def get_customer_photo(self, obj):
+        """Get customer photo URL"""
+        if obj.customer and obj.customer.photo:
+            request = self.context.get('request')
+            if request:
+                return request.build_absolute_uri(obj.customer.photo.url)
+            return obj.customer.photo.url
+        return None
+    
+    def get_driver_photo(self, obj):
+        """Get driver photo URL"""
+        if obj.driver and obj.driver.photo:
+            request = self.context.get('request')
+            if request:
+                return request.build_absolute_uri(obj.driver.photo.url)
+            return obj.driver.photo.url
+        return None
+    
+    def get_driver_rating(self, obj):
+        """Get driver rating"""
+        if obj.driver:
+            return str(obj.driver.rating)
+        return None
+    
+    def get_motorcycle(self, obj):
+        """Get motorcycle details"""
+        if not obj.driver:
+            return None
+        
+        # Check if driver is self-managed
+        if obj.driver.is_self_managed:
+            return {
+                'brand': obj.driver.own_motorcycle_brand,
+                'color': obj.driver.own_motorcycle_color,
+                'plate_number': obj.driver.plate_number,
+                'is_self_owned': True,
+                'owner': None
+            }
+        
+        # Check if driver has assigned motorcycle
+        if hasattr(obj.driver, 'motorcycle') and obj.driver.motorcycle:
+            motorcycle = obj.driver.motorcycle
+            return {
+                'id': motorcycle.id,
+                'brand': motorcycle.brand,
+                'color': motorcycle.color,
+                'plate_number': motorcycle.plate_number,
+                'is_self_owned': motorcycle.is_self_owned,
+            }
+        
+        return None
+    
+    def get_owner(self, obj):
+        """Get owner details if motorcycle has an owner"""
+        if not obj.driver:
+            return None
+        
+        # Self-managed drivers don't have owners
+        if obj.driver.is_self_managed:
+            return None
+        
+        # Check if driver has assigned motorcycle with owner
+        if hasattr(obj.driver, 'motorcycle') and obj.driver.motorcycle:
+            motorcycle = obj.driver.motorcycle
+            if motorcycle.owner:
+                owner = motorcycle.owner
+                return {
+                    'id': owner.id,
+                    'name': owner.user.username,
+                    'phone': owner.user.phone,
+                    'email': owner.user.email,
+                    'company_name': owner.company_name,
+                }
+        
+        return None
 
     def calculate_distance(self, pickup, delivery_point):
         """Calculer la distance"""
