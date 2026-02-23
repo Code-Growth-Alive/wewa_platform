@@ -52,6 +52,15 @@ from .driver_mobile_views import (
     MobileDriverActivitiesView,
     MobileDriverRevenuesView
 )
+from .admin_mobile_views import (
+    MobileAdminDriversView,
+    MobileAdminDriverValidateView,
+    MobileAdminDriverSuspendView,
+    MobileAdminRidesView,
+    MobileAdminStatisticsView,
+    MobileAdminSettingsPricingView,
+    MobileAdminSettingsCommissionView
+)
 
 urlpatterns = [
     # Mobile Authentication Endpoints
@@ -104,4 +113,13 @@ urlpatterns = [
     # Mobile Finance Endpoints - Platform Revenue
     path('finance/platform/total', MobilePlatformTotalRevenueView.as_view(), name='mobile-platform-total-revenue'),
     path('finance/platform/daily', MobilePlatformDailyRevenueView.as_view(), name='mobile-platform-daily-revenue'),
+    
+    # Mobile Admin Endpoints
+    path('admin/drivers', MobileAdminDriversView.as_view(), name='mobile-admin-drivers'),
+    path('admin/drivers/<int:driver_id>/validate', MobileAdminDriverValidateView.as_view(), name='mobile-admin-driver-validate'),
+    path('admin/drivers/<int:driver_id>/suspend', MobileAdminDriverSuspendView.as_view(), name='mobile-admin-driver-suspend'),
+    path('admin/rides', MobileAdminRidesView.as_view(), name='mobile-admin-rides'),
+    path('admin/statistics', MobileAdminStatisticsView.as_view(), name='mobile-admin-statistics'),
+    path('admin/settings/pricing', MobileAdminSettingsPricingView.as_view(), name='mobile-admin-settings-pricing'),
+    path('admin/settings/commission', MobileAdminSettingsCommissionView.as_view(), name='mobile-admin-settings-commission'),
 ]
