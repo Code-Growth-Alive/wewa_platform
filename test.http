@@ -5,7 +5,7 @@
 ### Password for all: test1234
 ### ============================================
 
-@baseUrl = https://
+@baseUrl = http://localhost:8000/api
 @token = 
 @rideId = 
 @deliveryId = 
@@ -75,7 +75,7 @@ POST {{baseUrl}}/auth/login/
 Content-Type: application/json
 
 {
-  "email": "customer1@wewa.com",
+  "login": "customer1@wewa.com",
   "password": "test1234"
 }
 
@@ -84,7 +84,7 @@ POST {{baseUrl}}/auth/login/
 Content-Type: application/json
 
 {
-  "email": "driver1@wewa.com",
+  "login": "driver1@wewa.com",
   "password": "test1234"
 }
 
@@ -93,7 +93,7 @@ POST {{baseUrl}}/auth/login/
 Content-Type: application/json
 
 {
-  "email": "owner1@wewa.com",
+  "login": "owner1@wewa.com",
   "password": "test1234"
 }
 
@@ -102,7 +102,7 @@ POST {{baseUrl}}/auth/login/
 Content-Type: application/json
 
 {
-  "email": "admin1@wewa.com",
+  "login": "admin1@wewa.com",
   "password": "test1234"
 }
 

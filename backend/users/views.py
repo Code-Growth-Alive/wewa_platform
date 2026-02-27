@@ -940,7 +940,7 @@ class LoginView(APIView):
             OpenApiExample(
                 'Login Example',
                 value={
-                    "email": "driver@example.com",
+                    "login": "driver@example.com",
                     "password": "SecurePass123!"
                 }
             )
