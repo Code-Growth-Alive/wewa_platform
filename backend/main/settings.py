@@ -222,6 +222,14 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
 # ==============================================================================
+# GOOGLE MAPS API CONFIGURATION
+# ==============================================================================
+
+# Google Maps API Key for distance calculation and geocoding
+GOOGLE_MAPS_API_KEY = config('GOOGLE_MAPS_API_KEY', default='')
+
+
+# ==============================================================================
 # REVENUE SPLIT CONFIGURATION
 # ==============================================================================
 
