@@ -40,6 +40,9 @@ from payments.mobile_finance_views import (
     MobilePlatformTotalRevenueView,
     MobilePlatformDailyRevenueView
 )
+from payments.mobile_pricing_views import (
+    MobilePriceEstimateView
+)
 from .driver_mobile_views import (
     MobileDriverMeView,
     MobileDriverMeUpdateView,
@@ -99,6 +102,9 @@ urlpatterns = [
     path('rides/complete', MobileRideCompleteView.as_view(), name='mobile-ride-complete'),
     path('rides/history', MobileRideHistoryView.as_view(), name='mobile-ride-history'),
     path('rides/active', MobileRideActiveView.as_view(), name='mobile-ride-active'),
+    
+    # Mobile Pricing Endpoints
+    path('pricing/estimate', MobilePriceEstimateView.as_view(), name='mobile-price-estimate'),
     
     # Mobile Location Tracking Endpoints
     path('location/update', MobileLocationUpdateView.as_view(), name='mobile-location-update'),

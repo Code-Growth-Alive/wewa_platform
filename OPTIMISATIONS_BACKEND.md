@@ -74,20 +74,123 @@ service_type = models.CharField(
 )
 ```
 
-#### 4. **Endpoints Manquants**
+---
 
-##### A. Estimation Simple
-```
-POST /api/pricing/estimate
-Input: {distance_km, duration_min, service_type}
-Output: {estimated_price, currency}
+## 📱 API MOBILE - ENDPOINTS COMPLETS
+
+**Base URL** : `/api/mobile/`
+
+### 🔐 Authentication
+
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| POST | `/api/mobile/auth/register` | Inscription (passager/chauffeur) |
+| POST | `/api/mobile/auth/login` | Connexion + JWT token |
+| POST | `/api/mobile/auth/verify-otp` | Vérification code OTP |
+| POST | `/api/mobile/auth/forgot-password` | Demande réinitialisation mot de passe |
+| POST | `/api/mobile/auth/reset-password` | Réinitialiser mot de passe |
+| POST | `/api/mobile/auth/logout` | Déconnexion |
+
+### 👤 Passenger (Client)
+
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| GET | `/api/mobile/passengers/me` | Profil passager connecté |
+| POST | `/api/mobile/passengers/upload-photo` | Upload photo de profil |
+| GET | `/api/mobile/passengers/activities` | Historique d'activités |
+| GET | `/api/mobile/passengers/statistics` | Statistiques personnelles |
+| POST | `/api/mobile/passengers/emergency-alert` | Alerte SOS d'urgence |
+| POST | `/api/mobile/passengers/report-problem` | Signaler un problème |
+
+### 🚗 Driver (Chauffeur)
+
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| GET | `/api/mobile/drivers/me` | Profil chauffeur connecté |
+| PUT | `/api/mobile/drivers/me/update` | Mettre à jour profil |
+| POST | `/api/mobile/drivers/upload-documents` | Upload documents (permis, assurance) |
+| POST | `/api/mobile/drivers/toggle-availability` | Activer/désactiver disponibilité |
+| GET | `/api/mobile/drivers/requests` | Demandes de courses en attente |
+| POST | `/api/mobile/drivers/accept-ride` | Accepter une course |
+| POST | `/api/mobile/drivers/reject-ride` | Refuser une course |
+| POST | `/api/mobile/drivers/confirm-code` | Confirmer code de prise en charge |
+| GET | `/api/mobile/drivers/activities` | Historique d'activités chauffeur |
+| GET | `/api/mobile/drivers/revenues` | Revenus du chauffeur |
+
+### 🛣️ Rides (Courses)
+
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| POST | `/api/mobile/rides/create` | Créer nouvelle course |
+| GET | `/api/mobile/rides/{ride_id}` | Détails d'une course |
+| POST | `/api/mobile/rides/cancel` | Annuler une course |
+| POST | `/api/mobile/rides/start` | Démarrer une course |
+| POST | `/api/mobile/rides/complete` | Terminer une course |
+| GET | `/api/mobile/rides/history` | Historique des courses |
+| GET | `/api/mobile/rides/active` | Course en cours |
+
+### 💰 Pricing (Tarification)
+
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| POST | `/api/mobile/pricing/estimate` | **Estimation de prix** |
+
+**Exemple estimation** :
+```json
+// Request
+POST /api/mobile/pricing/estimate
+{
+  "distance_km": 10.5,
+  "duration_min": 25,
+  "service_type": "standard"
+}
+
+// Response
+{
+  "estimated_price": "7500.00",
+  "currency": "CDF",
+  "breakdown": {
+    "base_fare": "2000.00",
+    "distance_cost": "5250.00",
+    "time_cost": "250.00"
+  }
+}
 ```
 
-##### B. Courses Disponibles
-```
-GET /api/courses/available
-Retourne les courses avec status='en_attente'
-```
+### 📍 Location (Géolocalisation)
+
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| POST | `/api/mobile/location/update` | Mettre à jour position GPS |
+| GET | `/api/mobile/location/driver/{driver_id}` | Position d'un chauffeur |
+| GET | `/api/mobile/location/ride/{ride_id}` | Position en temps réel d'une course |
+
+### 💵 Finance
+
+**Driver Earnings (Revenus Chauffeur)** :
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| GET | `/api/mobile/finance/driver/daily` | Revenus journaliers |
+| GET | `/api/mobile/finance/driver/weekly` | Revenus hebdomadaires |
+| GET | `/api/mobile/finance/driver/monthly` | Revenus mensuels |
+
+**Platform Revenue (Revenus Plateforme)** :
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| GET | `/api/mobile/finance/platform/total` | Revenus totaux plateforme |
+| GET | `/api/mobile/finance/platform/daily` | Revenus journaliers plateforme |
+
+### 👨‍💼 Admin (Administrateur)
+
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| GET | `/api/mobile/admin/drivers` | Liste tous les chauffeurs |
+| POST | `/api/mobile/admin/drivers/{driver_id}/validate` | Valider un chauffeur |
+| POST | `/api/mobile/admin/drivers/{driver_id}/suspend` | Suspendre un chauffeur |
+| GET | `/api/mobile/admin/rides` | Liste toutes les courses |
+| GET | `/api/mobile/admin/statistics` | Statistiques globales |
+| GET/PUT | `/api/mobile/admin/settings/pricing` | Configuration tarifs |
+| GET/PUT | `/api/mobile/admin/settings/commission` | Configuration commissions |
 
 ---
 
@@ -95,7 +198,7 @@ Retourne les courses avec status='en_attente'
 
 ### 1️⃣ Client Demande Estimation
 
-**Endpoint** : `POST /api/pricing/estimate`
+**Endpoint** : `POST /api/mobile/pricing/estimate`
 
 ```json
 {
@@ -120,7 +223,7 @@ Retourne les courses avec status='en_attente'
 
 ### 2️⃣ Client Crée la Course
 
-**Endpoint** : `POST /api/rides`
+**Endpoint** : `POST /api/mobile/rides/create`
 
 ```json
 {
@@ -153,7 +256,7 @@ Retourne les courses avec status='en_attente'
 
 ### 3️⃣ Chauffeurs Voient Courses Disponibles
 
-**Endpoint** : `GET /api/rides/available`
+**Endpoint** : `GET /api/mobile/drivers/requests`
 
 **Réponse** :
 ```json
@@ -175,7 +278,7 @@ Retourne les courses avec status='en_attente'
 
 ### 4️⃣ Chauffeur Accepte la Course
 
-**Endpoint** : `PATCH /api/rides/123/accept`
+**Endpoint** : `POST /api/mobile/drivers/accept-ride`
 
 ```json
 {
@@ -192,7 +295,7 @@ Retourne les courses avec status='en_attente'
 
 ### 5️⃣ Chauffeur Démarre la Course
 
-**Endpoint** : `PATCH /api/rides/123/start`
+**Endpoint** : `POST /api/mobile/rides/start`
 
 ```json
 {
@@ -203,7 +306,7 @@ Retourne les courses avec status='en_attente'
 
 ### 6️⃣ Chauffeur Termine la Course
 
-**Endpoint** : `PATCH /api/rides/123/finish`
+**Endpoint** : `POST /api/mobile/rides/complete`
 
 ```json
 {
@@ -216,7 +319,9 @@ Retourne les courses avec status='en_attente'
 
 ### 7️⃣ Client Paie
 
-**Endpoint** : `POST /api/payments`
+**Endpoint** : `POST /api/payments/` *(API Web)*
+
+> ⚠️ **Note** : Le paiement utilise l'API web standard pour l'instant.
 
 ```json
 {
@@ -232,7 +337,9 @@ Retourne les courses avec status='en_attente'
 
 ### 8️⃣ Client Évalue le Chauffeur
 
-**Endpoint** : `POST /api/ratings`
+**Endpoint** : `POST /api/ratings/` *(API Web)*
+
+> ⚠️ **Note** : L'évaluation utilise l'API web standard pour l'instant.
 
 ```json
 {
