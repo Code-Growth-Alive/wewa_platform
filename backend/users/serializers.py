@@ -516,9 +516,76 @@ class DriverSelfManageSerializer(serializers.Serializer):
 
 
 class UpdateLocationSerializer(serializers.Serializer):
-    """Mettre à jour la position GPS du chauffeur"""
-    latitude = serializers.DecimalField(max_digits=10, decimal_places=8)
-    longitude = serializers.DecimalField(max_digits=11, decimal_places=8)
+    """
+    Mettre à jour la position GPS du chauffeur
+    Inclut validation des coordonnées géographiques
+    """
+    latitude = serializers.DecimalField(
+        max_digits=10, 
+        decimal_places=8,
+        min_value=-90,
+        max_value=90,
+        help_text="Latitude between -90 and 90"
+    )
+    longitude = serializers.DecimalField(
+        max_digits=11, 
+        decimal_places=8,
+        min_value=-180,
+        max_value=180,
+        help_text="Longitude between -180 and 180"
+    )
+    altitude = serializers.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        required=False,
+        allow_null=True,
+        help_text="Altitude in meters (optional)"
+    )
+    heading = serializers.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        required=False,
+        allow_null=True,
+        min_value=0,
+        max_value=360,
+        help_text="Direction in degrees (0-360, optional)"
+    )
+    speed = serializers.DecimalField(
+        max_digits=6,
+        decimal_places=2,
+        required=False,
+        allow_null=True,
+        min_value=0,
+        help_text="Speed in km/h (optional)"
+    )
+    accuracy = serializers.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        required=False,
+        allow_null=True,
+        min_value=0,
+        help_text="GPS accuracy in meters (optional)"
+    )
+    
+    def validate(self, data):
+        """
+        Validate that coordinates are within reasonable range for DRC/Kinshasa
+        This is a soft validation - logs warning but doesn't reject
+        """
+        latitude = float(data['latitude'])
+        longitude = float(data['longitude'])
+        
+        # Kinshasa approximate bounds: lat -5 to -3, lon 14 to 16
+        # DRC bounds: lat -13 to 5, lon 12 to 31
+        if not (-13 <= latitude <= 5 and 12 <= longitude <= 31):
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.warning(
+                f"Location outside DRC bounds: lat={latitude}, lon={longitude}. "
+                "This might be an error or the driver is outside DRC."
+            )
+        
+        return data
 
 
 class DriverAvailabilitySerializer(serializers.Serializer):

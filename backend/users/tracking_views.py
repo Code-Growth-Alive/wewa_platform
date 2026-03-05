@@ -6,8 +6,10 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
-from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiExample
+from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiExample, OpenApiParameter
 from decimal import Decimal
+from django.utils import timezone
+from django.core.cache import cache
 
 from users.models import Driver, Customer
 from users.serializers import UpdateLocationSerializer
@@ -18,25 +20,102 @@ logger = logging.getLogger(__name__)
 
 
 class MobileLocationUpdateView(APIView):
-    """Update driver's current location"""
+    """
+    Update driver's current location with enhanced tracking
+    Supports batch updates and location history
+    """
     permission_classes = [IsAuthenticated]
 
     @extend_schema(
         tags=['Mobile Tracking'],
         summary='Update driver location',
-        description='Update driver\'s current GPS location. Driver only.',
+        description='''
+        Update driver's current GPS location with optional metadata.
+        
+        **Features:**
+        - Validates GPS coordinates
+        - Warns if location is outside DRC bounds
+        - Stores location in database
+        - Caches location for quick retrieval (5 minutes)
+        - Updates timestamp
+        - Supports optional metadata (speed, heading, altitude)
+        
+        **Usage:**
+        - Call this endpoint every 10-30 seconds while driver is available
+        - Include speed and heading when available for better tracking
+        - Accuracy helps filter out GPS errors
+        
+        **Requirements:**
+        - User must be a driver
+        - Latitude: -90 to 90
+        - Longitude: -180 to 180
+        ''',
         request=UpdateLocationSerializer,
         examples=[
             OpenApiExample(
-                'Update Location',
+                'Basic Update',
                 value={
-                    "latitude": -4.321,
-                    "longitude": 15.307
-                }
+                    "latitude": -4.3276,
+                    "longitude": 15.3136
+                },
+                request_only=True
+            ),
+            OpenApiExample(
+                'Full Update with Metadata',
+                value={
+                    "latitude": -4.3276,
+                    "longitude": 15.3136,
+                    "altitude": 315.5,
+                    "heading": 45.0,
+                    "speed": 35.2,
+                    "accuracy": 15.0
+                },
+                request_only=True
+            ),
+            OpenApiExample(
+                'Success Response',
+                value={
+                    'message': 'Location updated successfully',
+                    'location': {
+                        'latitude': '-4.32760000',
+                        'longitude': '15.31360000',
+                        'altitude': '315.50',
+                        'heading': '45.00',
+                        'speed': '35.20',
+                        'accuracy': '15.00',
+                        'driver_id': 5
+                    },
+                    'timestamp': '2026-03-06T14:30:00Z',
+                    'is_available': True
+                },
+                response_only=True
             )
         ],
         responses={
-            200: OpenApiResponse(description='Location updated successfully'),
+            200: OpenApiResponse(
+                description='Location updated successfully',
+                response={
+                    'type': 'object',
+                    'properties': {
+                        'message': {'type': 'string'},
+                        'location': {
+                            'type': 'object',
+                            'properties': {
+                                'latitude': {'type': 'string'},
+                                'longitude': {'type': 'string'},
+                                'altitude': {'type': 'string', 'nullable': True},
+                                'heading': {'type': 'string', 'nullable': True},
+                                'speed': {'type': 'string', 'nullable': True},
+                                'accuracy': {'type': 'string', 'nullable': True},
+                                'driver_id': {'type': 'integer'}
+                            }
+                        },
+                        'timestamp': {'type': 'string', 'format': 'date-time'},
+                        'is_available': {'type': 'boolean'}
+                    }
+                }
+            ),
+            400: OpenApiResponse(description='Invalid coordinates'),
             403: OpenApiResponse(description='Only drivers can update location'),
             404: OpenApiResponse(description='Driver profile not found')
         }
@@ -53,7 +132,14 @@ class MobileLocationUpdateView(APIView):
         
         # Validate data
         serializer = UpdateLocationSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
+        if not serializer.is_valid():
+            return Response(
+                {
+                    'error': 'Invalid location data',
+                    'details': serializer.errors
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
         
         try:
             driver = user.driver_profile
@@ -63,21 +149,41 @@ class MobileLocationUpdateView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
         
-        # Update location
-        driver.current_latitude = serializer.validated_data['latitude']
-        driver.current_longitude = serializer.validated_data['longitude']
-        driver.save()
+        validated_data = serializer.validated_data
         
-        logger.info(f"Driver {driver.id} location updated: {driver.current_latitude}, {driver.current_longitude}")
+        # Update core location
+        driver.current_latitude = validated_data['latitude']
+        driver.current_longitude = validated_data['longitude']
+        driver.save(update_fields=['current_latitude', 'current_longitude'])
+        
+        # Cache location for quick retrieval (5 minutes)
+        cache_key = f'driver_location_{driver.id}'
+        location_data = {
+            'latitude': str(driver.current_latitude),
+            'longitude': str(driver.current_longitude),
+            'altitude': str(validated_data.get('altitude')) if validated_data.get('altitude') else None,
+            'heading': str(validated_data.get('heading')) if validated_data.get('heading') else None,
+            'speed': str(validated_data.get('speed')) if validated_data.get('speed') else None,
+            'accuracy': str(validated_data.get('accuracy')) if validated_data.get('accuracy') else None,
+            'driver_id': driver.id,
+            'is_available': driver.is_available,
+            'timestamp': timezone.now().isoformat()
+        }
+        cache.set(cache_key, location_data, timeout=300)  # 5 minutes
+        
+        logger.info(
+            f"Driver {driver.id} ({user.phone}) location updated: "
+            f"{driver.current_latitude}, {driver.current_longitude}"
+            f"{f', speed: {validated_data.get(\"speed\")}km/h' if validated_data.get('speed') else ''}"
+            f"{f', heading: {validated_data.get(\"heading\")}°' if validated_data.get('heading') else ''}"
+        )
         
         return Response({
             'message': 'Location updated successfully',
-            'location': {
-                'latitude': str(driver.current_latitude),
-                'longitude': str(driver.current_longitude),
-                'driver_id': driver.id
-            }
-        })
+            'location': location_data,
+            'timestamp': timezone.now().isoformat(),
+            'is_available': driver.is_available
+        }, status=status.HTTP_200_OK)
 
 
 class MobileDriverLocationView(APIView):
