@@ -94,3 +94,25 @@ class RevenueStatsSerializer(serializers.Serializer):
     monthly_total = serializers.DecimalField(max_digits=10, decimal_places=2)
     period_start = serializers.DateField()
     period_end = serializers.DateField()
+
+
+class PriceEstimateRequestSerializer(serializers.Serializer):
+    """Serializer simple pour estimation de prix (compatible avec Flutter)"""
+    distance_km = serializers.FloatField(min_value=0.1, max_value=1000, help_text="Distance en kilomètres")
+    duration_min = serializers.FloatField(required=False, allow_null=True, min_value=0, help_text="Durée estimée en minutes")
+    service_type = serializers.ChoiceField(
+        choices=['standard', 'premium', 'economique'],
+        default='standard',
+        help_text="Type de service"
+    )
+
+
+class PriceEstimateResponseSerializer(serializers.Serializer):
+    """Serializer pour réponse d'estimation simple"""
+    estimated_price = serializers.DecimalField(max_digits=10, decimal_places=2, help_text="Prix estimé en CDF")
+    currency = serializers.CharField(default='CDF')
+    breakdown = serializers.DictField(
+        child=serializers.DecimalField(max_digits=10, decimal_places=2),
+        required=False,
+        help_text="Détails du calcul"
+    )

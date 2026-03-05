@@ -5,6 +5,7 @@ from simple_history.models import HistoricalRecords
 
 
 class Ride(models.Model):
+    # Statuts de course (compatibilité maintenue)
     STATUS_CHOICES = [
         ('PENDING', 'En attente'),
         ('ACCEPTED', 'Acceptée'),
@@ -12,15 +13,38 @@ class Ride(models.Model):
         ('COMPLETED', 'Terminée'),
         ('CANCELLED', 'Annulée'),
     ]
+    
+    # Types de service
+    SERVICE_TYPE_CHOICES = [
+        ('standard', 'Standard'),
+        ('premium', 'Premium'),
+        ('economique', 'Économique'),
+    ]
 
     customer = models.ForeignKey('users.Customer', on_delete=models.CASCADE, related_name='rides')
-    driver = models.ForeignKey('users.Driver', on_delete=models.SET_NULL, null=True, related_name='rides')
+    driver = models.ForeignKey('users.Driver', on_delete=models.SET_NULL, null=True, blank=True, related_name='rides')
     pickup_location = models.ForeignKey('core.Location', on_delete=models.CASCADE, related_name='pickup_rides')
     destination = models.ForeignKey('core.Location', on_delete=models.CASCADE, related_name='destination_rides')
     
+    # Prix et distance
     estimated_price = models.DecimalField(max_digits=10, decimal_places=2)
     final_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     distance = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)  # en km
+    duration_min = models.DecimalField(
+        max_digits=6, 
+        decimal_places=2, 
+        null=True, 
+        blank=True,
+        help_text="Durée estimée/réelle en minutes"
+    )
+    
+    # Type de service
+    service_type = models.CharField(
+        max_length=20, 
+        choices=SERVICE_TYPE_CHOICES, 
+        default='standard',
+        help_text="Type de service demandé"
+    )
     
     request_time = models.DateTimeField(default=timezone.now)
     accepted_time = models.DateTimeField(null=True, blank=True)
