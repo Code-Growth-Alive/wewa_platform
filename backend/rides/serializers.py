@@ -39,6 +39,8 @@ class RideSerializer(serializers.ModelSerializer):
     
     # Distance - optional, can be provided by mobile app or calculated on server
     distance = serializers.DecimalField(max_digits=10, decimal_places=2, required=False, allow_null=True)
+    duration_min = serializers.DecimalField(max_digits=6, decimal_places=2, required=False, allow_null=True, help_text="Durée estimée/réelle en minutes")
+    service_type = serializers.ChoiceField(choices=['standard', 'premium', 'economique'], default='standard', help_text="Type de service")
     
     class Meta:
         model = Ride
@@ -47,7 +49,8 @@ class RideSerializer(serializers.ModelSerializer):
             'driver', 'driver_email', 'driver_name', 'driver_phone', 'driver_photo', 'driver_rating',
             'motorcycle', 'owner',
             'pickup_location', 'destination', 'estimated_price', 'final_price',
-            'distance', 'request_time', 'accepted_time', 'start_time', 'end_time',
+            'distance', 'duration_min', 'service_type',
+            'request_time', 'accepted_time', 'start_time', 'end_time',
             'status', 'cancellation_reason', 'created_at'
         ]
         read_only_fields = ['id', 'customer', 'estimated_price', 'final_price', 

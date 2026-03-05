@@ -196,6 +196,45 @@ class RideViewSet(viewsets.ModelViewSet):
             "payment_id": payment.id,
             "amount": str(payment.amount)
         })
+    
+    @action(detail=False, methods=['get'])
+    def available(self, request):
+        """
+        Liste des courses disponibles pour les chauffeurs.
+        
+        GET /api/rides/available/
+        
+        Retourne toutes les courses avec status='PENDING' (en attente).
+        Accessible uniquement aux chauffeurs.
+        """
+        if request.user.role != 'DRIVER':
+            return Response(
+                {"error": "Seuls les chauffeurs peuvent voir les courses disponibles"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        # Récupérer toutes les courses en attente
+        available_rides = Ride.objects.filter(
+            status='PENDING'
+        ).select_related(
+            'customer__user', 'pickup_location', 'destination'
+        ).order_by('-created_at')
+        
+        # Optionnel : Filtrer par proximité si le chauffeur a une position
+        try:
+            driver = Driver.objects.get(user=request.user)
+            if driver.current_latitude and driver.current_longitude:
+                # TODO: Implémenter filtre de proximité si nécessaire
+                pass
+        except Driver.DoesNotExist:
+            pass
+        
+        serializer = RideSerializer(available_rides, many=True, context={'request': request})
+        
+        return Response({
+            "count": available_rides.count(),
+            "results": serializer.data
+        })
 
     @action(detail=True, methods=['post'])
     def cancel(self, request, pk=None):

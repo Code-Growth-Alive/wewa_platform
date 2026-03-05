@@ -11,7 +11,8 @@ from .models import Payment, Revenue, PricingConfig
 from .serializers import (
     PaymentSerializer, PaymentCreateSerializer, RevenueSerializer,
     RevenueStatsSerializer, PricingConfigSerializer,
-    PriceCalculationRequestSerializer, PriceCalculationResponseSerializer
+    PriceCalculationRequestSerializer, PriceCalculationResponseSerializer,
+    PriceEstimateRequestSerializer, PriceEstimateResponseSerializer
 )
 from .pricing_engine import DynamicPricingEngine
 from notifications.tasks import notify_payment_received
@@ -147,6 +148,105 @@ class PricingViewSet(viewsets.ViewSet):
         )
         
         response_serializer = PriceCalculationResponseSerializer(result)
+        return Response(response_serializer.data)
+
+
+class PriceEstimateViewSet(viewsets.ViewSet):
+    """
+    ViewSet simple pour l'estimation de prix (compatible Flutter).
+    Endpoint: POST /api/pricing/estimate
+    """
+    permission_classes = [IsAuthenticated]
+    
+    def get_active_config(self):
+        """Récupère la configuration active"""
+        config = PricingConfig.objects.filter(is_active=True).first()
+        if not config:
+            config = PricingConfig.objects.create(
+                name="Configuration par défaut",
+                is_active=True
+            )
+        return config
+    
+    def create(self, request):
+        """
+        Estimation simple de prix pour Flutter.
+        
+        POST /api/pricing/estimate
+        {
+            "distance_km": 10.5,
+            "duration_min": 25,
+            "service_type": "standard"
+        }
+        
+        Response:
+        {
+            "estimated_price": "7500.00",
+            "currency": "CDF",
+            "breakdown": {
+                "base_fare": "2000.00",
+                "distance_cost": "5250.00",
+                "time_cost": "250.00"
+            }
+        }
+        """
+        serializer = PriceEstimateRequestSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+        # Récupérer la configuration active
+        config = self.get_active_config()
+        
+        # Créer le moteur de pricing
+        engine = DynamicPricingEngine(config)
+        
+        # Extraire les données
+        data = serializer.validated_data
+        distance_km = data['distance_km']
+        duration_min = data.get('duration_min')
+        service_type = data.get('service_type', 'standard')
+        
+        # Détecter automatiquement les conditions de trafic
+        traffic_condition = engine.get_current_traffic_condition()
+        demand_level = 'normal'  # Par défaut
+        
+        # Calculer le prix
+        result = engine.calculate_our_price(
+            distance_km=distance_km,
+            duration_min=duration_min,
+            traffic_condition=traffic_condition,
+            demand_level=demand_level
+        )
+        
+        # Ajustement selon le type de service (optionnel)
+        price = Decimal(str(result['our_price']))
+        if service_type == 'premium':
+            price = price * Decimal('1.3')  # +30% pour premium
+        elif service_type == 'economique':
+            price = price * Decimal('0.85')  # -15% pour économique
+        
+        # Arrondir au 10 le plus proche
+        price = (price / 10).quantize(Decimal('1')) * 10
+        
+        # Construire la réponse détaillée
+        base_fare = Decimal(str(config.base_fare))
+        distance_cost = Decimal(str(distance_km)) * config.price_per_km
+        time_cost = Decimal('0')
+        
+        if duration_min:
+            time_cost = Decimal(str(duration_min)) * config.price_per_min
+        
+        response_data = {
+            'estimated_price': price,
+            'currency': 'CDF',
+            'breakdown': {
+                'base_fare': base_fare,
+                'distance_cost': distance_cost,
+                'time_cost': time_cost,
+            }
+        }
+        
+        response_serializer = PriceEstimateResponseSerializer(response_data)
         return Response(response_serializer.data)
 
 
