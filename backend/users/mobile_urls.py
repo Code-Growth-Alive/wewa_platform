@@ -28,6 +28,10 @@ from rides.mobile_views import (
     MobileRideHistoryView,
     MobileRideActiveView
 )
+from rides.mobile_notification_views import (
+    MobileDriverArrivedView,
+    MobilePaymentConfirmView
+)
 from .tracking_views import (
     MobileLocationUpdateView,
     MobileDriverLocationView,
@@ -102,9 +106,13 @@ urlpatterns = [
     path('rides/complete', MobileRideCompleteView.as_view(), name='mobile-ride-complete'),
     path('rides/history', MobileRideHistoryView.as_view(), name='mobile-ride-history'),
     path('rides/active', MobileRideActiveView.as_view(), name='mobile-ride-active'),
+    path('rides/driver-arrived', MobileDriverArrivedView.as_view(), name='mobile-driver-arrived'),
     
     # Mobile Pricing Endpoints
     path('pricing/estimate', MobilePriceEstimateView.as_view(), name='mobile-price-estimate'),
+    
+    # Mobile Payment Endpoints
+    path('payments/confirm', MobilePaymentConfirmView.as_view(), name='mobile-payment-confirm'),
     
     # Mobile Location Tracking Endpoints
     path('location/update', MobileLocationUpdateView.as_view(), name='mobile-location-update'),

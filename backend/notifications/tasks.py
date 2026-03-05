@@ -3,8 +3,76 @@ from django.utils import timezone
 from django.db.models import Q
 from datetime import timedelta
 import logging
+import math
+from decimal import Decimal
 
 logger = logging.getLogger(__name__)
+
+
+def calculate_distance(lat1, lon1, lat2, lon2):
+    """
+    Calculate distance between two points using Haversine formula
+    
+    Args:
+        lat1, lon1: First point coordinates
+        lat2, lon2: Second point coordinates
+    
+    Returns:
+        Distance in kilometers
+    """
+    R = 6371  # Earth radius in km
+    
+    dlat = math.radians(float(lat2) - float(lat1))
+    dlon = math.radians(float(lon2) - float(lon1))
+    
+    a = math.sin(dlat/2)**2 + math.cos(math.radians(float(lat1))) * \
+        math.cos(math.radians(float(lat2))) * math.sin(dlon/2)**2
+    
+    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1-a))
+    
+    return R * c
+
+
+def get_nearest_drivers(pickup_latitude, pickup_longitude, max_drivers=5, max_distance_km=10):
+    """
+    Get nearest available drivers to a pickup location
+    
+    Args:
+        pickup_latitude: Pickup location latitude
+        pickup_longitude: Pickup location longitude
+        max_drivers: Maximum number of drivers to return (default: 5)
+        max_distance_km: Maximum distance in km to consider (default: 10km)
+    
+    Returns:
+        List of (driver, distance) tuples sorted by distance
+    """
+    from users.models import Driver
+    
+    # Get all available drivers with location data
+    available_drivers = Driver.objects.filter(
+        is_available=True,
+        user__is_active=True,
+        current_latitude__isnull=False,
+        current_longitude__isnull=False
+    ).select_related('user')
+    
+    # Calculate distance for each driver
+    drivers_with_distance = []
+    for driver in available_drivers:
+        distance = calculate_distance(
+            pickup_latitude,
+            pickup_longitude,
+            driver.current_latitude,
+            driver.current_longitude
+        )
+        
+        # Only include drivers within max_distance_km
+        if distance <= max_distance_km:
+            drivers_with_distance.append((driver, distance))
+    
+    # Sort by distance and return top N
+    drivers_with_distance.sort(key=lambda x: x[1])
+    return drivers_with_distance[:max_drivers]
 
 
 @shared_task
@@ -325,56 +393,149 @@ def send_ride_notifications(ride_id, event_type):
     
     Args:
         ride_id: ID of the ride
-        event_type: Type of event (accepted, started, completed, cancelled)
+        event_type: Type of event (requested, accepted, started, completed, cancelled, driver_arrived, payment_confirmed)
     """
     try:
         from rides.models import Ride
         
         ride = Ride.objects.select_related('customer__user', 'driver__user').get(id=ride_id)
         
-        if event_type == 'accepted':
-            # Notify customer
+        if event_type == 'requested':
+            # 🔔 CAS 1: Notifier les 5 motards les plus proches du lieu de départ
+            nearest_drivers = get_nearest_drivers(
+                pickup_latitude=float(ride.pickup_location.latitude),
+                pickup_longitude=float(ride.pickup_location.longitude),
+                max_drivers=5,
+                max_distance_km=10  # 10km radius
+            )
+            
+            if nearest_drivers:
+                logger.info(f"Found {len(nearest_drivers)} nearby drivers for ride {ride_id}")
+                
+                for driver, distance in nearest_drivers:
+                    distance_text = f"{distance:.1f}km" if distance < 1 else f"{int(distance)}km"
+                    send_notification_async.delay(
+                        driver.user.id,
+                        'RIDE_REQUEST',
+                        f'🚕 Nouvelle course à {distance_text}',
+                        f'Départ: {ride.pickup_location.address}\n'
+                        f'Destination: {ride.destination.address}\n'
+                        f'Distance: {ride.distance}km\n'
+                        f'Prix estimé: {ride.estimated_price} CDF',
+                        ride_id=ride_id
+                    )
+                    logger.info(f"Notified driver {driver.user.phone} ({distance:.2f}km away)")
+            else:
+                logger.warning(f"No nearby drivers found for ride {ride_id}")
+                # Fallback: notify any available drivers
+                from users.models import Driver
+                fallback_drivers = Driver.objects.filter(
+                    is_available=True,
+                    user__is_active=True
+                )[:5]
+                
+                for driver in fallback_drivers:
+                    send_notification_async.delay(
+                        driver.user.id,
+                        'RIDE_REQUEST',
+                        '🚕 Nouvelle demande de course',
+                        f'Départ: {ride.pickup_location.address}\n'
+                        f'Destination: {ride.destination.address}\n'
+                        f'Distance: {ride.distance}km\n'
+                        f'Prix estimé: {ride.estimated_price} CDF',
+                        ride_id=ride_id
+                    )
+            
+            # Notify admins
+            notify_all_admins.delay(
+                'RIDE_REQUEST',
+                '🚕 Nouvelle demande de course',
+                f'Course #{ride_id} demandée par {ride.customer.user.phone}. '
+                f'Trajet: {ride.pickup_location.address} → {ride.destination.address}',
+                ride_id=ride_id
+            )
+            
+        elif event_type == 'accepted':
+            # 🔔 CAS 2: Notifier le client qu'un chauffeur a accepté
+            driver_name = ride.driver.user.get_full_name() or ride.driver.user.phone
             send_notification_async.delay(
                 ride.customer.user.id,
                 'RIDE_ACCEPTED',
-                'Course acceptée',
-                f'Votre course a été acceptée par {ride.driver.user.email}',
+                '✅ Course acceptée',
+                f'Votre course a été acceptée!\n'
+                f'Chauffeur: {driver_name}\n'
+                f'Téléphone: {ride.driver.user.phone}\n'
+                f'Note: {ride.driver.rating}/5 ⭐',
                 ride_id=ride_id
             )
+            
             # Notify admins
             notify_all_admins.delay(
                 'RIDE_ACCEPTED',
                 '✅ Course acceptée',
-                f'Course #{ride_id} acceptée par {ride.driver.user.email}',
+                f'Course #{ride_id} acceptée par {ride.driver.user.phone}',
                 ride_id=ride_id
             )
+            
+        elif event_type == 'driver_arrived':
+            # 🔔 CAS 3: Notifier le client que le chauffeur est arrivé au point de départ
+            driver_name = ride.driver.user.get_full_name() or ride.driver.user.phone
+            send_notification_async.delay(
+                ride.customer.user.id,
+                'DRIVER_ARRIVED',
+                '📍 Chauffeur arrivé',
+                f'🎉 {driver_name} est arrivé au point de rendez-vous!\n'
+                f'Téléphone: {ride.driver.user.phone}\n'
+                f'Préparez-vous à monter.',
+                ride_id=ride_id
+            )
+            
+            logger.info(f"Driver arrived notification sent for ride {ride_id}")
             
         elif event_type == 'started':
             # Notify customer
             send_notification_async.delay(
                 ride.customer.user.id,
                 'RIDE_STARTED',
-                'Course démarrée',
-                f'Votre course a démarré. Chauffeur: {ride.driver.user.email}',
+                '🚗 Course démarrée',
+                f'Votre course a démarré.\n'
+                f'Destination: {ride.destination.address}\n'
+                f'Bonne route!',
                 ride_id=ride_id
             )
+            
             # Notify admins
             notify_all_admins.delay(
                 'RIDE_STARTED',
                 '🚗 Course en cours',
-                f'Course #{ride_id} démarrée. Trajet: {ride.pickup_location.address} → {ride.destination.address}',
+                f'Course #{ride_id} démarrée. '
+                f'Trajet: {ride.pickup_location.address} → {ride.destination.address}',
                 ride_id=ride_id
             )
             
         elif event_type == 'completed':
-            # Notify both customer and driver
+            # Notify customer
             send_notification_async.delay(
                 ride.customer.user.id,
                 'RIDE_COMPLETED',
-                'Course terminée',
-                f'Votre course est terminée. Montant: {ride.final_price} CDF',
+                '✅ Course terminée',
+                f'Votre course est terminée.\n'
+                f'Montant: {ride.final_price} CDF\n'
+                f'Merci d\'avoir utilisé WEWA!',
                 ride_id=ride_id
             )
+            
+            # Notify driver
+            if ride.driver:
+                send_notification_async.delay(
+                    ride.driver.user.id,
+                    'RIDE_COMPLETED',
+                    '✅ Course terminée',
+                    f'Course #{ride_id} terminée.\n'
+                    f'Montant: {ride.final_price} CDF',
+                    ride_id=ride_id
+                )
+            
             # Notify admins
             notify_all_admins.delay(
                 'RIDE_COMPLETED',
@@ -383,57 +544,53 @@ def send_ride_notifications(ride_id, event_type):
                 ride_id=ride_id
             )
             
+        elif event_type == 'payment_confirmed':
+            # 🔔 CAS 4: Notifier le chauffeur que le paiement a été confirmé
+            if ride.driver:
+                customer_name = ride.customer.user.get_full_name() or ride.customer.user.phone
+                send_notification_async.delay(
+                    ride.driver.user.id,
+                    'PAYMENT_CONFIRMED',
+                    '💵 Paiement confirmé',
+                    f'Le paiement pour la course #{ride_id} a été confirmé!\n'
+                    f'Client: {customer_name}\n'
+                    f'Montant: {ride.final_price} CDF\n'
+                    f'Votre part sera créditée sous peu.',
+                    ride_id=ride_id
+                )
+                logger.info(f"Payment confirmed notification sent to driver for ride {ride_id}")
+            
         elif event_type == 'cancelled':
             # Notify both parties
             if ride.driver:
                 send_notification_async.delay(
                     ride.driver.user.id,
                     'RIDE_CANCELLED',
-                    'Course annulée',
+                    '❌ Course annulée',
                     f'La course #{ride_id} a été annulée',
                     ride_id=ride_id
                 )
+            
             send_notification_async.delay(
                 ride.customer.user.id,
                 'RIDE_CANCELLED',
-                'Course annulée',
+                '❌ Course annulée',
                 f'Votre course #{ride_id} a été annulée',
                 ride_id=ride_id
             )
+            
             # Notify admins
             notify_all_admins.delay(
                 'RIDE_CANCELLED',
                 '❌ Course annulée',
-                f'Course #{ride_id} annulée. Client: {ride.customer.user.email}',
-                ride_id=ride_id
-            )
-            
-        elif event_type == 'requested':
-            # Notify available drivers nearby
-            from users.models import Driver
-            available_drivers = Driver.objects.filter(is_available=True, user__is_active=True)
-            
-            for driver in available_drivers[:10]:  # Notify first 10 available drivers
-                send_notification_async.delay(
-                    driver.user.id,
-                    'RIDE_REQUEST',
-                    'Nouvelle demande de course',
-                    f'Nouvelle course disponible depuis {ride.pickup_location.address}',
-                    ride_id=ride_id
-                )
-            
-            # Notify admins about new ride request
-            notify_all_admins.delay(
-                'RIDE_REQUEST',
-                '🚕 Nouvelle demande de course',
-                f'Course #{ride_id} demandée par {ride.customer.user.email}. Trajet: {ride.pickup_location.address} → {ride.destination.address}',
+                f'Course #{ride_id} annulée. Client: {ride.customer.user.phone}',
                 ride_id=ride_id
             )
         
         logger.info(f"Ride {ride_id} notifications sent for event: {event_type}")
         
     except Exception as e:
-        logger.error(f"Error sending ride notifications: {e}")
+        logger.error(f"Error sending ride notifications for ride {ride_id}, event {event_type}: {e}", exc_info=True)
 
 
 @shared_task

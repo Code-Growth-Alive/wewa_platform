@@ -9,6 +9,8 @@ class Notification(models.Model):
         ('RIDE_STARTED', 'Course démarrée'),
         ('RIDE_COMPLETED', 'Course terminée'),
         ('RIDE_CANCELLED', 'Course annulée'),
+        ('DRIVER_ARRIVED', 'Chauffeur arrivé'),
+        ('PAYMENT_CONFIRMED', 'Paiement confirmé'),
         ('DELIVERY_REQUEST', 'Demande de livraison'),
         ('DELIVERY_ACCEPTED', 'Livraison acceptée'),
         ('DELIVERY_PICKED_UP', 'Colis récupéré'),
