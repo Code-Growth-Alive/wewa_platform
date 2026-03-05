@@ -171,12 +171,17 @@ class MobileLocationUpdateView(APIView):
         }
         cache.set(cache_key, location_data, timeout=300)  # 5 minutes
         
-        logger.info(
+        # Log with metadata
+        log_message = (
             f"Driver {driver.id} ({user.phone}) location updated: "
             f"{driver.current_latitude}, {driver.current_longitude}"
-            f"{f', speed: {validated_data.get(\"speed\")}km/h' if validated_data.get('speed') else ''}"
-            f"{f', heading: {validated_data.get(\"heading\")}°' if validated_data.get('heading') else ''}"
         )
+        if validated_data.get('speed'):
+            log_message += f", speed: {validated_data.get('speed')}km/h"
+        if validated_data.get('heading'):
+            log_message += f", heading: {validated_data.get('heading')}°"
+        
+        logger.info(log_message)
         
         return Response({
             'message': 'Location updated successfully',
@@ -187,13 +192,37 @@ class MobileLocationUpdateView(APIView):
 
 
 class MobileDriverLocationView(APIView):
-    """Get driver's current location"""
+    """
+    Get driver's current location
+    Uses cache for fast retrieval, falls back to database
+    """
     permission_classes = [IsAuthenticated]
 
     @extend_schema(
         tags=['Mobile Tracking'],
         summary='Get driver location',
-        description='Get driver\'s current GPS location. Available to customers with active rides and admins.',
+        description='''
+        Get driver's current GPS location with metadata.
+        
+        **Features:**
+        - Fast retrieval using cache (if available)
+        - Falls back to database if cache miss
+        - Includes speed, heading, accuracy if available
+        - Shows last update timestamp
+        
+        **Access Control:**
+        - Admins: Can view any driver location
+        - Customers: Can only view location of driver assigned to their active ride
+        - Drivers: Can only view their own location
+        ''',
+        parameters=[
+            OpenApiParameter(
+                name='driver_id',
+                type=int,
+                location=OpenApiParameter.PATH,
+                description='ID of the driver'
+            )
+        ],
         responses={
             200: OpenApiResponse(
                 description='Driver location retrieved',
@@ -205,17 +234,23 @@ class MobileDriverLocationView(APIView):
                             'type': 'object',
                             'properties': {
                                 'latitude': {'type': 'string'},
-                                'longitude': {'type': 'string'}
+                                'longitude': {'type': 'string'},
+                                'altitude': {'type': 'string', 'nullable': True},
+                                'heading': {'type': 'string', 'nullable': True},
+                                'speed': {'type': 'string', 'nullable': True},
+                                'accuracy': {'type': 'string', 'nullable': True}
                             }
                         },
                         'is_available': {'type': 'boolean'},
                         'driver_name': {'type': 'string'},
-                        'driver_phone': {'type': 'string'}
+                        'driver_phone': {'type': 'string'},
+                        'last_updated': {'type': 'string', 'format': 'date-time'},
+                        'source': {'type': 'string', 'enum': ['cache', 'database']}
                     }
                 }
             ),
             403: OpenApiResponse(description='Permission denied'),
-            404: OpenApiResponse(description='Driver not found')
+            404: OpenApiResponse(description='Driver not found or location not available')
         }
     )
     def get(self, request, driver_id):
@@ -256,24 +291,46 @@ class MobileDriverLocationView(APIView):
                 status=status.HTTP_403_FORBIDDEN
             )
         
-        # Check if location is available
+        # Try to get from cache first (fast)
+        cache_key = f'driver_location_{driver.id}'
+        cached_location = cache.get(cache_key)
+        
+        if cached_location:
+            logger.debug(f"Driver {driver.id} location retrieved from cache")
+            return Response({
+                **cached_location,
+                'driver_name': driver.user.get_full_name() or driver.user.phone,
+                'driver_phone': driver.user.phone,
+                'source': 'cache'
+            }, status=status.HTTP_200_OK)
+        
+        # Fallback to database
         if not driver.current_latitude or not driver.current_longitude:
             return Response(
                 {'error': 'Driver location not available'},
                 status=status.HTTP_404_NOT_FOUND
             )
         
-        return Response({
+        location_data = {
             'driver_id': driver.id,
             'location': {
                 'latitude': str(driver.current_latitude),
-                'longitude': str(driver.current_longitude)
+                'longitude': str(driver.current_longitude),
+                'altitude': None,
+                'heading': None,
+                'speed': None,
+                'accuracy': None
             },
             'is_available': driver.is_available,
-            'driver_name': driver.user.username,
+            'driver_name': driver.user.get_full_name() or driver.user.phone,
             'driver_phone': driver.user.phone,
-            'last_updated': driver.user.updated_at
-        })
+            'last_updated': driver.user.updated_at.isoformat() if driver.user.updated_at else None,
+            'source': 'database'
+        }
+        
+        logger.debug(f"Driver {driver.id} location retrieved from database")
+        
+        return Response(location_data, status=status.HTTP_200_OK)
 
 
 class MobileRideLocationView(APIView):
