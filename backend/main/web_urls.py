@@ -1,8 +1,3 @@
-"""
-Web/Admin API URLs for WEWA Platform v3
-All web and admin endpoints under /api/v3/
-Separated from mobile endpoints for better documentation and maintenance
-"""
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
@@ -23,7 +18,7 @@ from core.history_views import (
 # Import Views
 from users.views import (
     RegisterView, LoginView, LogoutView, 
-    ProfileView, ChangePasswordView,
+    ProfileView, ChangePasswordView, AdminVerificationView,
     ForgotPasswordView, VerifyOTPView, ResetPasswordView,
     register_own_motorcycle, update_own_motorcycle, delete_own_motorcycle,
     update_location, toggle_availability, owner_profile,
@@ -65,9 +60,7 @@ router.register(r'history/motorcycles', MotorcycleHistoryViewSet, basename='moto
 router.register(r'history/payments', PaymentHistoryViewSet, basename='payment-history')
 
 urlpatterns = [
-    # ========================================
     # Authentication
-    # ========================================
     path('auth/register/', RegisterView.as_view(), name='web-register'),
     path('auth/login/', LoginView.as_view(), name='web-login'),
     path('auth/logout/', LogoutView.as_view(), name='web-logout'),
@@ -77,9 +70,10 @@ urlpatterns = [
     path('auth/verify-otp/', VerifyOTPView.as_view(), name='web-verify-otp'),
     path('auth/reset-password/', ResetPasswordView.as_view(), name='web-reset-password'),
     
-    # ========================================
+    # Admin Management
+    path('admin/verify/', AdminVerificationView.as_view(), name='web-admin-verify'),
+    
     # Profile Management
-    # ========================================
     path('profile/', ProfileView.as_view(), name='web-profile'),
     path('profile/notifications/', my_notifications, name='web-my-notifications'),
     path('profile/sos-alerts/', my_sos_alerts, name='web-my-sos-alerts'),
@@ -87,29 +81,21 @@ urlpatterns = [
     path('profile/send-message/', send_user_message, name='web-send-message'),
     path('profile/trigger-sos/', trigger_user_sos, name='web-trigger-sos'),
     
-    # ========================================
     # Driver Self-Management
-    # ========================================
     path('driver/motorcycle/', register_own_motorcycle, name='web-driver-register-motorcycle'),
     path('driver/motorcycle/update/', update_own_motorcycle, name='web-driver-update-motorcycle'),
     path('driver/motorcycle/delete/', delete_own_motorcycle, name='web-driver-delete-motorcycle'),
     path('driver/location/update/', update_location, name='web-driver-update-location'),
     path('driver/availability/toggle/', toggle_availability, name='web-driver-toggle-availability'),
     
-    # ========================================
     # Owner Management
-    # ========================================
     path('owner/profile/', owner_profile, name='web-owner-profile'),
     
-    # ========================================
     # Dashboard & Analytics
-    # ========================================
     path('dashboard/', dashboard_view, name='web-dashboard'),
     path('analytics/', analytics_view, name='web-analytics'),
     path('health/', health_check, name='web-health-check'),
     
-    # ========================================
     # All ViewSet Routes (REST API)
-    # ========================================
     path('', include(router.urls)),
 ]
