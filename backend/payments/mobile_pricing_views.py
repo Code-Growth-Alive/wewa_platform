@@ -107,7 +107,7 @@ class MobilePriceEstimateView(APIView):
             demand_level = 'normal'  # Default
             
             # Calculate base price
-            result = engine.calculate_price(
+            result = engine.calculate_our_price(
                 distance_km=distance_km,
                 duration_min=duration_min,
                 traffic_condition=traffic_condition,
