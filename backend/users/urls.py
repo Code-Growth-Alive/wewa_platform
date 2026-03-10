@@ -5,7 +5,7 @@ from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 from .views import (
     RegisterView, LoginView, LogoutView, 
-    ProfileView, ChangePasswordView,
+    ProfileView, ChangePasswordView, AdminVerificationView,
     ForgotPasswordView, VerifyOTPView, ResetPasswordView,
     UserViewSet,
     register_own_motorcycle, update_own_motorcycle, delete_own_motorcycle,
@@ -26,6 +26,9 @@ urlpatterns = [
     # Profile Management
     path('profile/', ProfileView.as_view(), name='profile'),
     path('change-password/', ChangePasswordView.as_view(), name='change_password'),
+    
+    # Admin Management
+    path('admin/verify/', AdminVerificationView.as_view(), name='admin-verify'),
     
     # User Notifications, Messages & SOS (Integrated in Profile)
     path('profile/notifications/', my_notifications, name='my-notifications'),
