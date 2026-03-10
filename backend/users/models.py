@@ -133,6 +133,7 @@ class Admin(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='admin_profile')
     permissions = models.JSONField(default=dict)
     created_at = models.DateTimeField(default=timezone.now)
+    
 
     class Meta:
         db_table = 'admins'
