@@ -968,7 +968,9 @@ Content-Type: application/json
 {
   "distance_km": 2.5,
   "duration_min": 8,
-  "service_type": "standard"
+  "service_type": "premium",
+  "traffic_condition": "weavy",
+  "demand_level": "high"
 }
 
 ### Test: Invalid Distance (too large)
