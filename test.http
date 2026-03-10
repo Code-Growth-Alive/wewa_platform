@@ -5,8 +5,8 @@
 ### Password for all: test1234
 ### ============================================
 
-@baseUrl = http://localhost:8000/api
-@token = 
+@baseUrl = https://api.wewa-go.com/api
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzczMTU0MDkwLCJpYXQiOjE3NzMxNTA0OTAsImp0aSI6Ijk1ZTdjMmQ3ZGY2MjRiMmE4NzY4Y2NmNWFiYzMwYjgyIiwidXNlcl9pZCI6IjEifQ.HANX1fsU2LZ6QDjWaL39SLVmT7CV8LnOjKYW_DVnYnw
 @rideId = 
 @deliveryId = 
 @messageId = 
@@ -961,14 +961,14 @@ Authorization: Bearer {{token}}
 ### ============================================
 
 ### Test: Invalid Distance (too small)
-POST {{baseUrl}}/pricing/calculate/
+POST {{baseUrl}}/mobile/pricing/estimate
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "distance_km": 0.05,
-  "traffic_condition": "normal",
-  "demand_level": "normal"
+  "distance_km": 2.5,
+  "duration_min": 8,
+  "service_type": "standard"
 }
 
 ### Test: Invalid Distance (too large)
