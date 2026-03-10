@@ -426,6 +426,10 @@ class AdminOwnerLoginSerializer(serializers.Serializer):
         if not user.is_active:
             raise serializers.ValidationError("User account is disabled")
         
+        # Check admin verification status (only for ADMIN role)
+        if user.role == 'ADMIN' and not user.is_admin_verified:
+            raise serializers.ValidationError("Admin account is not verified. Please contact a superuser to verify your account.")
+        
         data['user'] = user
         return data
 
