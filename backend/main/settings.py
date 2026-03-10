@@ -137,16 +137,7 @@ SIMPLE_JWT = {
 # Swagger Settings for API v3
 SPECTACULAR_SETTINGS = {
     'TITLE': 'WEWA API',
-    'DESCRIPTION': '''
-    Complete API documentation for WEWA motorcycle ride-hailing and delivery platform.
-    
-    **API v1** with separate documentation for:
-    - **Mobile Apps**: Optimized endpoints for iOS/Android applications
-    - **Web/Admin**: Full-featured REST API for web dashboards and admin panels
-    
-    All endpoints include enhanced response data with complete information about:
-    drivers, customers, motorcycles, owners, and detailed statistics.
-    ''',
+    'DESCRIPTION': 'WEWA motorcycle ride-hailing and delivery platform API',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
     
