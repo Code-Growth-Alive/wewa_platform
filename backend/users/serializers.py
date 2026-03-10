@@ -506,6 +506,21 @@ class ResetPasswordSerializer(serializers.Serializer):
         if data['new_password'] != data['confirm_password']:
             raise serializers.ValidationError('Passwords do not match')
         return data
+
+
+class AdminVerificationSerializer(serializers.Serializer):
+    """Serializer for verifying/unverifying admin users"""
+    admin_id = serializers.IntegerField()
+    is_verified = serializers.BooleanField()
+    
+    def validate_admin_id(self, value):
+        try:
+            user = User.objects.get(id=value)
+            if user.role != 'ADMIN':
+                raise serializers.ValidationError('User is not an admin')
+            return value
+        except User.DoesNotExist:
+            raise serializers.ValidationError('Admin user not found')
         
 class DriverSelfManageSerializer(serializers.Serializer):
     """Serializer pour chauffeur gérant sa propre moto"""

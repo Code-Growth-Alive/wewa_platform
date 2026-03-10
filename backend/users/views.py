@@ -15,7 +15,7 @@ from .serializers import (
     ChangePasswordSerializer, DriverSelfManageSerializer, UpdateLocationSerializer,
     DriverAvailabilitySerializer, CustomerProfileSerializer, DriverProfileSerializer,
     OwnerProfileSerializer, ForgotPasswordSerializer, VerifyOTPSerializer, 
-    ResetPasswordSerializer
+    ResetPasswordSerializer, AdminVerificationSerializer
 )
 from .models import User, Driver, Owner, Customer
 from motorcycles.models import Motorcycle
@@ -171,6 +171,73 @@ class ChangePasswordView(APIView):
         user.save()
         
         return Response({'message': 'Password changed successfully'}, status=status.HTTP_200_OK)
+
+
+class AdminVerificationView(APIView):
+    """View to verify or unverify admin users"""
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=['Admin Management'],
+        summary='Verify/Unverify Admin',
+        description='Verify or unverify an admin user. Only admins can verify. Only superusers can unverify.',
+        request=AdminVerificationSerializer,
+        responses={
+            200: OpenApiResponse(description='Admin verification status updated'),
+            400: OpenApiResponse(description='Validation error'),
+            403: OpenApiResponse(description='Permission denied')
+        }
+    )
+    def post(self, request):
+        serializer = AdminVerificationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        # Check if requester is admin
+        if request.user.role != 'ADMIN':
+            return Response(
+                {'error': 'Only admins can verify other admins'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        admin_id = serializer.validated_data['admin_id']
+        is_verified = serializer.validated_data['is_verified']
+        
+        # Get the admin to be verified/unverified
+        try:
+            admin_user = User.objects.get(id=admin_id)
+        except User.DoesNotExist:
+            return Response(
+                {'error': 'Admin user not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        # Prevent admin from verifying themselves
+        if request.user.id == admin_id:
+            return Response(
+                {'error': 'You cannot verify/unverify yourself'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        # Only superusers can unverify
+        if not is_verified and not request.user.is_superuser:
+            return Response(
+                {'error': 'Only superusers can unverify admins'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        # Update verification status
+        admin_user.is_admin_verified = is_verified
+        admin_user.save()
+        
+        action = 'verified' if is_verified else 'unverified'
+        return Response(
+            {
+                'message': f'Admin {admin_user.email} has been {action} successfully',
+                'admin_id': admin_id,
+                'is_verified': is_verified
+            },
+            status=status.HTTP_200_OK
+        )
 
 class ForgotPasswordView(APIView):
     permission_classes = [AllowAny]
