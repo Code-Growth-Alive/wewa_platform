@@ -91,7 +91,7 @@ class LoginView(APIView):
             OpenApiExample(
                 'Login Example',
                 value={
-                    "email": "admin@example.com",
+                    "login": "admin@example.com",
                     "password": "SecurePass123!"
                 }
             )
