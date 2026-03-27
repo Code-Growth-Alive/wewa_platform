@@ -2,10 +2,7 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.pagination import PageNumberPagination
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
-from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiParameter, OpenApiExample
 from .models import Motorcycle, Maintenance
 from .serializers import (
     MotorcycleSerializer, 
@@ -17,31 +14,12 @@ from .serializers import (
 )
 from users.models import Driver, Owner
 from notifications.tasks import notify_driver_assignment, notify_maintenance_scheduled, notify_maintenance_completed
-import logging
-
-logger = logging.getLogger(__name__)
-
-
-class StandardResultsPagination(PageNumberPagination):
-    page_size = 20
-    page_size_query_param = 'page_size'
-    max_page_size = 100
 
 
 class MotorcycleViewSet(viewsets.ModelViewSet):
-    """
-    Gestion complète des motos
-    
-    CRUD pour les motos:
-    - Propriétaires enregistrent leurs motos
-    - Peuvent assigner des chauffeurs
-    - Admins peuvent voir toutes les motos
-    - Historique de maintenance
-    """
     queryset = Motorcycle.objects.all()
     serializer_class = MotorcycleSerializer
     permission_classes = [IsAuthenticated]
-    pagination_class = StandardResultsPagination
 
     def get_queryset(self):
         """Filtrer les motos selon le rôle"""
@@ -67,30 +45,6 @@ class MotorcycleViewSet(viewsets.ModelViewSet):
             return MotorcycleCreateSerializer
         return MotorcycleSerializer
 
-    @extend_schema(
-        tags=['Motorcycles - CRUD'],
-        summary='Créer une nouvelle moto',
-        description='Enregistre une nouvelle moto (propriétaires uniquement)',
-        examples=[
-            OpenApiExample(
-                'Register Motorcycle',
-                value={
-                    "plate_number": "KI-123-ABC",
-                    "make": "Honda",
-                    "model": "Wave",
-                    "year": 2023,
-                    "color": "Red",
-                    "registration_number": "REG-123",
-                    "vin": "VIN-123456"
-                }
-            )
-        ],
-        responses={
-            201: OpenApiResponse(description='Moto enregistrée'),
-            403: OpenApiResponse(description='Seuls les propriétaires'),
-            404: OpenApiResponse(description='Profil propriétaire introuvable')
-        }
-    )
     def create(self, request, *args, **kwargs):
         """Créer une moto (Owner uniquement)"""
         if request.user.role != 'OWNER':
@@ -117,23 +71,6 @@ class MotorcycleViewSet(viewsets.ModelViewSet):
             status=status.HTTP_201_CREATED
         )
 
-    @extend_schema(
-        tags=['Motorcycles - Fleet Management'],
-        summary='Assigner un chauffeur à une moto',
-        description='Propriétaire assigne un chauffeur à sa moto (US-07)',
-        request=MotorcycleAssignDriverSerializer,
-        examples=[
-            OpenApiExample(
-                'Assign Driver',
-                value={"driver_id": 1}
-            )
-        ],
-        responses={
-            200: OpenApiResponse(description='Chauffeur assigné'),
-            400: OpenApiResponse(description='Moto déjà assignée'),
-            403: OpenApiResponse(description='Non autorisé')
-        }
-    )
     @action(detail=True, methods=['post'])
     def assign_driver(self, request, pk=None):
         """Assigner un chauffeur à une moto (US-07)"""
@@ -177,16 +114,6 @@ class MotorcycleViewSet(viewsets.ModelViewSet):
             "motorcycle": MotorcycleSerializer(motorcycle).data
         })
 
-    @extend_schema(
-        tags=['Motorcycles - Fleet Management'],
-        summary='Désassigner un chauffeur',
-        description='Propriétaire désassigne un chauffeur de sa moto',
-        responses={
-            200: OpenApiResponse(description='Chauffeur désassigné'),
-            400: OpenApiResponse(description='Aucun chauffeur assigné'),
-            403: OpenApiResponse(description='Non autorisé')
-        }
-    )
     @action(detail=True, methods=['post'])
     def unassign_driver(self, request, pk=None):
         """Désassigner un chauffeur"""
@@ -216,14 +143,6 @@ class MotorcycleViewSet(viewsets.ModelViewSet):
         
         return Response({"message": "Chauffeur désassigné avec succès"})
 
-    @extend_schema(
-        tags=['Motorcycles - CRUD'],
-        summary='Motos disponibles',
-        description='Liste des motos disponibles sans chauffeur assigné (propriétaires)',
-        responses={
-            200: OpenApiResponse(description='Liste des motos disponibles')
-        }
-    )
     @action(detail=False, methods=['get'])
     def available(self, request):
         """Motos disponibles (sans chauffeur)"""
@@ -243,16 +162,10 @@ class MotorcycleViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(motorcycles, many=True)
         return Response(serializer.data)
 
-
 class FleetManagementViewSet(viewsets.ModelViewSet):
-    """
-    Gestion de flotte pour propriétaires (US-20)
-    
-    Statistiques et gestion d'une flotte de motos
-    """
+    """Gestion de flotte pour propriétaires (US-20)"""
     serializer_class = MotorcycleSerializer
     permission_classes = [IsAuthenticated]
-    pagination_class = StandardResultsPagination
 
     def get_queryset(self):
         user = self.request.user
@@ -266,15 +179,87 @@ class FleetManagementViewSet(viewsets.ModelViewSet):
         
         return Motorcycle.objects.none()
 
-    @extend_schema(
-        tags=['Motorcycles - Fleet Management'],
-        summary='Statistiques de flotte',
-        description='Statistiques complètes sur la flotte du propriétaire (US-20)',
-        responses={
-            200: OpenApiResponse(description='Statistiques de la flotte'),
-            403: OpenApiResponse(description='Seuls les propriétaires')
-        }
-    )
+    def create(self, request, *args, **kwargs):
+        """Enregistrer une nouvelle moto"""
+        if request.user.role != 'OWNER':
+            return Response(
+                {"error": "Seuls les propriétaires peuvent enregistrer des motos"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        owner = Owner.objects.get(user=request.user)
+        motorcycle = serializer.save(owner=owner)
+        
+        # Notify admins about new motorcycle
+        from notifications.tasks import notify_motorcycle_action
+        notify_motorcycle_action.delay(
+            motorcycle.id,
+            'created',
+            request.user.email
+        )
+        
+        return Response(
+            MotorcycleSerializer(motorcycle).data,
+            status=status.HTTP_201_CREATED
+        )
+
+    @action(detail=True, methods=['post'])
+    def assign_driver(self, request, pk=None):
+        """Assigner un chauffeur à une moto"""
+        motorcycle = self.get_object()
+        # Accepter à la fois driver_id et assigned_driver_id pour compatibilité
+        driver_id = request.data.get('driver_id') or request.data.get('assigned_driver_id')
+        
+        if not driver_id:
+            return Response(
+                {"error": "driver_id ou assigned_driver_id requis"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            driver = Driver.objects.get(id=driver_id)
+        except Driver.DoesNotExist:
+            return Response(
+                {"error": f"Chauffeur avec l'ID {driver_id} introuvable"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        if hasattr(driver, 'motorcycle') and driver.motorcycle:
+            return Response(
+                {"error": "Ce chauffeur est déjà assigné à une moto"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        motorcycle.assign_driver(driver)
+        
+        return Response({
+            "message": "Chauffeur assigné avec succès",
+            "motorcycle": MotorcycleSerializer(motorcycle).data
+        })
+
+    @action(detail=True, methods=['post'])
+    def unassign_driver(self, request, pk=None):
+        """Retirer le chauffeur assigné"""
+        motorcycle = self.get_object()
+        
+        if not motorcycle.assigned_driver:
+            return Response(
+                {"error": "Aucun chauffeur assigné"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        driver = motorcycle.assigned_driver
+        driver.plate_number = None
+        driver.save()
+        
+        motorcycle.assigned_driver = None
+        motorcycle.save()
+        
+        return Response({"message": "Chauffeur retiré avec succès"})
+
     @action(detail=False, methods=['get'])
     def stats(self, request):
         """Statistiques de la flotte (US-20)"""
@@ -304,15 +289,6 @@ class FleetManagementViewSet(viewsets.ModelViewSet):
         serializer = FleetStatsSerializer(stats)
         return Response(serializer.data)
 
-    @extend_schema(
-        tags=['Motorcycles - Fleet Management'],
-        summary='Performance de la flotte',
-        description='Métriques de performance des motos et chauffeurs assignés',
-        responses={
-            200: OpenApiResponse(description='Données de performance'),
-            403: OpenApiResponse(description='Non autorisé')
-        }
-    )
     @action(detail=False, methods=['get'])
     def performance(self, request):
         """Performance de la flotte"""
@@ -341,56 +317,47 @@ class FleetManagementViewSet(viewsets.ModelViewSet):
 
 
 class MaintenanceViewSet(viewsets.ModelViewSet):
-    """
-    Gestion de maintenance (US-20)
-    
-    Planification et suivi de la maintenance préventive
-    """
+    """Gestion de maintenance (US-20)"""
     serializer_class = MaintenanceSerializer
     permission_classes = [IsAuthenticated]
-    pagination_class = StandardResultsPagination
 
     def get_queryset(self):
         user = self.request.user
         
         if user.role == 'OWNER':
+            owner = Owner.objects.get(user=user)
             return Maintenance.objects.filter(
-                motorcycle__owner__user=user
-            ).select_related('motorcycle', 'created_by')
+                motorcycle__owner=owner
+            ).select_related('motorcycle')
         elif user.role == 'ADMIN':
-            return Maintenance.objects.all().select_related('motorcycle', 'created_by')
+            return Maintenance.objects.all().select_related('motorcycle')
         
         return Maintenance.objects.none()
 
-    @extend_schema(
-        tags=['Motorcycles - Maintenance'],
-        summary='Planifier une maintenance',
-        description='Planifie une maintenance préventive pour une moto',
-        examples=[
-            OpenApiExample(
-                'Schedule Maintenance',
-                value={
-                    "motorcycle_id": 1,
-                    "type": "OIL_CHANGE",
-                    "scheduled_date": "2026-04-15",
-                    "description": "Regular oil change and filter replacement",
-                    "estimated_cost": 50.00
-                }
-            )
-        ],
-        responses={
-            201: OpenApiResponse(description='Maintenance planifiée'),
-            400: OpenApiResponse(description='Erreur de validation')
-        }
-    )
     def create(self, request, *args, **kwargs):
-        """Créer une planification de maintenance"""
+        """Planifier une maintenance"""
+        if request.user.role not in ['OWNER', 'ADMIN']:
+            return Response(
+                {"error": "Accès refusé"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         
-        maintenance = serializer.save(created_by=request.user)
+        # Vérifier que la moto appartient au propriétaire
+        if request.user.role == 'OWNER':
+            motorcycle_id = serializer.validated_data['motorcycle'].id
+            owner = Owner.objects.get(user=request.user)
+            if not Motorcycle.objects.filter(id=motorcycle_id, owner=owner).exists():
+                return Response(
+                    {"error": "Cette moto ne vous appartient pas"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
         
-        # Notifier de manière ASYNCHRONE
+        maintenance = serializer.save()
+        
+        # Notifier le chauffeur de manière ASYNCHRONE
         notify_maintenance_scheduled.delay(maintenance.id)
         
         return Response(
@@ -398,55 +365,32 @@ class MaintenanceViewSet(viewsets.ModelViewSet):
             status=status.HTTP_201_CREATED
         )
 
-    @extend_schema(
-        tags=['Motorcycles - Maintenance'],
-        summary='Marquer maintenance comme complétée',
-        description='Marque une maintenance comme complétée',
-        responses={
-            200: OpenApiResponse(description='Maintenance complétée'),
-            400: OpenApiResponse(description='Statut invalide')
-        }
-    )
     @action(detail=True, methods=['post'])
     def complete(self, request, pk=None):
-        """Marquer comme complétée"""
+        """Marquer la maintenance comme terminée"""
         maintenance = self.get_object()
         
         if maintenance.status == 'COMPLETED':
             return Response(
-                {"error": "Cette maintenance est déjà complétée"},
+                {"error": "Cette maintenance est déjà terminée"},
                 status=status.HTTP_400_BAD_REQUEST
             )
         
-        maintenance.status = 'COMPLETED'
-        maintenance.completion_date = timezone.now()
-        maintenance.save()
+        maintenance.complete_maintenance()
         
-        # Notifier de manière ASYNCHRONE
+        # Notifier le chauffeur de manière ASYNCHRONE
         notify_maintenance_completed.delay(maintenance.id)
         
         return Response({
-            "message": "Maintenance marquée comme complétée",
+            "message": "Maintenance terminée",
             "maintenance": MaintenanceSerializer(maintenance).data
         })
 
-    @extend_schema(
-        tags=['Motorcycles - Maintenance'],
-        summary='Maintenance en attente',
-        description='Liste des maintenances en attente',
-        responses={
-            200: OpenApiResponse(description='Liste des maintenances')
-        }
-    )
     @action(detail=False, methods=['get'])
     def pending(self, request):
-        """Maintenances en attente"""
-        pending_maintenance = self.get_queryset().filter(
+        """Liste des maintenances en attente"""
+        queryset = self.get_queryset().filter(
             status__in=['SCHEDULED', 'IN_PROGRESS']
         )
-        
-        serializer = self.get_serializer(pending_maintenance, many=True)
-        return Response({
-            'count': pending_maintenance.count(),
-            'results': serializer.data
-        })
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)

@@ -2,12 +2,10 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
-from rest_framework.pagination import PageNumberPagination
 from django.utils import timezone
 from django.db.models import Sum, Q
 from datetime import timedelta
 from decimal import Decimal
-from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiParameter, OpenApiExample
 
 from .models import Payment, Revenue, PricingConfig
 from .serializers import (
@@ -18,27 +16,19 @@ from .serializers import (
 )
 from .pricing_engine import DynamicPricingEngine
 from notifications.tasks import notify_payment_received
-import logging
-
-logger = logging.getLogger(__name__)
-
-
-class StandardResultsPagination(PageNumberPagination):
-    page_size = 20
-    page_size_query_param = 'page_size'
-    max_page_size = 100
 
 
 class PricingConfigViewSet(viewsets.ModelViewSet):
-    """
-    Cextend_schema(
-        tags=['Payments - Configuration'],
-        summary='Configuration active de tarification',
-        description='Récupère la configuration de prix active (ou crée une par défaut)',
-        responses={
-            200: OpenApiResponse(description='Configuration active')
-        }
-    )
+    queryset = PricingConfig.objects.all()
+    serializer_class = PricingConfigSerializer
+    permission_classes = [IsAuthenticated]
+    
+    def get_permissions(self):
+        """Seuls les admins peuvent créer/modifier/supprimer"""
+        if self.action in ['create', 'update', 'partial_update', 'destroy']:
+            return [IsAdminUser()]
+        return [IsAuthenticated()]
+    
     @action(detail=False, methods=['get'])
     def active(self, request):
         """Récupère la configuration active"""
@@ -46,49 +36,6 @@ class PricingConfigViewSet(viewsets.ModelViewSet):
         if not config:
             # Créer une configuration par défaut si aucune n'existe
             config = PricingConfig.objects.create(
-                name="Configuration par défaut",
-                is_active=True
-            )
-        serializer = self.get_serializer(config)
-        return Response(serializer.data)
-
-
-class PricingViewSet(viewsets.ViewSet):
-    """
-    Calcul de prix dynamique
-    
-    Tous les paramètres sont configurables (aucun paramètre statique).
-    Supporte trafic, demande, distance, durée
-        config = PricingConfig.objects.filter(is_active=True).first()
-        if not config:
-            # Créer une configuration par défaut si aucune n'existe
-     extend_schema(
-        tags=['Pricing & Estimates'],
-        summary='Calculer le prix dynamique',
-        description='''
-        Calcule le prix pour une course avec tous les paramètres.
-        
-        Conditions de trafic: light, normal, moderate, heavy, peak
-        Niveaux de demande: low, normal, medium, high, surge
-        ''',
-        request=PriceCalculationRequestSerializer,
-        examples=[
-            OpenApiExample(
-                'Calculate Price',
-                value={
-                    "distance_km": 10.5,
-                    "duration_min": 25,
-                    "traffic_condition": "normal",
-                    "demand_level": "normal"
-                }
-            )
-        ],
-        responses={
-            200: OpenApiResponse(description='Prix calculé'),
-            400: OpenApiResponse(description='Paramètres invalides')
-        }
-    )
-    @       config = PricingConfig.objects.create(
                 name="Configuration par défaut",
                 is_active=True
             )
@@ -113,16 +60,6 @@ class PricingViewSet(viewsets.ViewSet):
             )
         return config
     
-    @extend_schema(
-        tags=['Pricing & Estimates'],
-        summary='Calculer prix automatique',
-        description='Détecte automatiquement les conditions de trafic (demande = normal)',
-        request={'distance_km': {'type': 'number'}, 'duration_min': {'type': 'number'}},
-        responses={
-            200: OpenApiResponse(description='Prix calculé avec conditions détectées'),
-            400: OpenApiResponse(description='Erreur de calcul')
-        }
-    )
     @action(detail=False, methods=['post'])
     def calculate(self, request):
         """
@@ -315,16 +252,10 @@ class PriceEstimateViewSet(viewsets.ViewSet):
 
 class PaymentViewSet(viewsets.ModelViewSet):
     """
-    Gestion des paiements
-    
-    CRUD complet pour les paiements avec:
-    - Création de paiements
-    - Traitement (validation, confirmation)
-    - Statistiques par période
+    ViewSet pour gérer les paiements.
     """
     queryset = Payment.objects.all()
     permission_classes = [IsAuthenticated]
-    pagination_class = StandardResultsPagination
     
     def get_serializer_class(self):
         if self.action == 'create':
@@ -353,15 +284,6 @@ class PaymentViewSet(viewsets.ModelViewSet):
         
         return Payment.objects.none()
     
-    @extend_schema(
-        tags=['Payments - Transactions'],
-        summary='Traiter un paiement',
-        description='Processe un paiement en attente',
-        responses={
-            200: OpenApiResponse(description='Paiement traité avec succès'),
-            400: OpenApiResponse(description='Paiement ne peut pas être traité')
-        }
-    )
     @action(detail=True, methods=['post'])
     def process(self, request, pk=None):
         """Traiter un paiement"""
@@ -384,15 +306,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
                 response_data['revenue_id'] = revenue.id
             except Revenue.DoesNotExist:
                 response_data['revenue_created'] = False
-     extend_schema(
-        tags=['Payments - Transactions'],
-        summary='Statistiques des paiements',
-        description='Statistiques aggregées des paiements (jour, semaine, mois)',
-        responses={
-            200: OpenApiResponse(description='Statistiques calculées')
-        }
-    )
-    @           response_data['revenue_id'] = None
+                response_data['revenue_id'] = None
             
             return Response(response_data)
         
@@ -435,17 +349,11 @@ class PaymentViewSet(viewsets.ModelViewSet):
         
         # Total du mois
         monthly_total = Payment.objects.filter(
-    Gestion des revenus
-    
-    Revenus pour chauffeurs, propriétaires et plateform avec:
-    - Statistiques par rôle
-    - Calculs de commission
-    - Rapports détaillés
-    """
-    queryset = Revenue.objects.all()
-    serializer_class = RevenueSerializer
-    permission_classes = [IsAuthenticated]
-    pagination_class = StandardResultsPaginationtotal'] or Decimal('0')
+            query,
+            status='COMPLETED',
+            payment_date__year=today.year,
+            payment_date__month=today.month
+        ).aggregate(total=Sum('amount'))['total'] or Decimal('0')
         
         return Response({
             'daily_total': daily_total,
@@ -465,16 +373,7 @@ class RevenueViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
     
     def get_queryset(self):
-     extend_schema(
-        tags=['Payments - Revenue & Earnings'],
-        summary='Statistiques des revenus',
-        description='Revenus agrégés par période (jour, semaine, mois)',
-        responses={
-            200: OpenApiResponse(description='Statistiques de revenus'),
-            403: OpenApiResponse(description='Permissions insuffisantes')
-        }
-    )
-    @   """Filtrer les revenus selon l'utilisateur"""
+        """Filtrer les revenus selon l'utilisateur"""
         user = self.request.user
         
         if user.is_staff or (hasattr(user, 'role') and user.role == 'ADMIN'):

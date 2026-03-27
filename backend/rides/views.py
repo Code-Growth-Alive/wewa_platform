@@ -2,11 +2,9 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.pagination import PageNumberPagination
 from django.utils import timezone
 from django.db.models import Q
 from decimal import Decimal
-from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiParameter, OpenApiExample
 from .models import Ride, Delivery
 from .serializers import RideSerializer, DeliverySerializer
 from users.models import Customer, Driver
@@ -16,25 +14,9 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-class StandardResultsPagination(PageNumberPagination):
-    page_size = 20
-    page_size_query_param = 'page_size'
-    max_page_size = 100
-
-
 class RideViewSet(viewsets.ModelViewSet):
-    """
-    Gestion complète des courses
-    
-    Permet aux clients, chauffeurs et admins de gérer les courses avec:
-    - Création de demandes de course
-    - Acceptation/Rejet par les chauffeurs
-    - Suivi en temps réel
-    - Historique des courses
-    """
     serializer_class = RideSerializer
     permission_classes = [IsAuthenticated]
-    pagination_class = StandardResultsPagination
 
     def get_queryset(self):
         user = self.request.user
@@ -94,34 +76,6 @@ class RideViewSet(viewsets.ModelViewSet):
             status=status.HTTP_201_CREATED
         )
 
-    @extend_schema(
-        tags=['Rides - Management (Web/Admin)'],
-        summary='Créer une nouvelle course',
-        description='Crée une nouvelle demande de course (accessible à tous les utilisateurs authentifiés)',
-        examples=[
-            OpenApiExample(
-                'Create Ride Request',
-                value={
-                    "pickup_address": "Kinshasa, DRC",
-                    "destination_address": "Gombe, Kinshasa",
-                    "pickup_lat": -4.321,
-                    "pickup_lng": 15.307,
-                    "dest_lat": -4.331,
-                    "dest_lng": 15.317,
-                    "notes": "Please honk when you arrive"
-                }
-            )
-        ],
-        responses={
-            201: OpenApiResponse(description='Course créée avec succès'),
-            400: OpenApiResponse(description='Erreur de validation')
-        }
-    )
-    @extend_schema(
-        tags=['Rides - Mobile Operations'],
-        summary='Créer une course (Mobile)',
-        description='Crée une nouvelle course depuis l\'app mobile'
-    )
     @action(detail=True, methods=['post'])
     def accept(self, request, pk=None):
         """Accepter une course (US-02 - Driver)"""
@@ -162,22 +116,6 @@ class RideViewSet(viewsets.ModelViewSet):
             "ride": RideSerializer(ride).data
         })
 
-    @extend_schema(
-        tags=['Rides - Mobile Operations'],
-        summary='Accepter une course',
-        description='Chauffeur accepte une demande de course en attente',
-        examples=[
-            OpenApiExample(
-                'Accept Ride',
-                value={"driver_id": 1}
-            )
-        ],
-        responses={
-            200: OpenApiResponse(description='Course acceptée'),
-            403: OpenApiResponse(description='Non autorisé'),
-            400: OpenApiResponse(description='Course indisponible')
-        }
-    )
     @action(detail=True, methods=['post'])
     def start(self, request, pk=None):
         """Démarrer une course (US-03 - Driver)"""
@@ -191,17 +129,7 @@ class RideViewSet(viewsets.ModelViewSet):
         
         if ride.status != 'ACCEPTED':
             return Response(
-     extend_schema(
-        tags=['Rides - Mobile Operations'],
-        summary='Démarrer une course',
-        description='Chauffeur démarre une course acceptée',
-        responses={
-            200: OpenApiResponse(description='Course démarrée'),
-            403: OpenApiResponse(description='Vous n\'êtes pas le chauffeur assigné'),
-            400: OpenApiResponse(description='Course indisponible')
-        }
-    )
-    @           {"error": "Cette course doit être acceptée d'abord"},
+                {"error": "Cette course doit être acceptée d'abord"},
                 status=status.HTTP_400_BAD_REQUEST
             )
         
@@ -243,17 +171,7 @@ class RideViewSet(viewsets.ModelViewSet):
         
         # Créer le paiement automatiquement
         from payments.models import Payment
-     extend_schema(
-        tags=['Rides - Mobile Operations'],
-        summary='Terminer une course',
-        description='Chauffeur marque la course comme complétée et génère le paiement',
-        responses={
-            200: OpenApiResponse(description='Course terminée'),
-            403: OpenApiResponse(description='Non autorisé'),
-            400: OpenApiResponse(description='Course non en cours')
-        }
-    )
-    @   payment = Payment.objects.create(
+        payment = Payment.objects.create(
             ride=ride,
             amount=ride.final_price,
             method='PENDING',  # Le client choisira la méthode
@@ -298,16 +216,7 @@ class RideViewSet(viewsets.ModelViewSet):
         # Récupérer toutes les courses en attente
         available_rides = Ride.objects.filter(
             status='PENDING'
-     extend_schema(
-        tags=['Rides - Mobile Operations'],
-        summary='Courses disponibles pour chauffeurs',
-        description='Liste toutes les courses en attente (status=PENDING) visible uniquement aux chauffeurs',
-        responses={
-            200: OpenApiResponse(description='Liste des courses disponibles'),
-            403: OpenApiResponse(description='Seuls les chauffeurs peuvent accéder')
-        }
-    )
-    @   ).select_related(
+        ).select_related(
             'customer__user', 'pickup_location', 'destination'
         ).order_by('-created_at')
         
@@ -328,18 +237,7 @@ class RideViewSet(viewsets.ModelViewSet):
         })
 
     @action(detail=True, methods=['post'])
-    dextend_schema(
-        tags=['Rides - Management (Web/Admin)'],
-        summary='Annuler une course',
-        description='Annule une course (client ou chauffeur peut annuler)',
-        request={'reason': {'type': 'string'}},
-        responses={
-            200: OpenApiResponse(description='Course annulée'),
-            403: OpenApiResponse(description='Non autorisé'),
-            400: OpenApiResponse(description='Course non annulable')
-        }
-    )
-    @ef cancel(self, request, pk=None):
+    def cancel(self, request, pk=None):
         """Annuler une course"""
         ride = self.get_object()
         
@@ -444,18 +342,8 @@ class RideViewSet(viewsets.ModelViewSet):
 
 
 class DeliveryViewSet(viewsets.ModelViewSet):
-    """
-    Gestion des livraisons
-    
-    Permet de:
-    - Créer des demandes de livraison
-    - Chauffeurs acceptent les livraisons
-    - Suivi du statut (pickup, en cours, livré)
-    - Historique des livraisons
-    """
     serializer_class = DeliverySerializer
     permission_classes = [IsAuthenticated]
-    pagination_class = StandardResultsPagination
 
     def get_queryset(self):
         user = self.request.user
@@ -471,38 +359,6 @@ class DeliveryViewSet(viewsets.ModelViewSet):
         
         return Delivery.objects.none()
 
-    @extend_schema(
-        tags=['Deliveries - Management'],
-        summary='Créer une demande de livraison',
-        description='Crée une nouvelle demande de livraison (client)',
-        examples=[
-            OpenApiExample(
-                'Create Delivery',
-                value={
-                    "recipient_name": "John Doe",
-                    "recipient_phone": "+243123456789",
-                    "pickup_address": "Shop, Kinshasa",
-                    "delivery_address": "Home, Gombe",
-                    "package_description": "Food package",
-                    "estimated_weight": 2.5
-                }
-            )
-        ],
-        responses={
-            201: OpenApiResponse(description='Livraison créée'),
-            403: OpenApiResponse(description='Seuls les clients peuvent créer')
-        }
-    )extend_schema(
-        tags=['Deliveries - Management'],
-        summary='Accepter une livraison',
-        description='Chauffeur accepte une demande de livraison en attente',
-        responses={
-            200: OpenApiResponse(description='Livraison acceptée'),
-            400: OpenApiResponse(description='Livraison indisponible'),
-            403: OpenApiResponse(description='Seuls les chauffeurs')
-        }
-    )
-    @
     def create(self, request, *args, **kwargs):
         """Commander une livraison (US-09)"""
         if request.user.role != 'CUSTOMER':
@@ -545,17 +401,7 @@ class DeliveryViewSet(viewsets.ModelViewSet):
         delivery.driver = driver
         delivery.status = 'ACCEPTED'
         delivery.accepted_time = timezone.now()
-     extend_schema(
-        tags=['Deliveries - Management'],
-        summary='Marquer comme récupérée',
-        description='Chauffeur marque package comme récupéré au point de départ',
-        responses={
-            200: OpenApiResponse(description='Package récupéré'),
-            403: OpenApiResponse(description='Non assigné'),
-            400: OpenApiResponse(description='Livraison indisponible')
-        }
-    )
-    @   delivery.save()
+        delivery.save()
         
         # Notifier le client de manière ASYNCHRONE
         send_delivery_notifications.delay(delivery.id, 'accepted')
