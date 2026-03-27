@@ -208,13 +208,9 @@ SPECTACULAR_SETTINGS = {
         'displayOperationId': True,
         'filter': True,
         'tryItOutEnabled': True,
-        'supportedSubmitMethods': ['get', 'post', 'put', 'delete', 'patch'],
         'docExpansion': 'list',
         'defaultModelsExpandDepth': 1,
-        'presets': [
-            'swaggerui/dist/swagger-ui.js',
-            'swaggerui/dist/swagger-ui-standalone-preset.js'
-        ]
+        'defaultModelExpandDepth': 1,
     },
     
     # ReDoc Settings
