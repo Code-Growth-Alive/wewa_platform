@@ -3,9 +3,11 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from rest_framework.throttling import UserRateThrottle
+from rest_framework.pagination import PageNumberPagination
 from django.utils import timezone
 from django.db.models import Q, Count, Avg, Prefetch
 from datetime import timedelta
+from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiParameter, OpenApiExample
 
 from .models import Notification, Message, SOS, Rating
 from .serializers import (
@@ -20,14 +22,38 @@ import logging
 logger = logging.getLogger(__name__)
 
 
+class StandardResultsPagination(PageNumberPagination):
+    page_size = 20
+    page_size_query_param = 'page_size'
+    max_page_size = 100
+
+
 class SOSRateThrottle(UserRateThrottle):
     """Limit SOS alerts to prevent abuse"""
     rate = '5/hour'
 
 
 class NotificationViewSet(viewsets.ModelViewSet):
+    """
+    Gextend_schema(
+        tags=['Notifications - Core'],
+        summary='Marquer notification comme lue',
+        description='Marque une notification comme lue',
+        responses={
+            200: OpenApiResponse(description='Marquée comme lue'),
+            404: OpenApiResponse(description='Non trouvée')
+        }
+    )
+    @estion des notifications
+    
+    Notifications push/in-app avec:
+    - Marquage comme lu
+    - Statistiques par type
+    - Filtrage par utilisateur
+    """
     serializer_class = NotificationSerializer
     permission_classes = [IsAuthenticated]
+    pagination_class = StandardResultsPagination
     
     def get_queryset(self):
         """Filtrer les notifications par utilisateur"""
@@ -35,7 +61,15 @@ class NotificationViewSet(viewsets.ModelViewSet):
     
     @action(detail=True, methods=['post'])
     def mark_read(self, request, pk=None):
-        """Marquer une notification comme lue"""
+     extend_schema(
+        tags=['Notifications - Core'],
+        summary='Marquer tous comme lus',
+        description='Marque toutes les notifications utilisateur comme lues',
+        responses={
+            200: OpenApiResponse(description='Toutes marquées comme lues')
+        }
+    )
+    @   """Marquer une notification comme lue"""
         notification = self.get_object()
         notification.mark_as_read()
         
@@ -43,7 +77,15 @@ class NotificationViewSet(viewsets.ModelViewSet):
             'message': 'Notification marquée comme lue',
             'notification': NotificationSerializer(notification).data
         })
-    
+    extend_schema(
+        tags=['Notifications - Core'],
+        summary='Notifications non lues',
+        description='Liste toutes les notifications non lues',
+        responses={
+            200: OpenApiResponse(description='Notifications non lues')
+        }
+    )
+    @
     @action(detail=False, methods=['post'])
     def mark_all_read(self, request):
         """Marquer toutes les notifications comme lues"""
@@ -58,7 +100,15 @@ class NotificationViewSet(viewsets.ModelViewSet):
         return Response({
             'message': f'{count} notification(s) marquée(s) comme lue(s)',
             'count': count
-        })
+     extend_schema(
+        tags=['Notifications - Core'],
+        summary='Statistiques de notifications',
+        description='Compte et statistiques par type',
+        responses={
+            200: OpenApiResponse(description='Statistiques')
+        }
+    )
+    @   })
     
     @action(detail=False, methods=['get'])
     def unread(self, request):
@@ -69,7 +119,16 @@ class NotificationViewSet(viewsets.ModelViewSet):
         )
         
         serializer = self.get_serializer(notifications, many=True)
-        return Response({
+    """
+    Gestion des messages
+    
+    Messaging utilisateur-utilisateur avec:
+    - Conversations filtrées
+    - Marquage comme lu
+    - Notifications automatiques
+    """
+    permission_classes = [IsAuthenticated]
+    pagination_class = StandardResultsPagination
             'count': notifications.count(),
             'notifications': serializer.data
         })
@@ -97,7 +156,16 @@ class MessageViewSet(viewsets.ModelViewSet):
     
     def get_serializer_class(self):
         if self.action == 'create':
-            return MessageCreateSerializer
+     extend_schema(
+        tags=['Notifications - Messaging'],
+        summary='Marquer message comme lu',
+        description='Marque un message reçu comme lu',
+        responses={
+            200: OpenApiResponse(description='Message marqué comme lu'),
+            403: OpenApiResponse(description='Non autorisé')
+        }
+    )
+    @       return MessageCreateSerializer
         return MessageSerializer
     
     def get_queryset(self):
@@ -231,10 +299,17 @@ class MessageViewSet(viewsets.ModelViewSet):
 
 class SOSViewSet(viewsets.ModelViewSet):
     """
-    ViewSet pour gérer les alertes SOS
+    Gestion des alertes SOS
+    
+    Alarmes d'urgence avec:
+    - Déclenchement instantané (Celery async)
+    - Résolution par admins
+    - Marquage de fausse alerte
+    - Limitation de débit 5/heure
     """
     permission_classes = [IsAuthenticated]
     throttle_classes = [SOSRateThrottle]
+    pagination_class = StandardResultsPagination
     
     def get_serializer_class(self):
         if self.action == 'create':
@@ -254,12 +329,43 @@ class SOSViewSet(viewsets.ModelViewSet):
         # Utilisateur voit ses propres alertes
         return SOS.objects.filter(user=user).select_related('location')
     
+    @extend_schema(
+        tags=['Notifications - SOS & Alerts'],
+        summary='Déclencher une alerte SOS',
+        description='Lance une alerte SOS immédiate (Celery async) - Limité à 5/heure',
+        request=SOSCreateSerializer,
+        examples=[
+            OpenApiExample(
+                'Trigger SOS',
+                value={
+                    "reason": "ACCIDENT",
+                    "location_lat": -4.321,
+                    "location_lng": 15.307,
+                    "description": "Hit by another vehicle"
+                }
+            )
+        ],
+        responses={
+            201: OpenApiResponse(description='Alerte SOS déclenchée'),
+            429: OpenApiResponse(description='Trop de demandes (5/heure)')
+        }
+    )
     def create(self, request, *args, **kwargs):
         """Déclencher une alerte SOS ASYNCHRONE (INSTANTANÉ)"""
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         
-        sos = serializer.save(user=request.user)
+     extend_schema(
+        tags=['Notifications - SOS & Alerts'],
+        summary='Résoudre une alerte SOS',
+        description='Marque une alerte comme résolue (admins uniquement)',
+        request=SOSResolveSerializer,
+        responses={
+            200: OpenApiResponse(description='Alerte résolue'),
+            400: OpenApiResponse(description='Déjà résolue')
+        }
+    )
+    @   sos = serializer.save(user=request.user)
         
         # Déclencher l'alerte de manière ASYNCHRONE et INSTANTANÉE
         # Utilise Celery pour notification immédiate sans bloquer la requête
@@ -273,7 +379,16 @@ class SOSViewSet(viewsets.ModelViewSet):
         
         return Response(
             {
-                **SOSSerializer(sos).data,
+     extend_schema(
+        tags=['Notifications - SOS & Alerts'],
+        summary='Marquer comme fausse alerte',
+        description='Annule une fausse alerte SOS',
+        responses={
+            200: OpenApiResponse(description='Marquée comme fausse'),
+            403: OpenApiResponse(description='Non autorisé')
+        }
+    )
+    @           **SOSSerializer(sos).data,
                 'alert_status': 'dispatched',
                 'message': 'Alerte SOS envoyée. Les administrateurs sont notifiés immédiatement.'
             },
@@ -306,11 +421,26 @@ class SOSViewSet(viewsets.ModelViewSet):
     
     @action(detail=True, methods=['post'])
     def false_alarm(self, request, pk=None):
-        """Marquer comme fausse alerte"""
+     extend_schema(
+        tags=['Notifications - SOS & Alerts'],
+        summary='Alertes SOS actives',
+        description='Toutes les alertes non résolues (admins)',
+        responses={
+            200: OpenApiResponse(description='Liste des alertes actives'),
+            403: OpenApiResponse(description='Admins uniquement')
+        }
+    )
+    @   """Marquer comme fausse alerte"""
         sos = self.get_object()
-        
-        # Seul l'utilisateur ou un admin peut marquer comme fausse alerte
-        if sos.user != request.user and not request.user.is_staff:
+    Gestion des évaluations
+    
+    Système de notation avec:
+    - Évaluations client→chauffeur et chauffeur→client
+    - Statistiques détaillées
+    - Historique des notes
+    """
+    permission_classes = [IsAuthenticated]
+    pagination_class = StandardResultsPaginationt request.user.is_staff:
             return Response(
                 {'error': 'Non autorisé'},
                 status=status.HTTP_403_FORBIDDEN
@@ -358,7 +488,27 @@ class RatingViewSet(viewsets.ModelViewSet):
             Q(rater=user) | Q(rated=user)
         ).select_related('rater', 'rated', 'ride', 'delivery')
     
-    def create(self, request, *args, **kwargs):
+    dextend_schema(
+        tags=['Notifications - Ratings & Feedback'],
+        summary='Mes évaluations reçues',
+        description='Toutes les notes que j\'ai reçues',
+        responses={
+            200: OpenApiResponse(description='Mes évaluations')
+        }
+    )
+    @extend_schema(
+        tags=['Notifications - Ratings & Feedback'],
+        summary='Statistiques d\'évaluation',
+        description='Moyenne, décompte et tendances des notes',
+        parameters=[
+            OpenApiParameter(name='user_id', description='ID utilisateur à vérifier (par défaut: vous-même)', required=False, type=int)
+        ],
+        responses={
+            200: OpenApiResponse(description='Statistiques de nota'),
+            404: OpenApiResponse(description='Utilisateur non trouvé')
+        }
+    )
+    @ef create(self, request, *args, **kwargs):
         """Créer une évaluation"""
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)

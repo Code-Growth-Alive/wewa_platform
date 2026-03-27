@@ -134,17 +134,64 @@ SIMPLE_JWT = {
     'TOKEN_TYPE_CLAIM': 'token_type',
 }
 
-# Swagger Settings for API v3
+# Swagger Settings for API v3 - Professional Documentation
 SPECTACULAR_SETTINGS = {
-    'TITLE': 'WEWA API',
-    'DESCRIPTION': 'WEWA motorcycle ride-hailing and delivery platform API',
+    'TITLE': 'WEWA Platform API',
+    'DESCRIPTION': '''
+    WEWA - Plateforme de taxi-moto et livraison en ligne
+    
+    ## Description Générale
+    API REST complète pour la gestion d'une plateforme de transport par taxi-moto et livraison.
+    
+    ## Couches Supportées
+    
+    ### 🎯 Web/Admin API (`/api/`)
+    Interface destinée aux administrateurs, propriétaires de véhicules et gestionnaires de flotte.
+    Accès complet aux tableaux de bord, statistiques et gestion opérationnelle.
+    
+    ### 📱 Mobile API (`/api/mobile/`)
+    Interface optimisée pour les applications mobiles (conducteurs, clients, admins mobiles).
+    Endpoints spécialisés pour chaque rôle avec données allégées et géolocalisation.
+    
+    ## Authentification
+    - Bearer Token JWT - Obtenu via `/auth/login` ou `/auth/register`
+    - Access Token: Valable 1 heure
+    - Refresh Token: Valable 7 jours
+    
+    ## Rôles Utilisateurs
+    - **CUSTOMER**: Client (passager)
+    - **DRIVER**: Conducteur de taxi-moto
+    - **OWNER**: Propriétaire de véhicule/flotte
+    - **ADMIN**: Administrateur système
+    
+    ## Structure des Réponses
+    
+    ### Succès
+    ```json
+    {
+        "data": {...},
+        "message": "Success message"
+    }
+    ```
+    
+    ### Erreur
+    ```json
+    {
+        "error": "Error message",
+        "details": {...}
+    }
+    ```
+    ''',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
+    'SERVE_PERMISSIONS': ['rest_framework.permissions.AllowAny'],
     
+    # Schema generation settings
     'COMPONENT_SPLIT_REQUEST': True,
+    'COMPONENT_NO_READ_ONLY_REQUIRED': True,
     'SCHEMA_PATH_PREFIX': '/api/',
     
-    # Separate schemas for mobile and web
+    # Method name mapping
     'SCHEMA_COERCE_METHOD_NAMES': {
         'retrieve': 'get',
         'list': 'list',
@@ -154,6 +201,7 @@ SPECTACULAR_SETTINGS = {
         'destroy': 'delete',
     },
     
+    # Swagger UI Settings
     'SWAGGER_UI_SETTINGS': {
         'deepLinking': True,
         'persistAuthorization': True,
@@ -161,8 +209,22 @@ SPECTACULAR_SETTINGS = {
         'filter': True,
         'tryItOutEnabled': True,
         'supportedSubmitMethods': ['get', 'post', 'put', 'delete', 'patch'],
+        'docExpansion': 'list',
+        'defaultModelsExpandDepth': 1,
+        'presets': [
+            'swaggerui/dist/swagger-ui.js',
+            'swaggerui/dist/swagger-ui-standalone-preset.js'
+        ]
     },
     
+    # ReDoc Settings
+    'REDOC_SETTINGS': {
+        'hideDownloadButton': False,
+        'expandSingleSchemaField': True,
+        'nativeScrollbars': True
+    },
+    
+    # Security & Authorization
     'SECURITY': [{'Bearer': []}],
     'APPEND_COMPONENTS': {
         'securitySchemes': {
@@ -170,24 +232,183 @@ SPECTACULAR_SETTINGS = {
                 'type': 'http',
                 'scheme': 'bearer',
                 'bearerFormat': 'JWT',
-                'description': 'JWT token obtained from login endpoint',
+                'description': 'JWT Bearer token from /auth/login endpoint - Format: Bearer <token>',
             }
         }
     },
     
-    # Tags for API organization
+    # Comprehensive Tag Organization by Domain
     'TAGS': [
-        {'name': 'Mobile Auth', 'description': 'Mobile authentication endpoints'},
-        {'name': 'Mobile Passenger', 'description': 'Mobile passenger/customer endpoints'},
-        {'name': 'Mobile - Drivers', 'description': 'Mobile driver endpoints'},
-        {'name': 'Mobile Rides', 'description': 'Mobile ride management'},
-        {'name': 'Web Auth', 'description': 'Web authentication endpoints'},
-        {'name': 'Users', 'description': 'User management'},
-        {'name': 'Rides', 'description': 'Ride management'},
-        {'name': 'Motorcycles', 'description': 'Motorcycle and fleet management'},
-        {'name': 'Payments', 'description': 'Payment and revenue management'},
-        {'name': 'Notifications', 'description': 'Notifications and messaging'},
+        # ========== AUTHENTICATION ==========
+        {
+            'name': 'Authentication - Web/Admin',
+            'description': '''Administration and web platform authentication
+            - User registration (all roles supported)
+            - Admin/Owner login
+            - Password management
+            - Token refresh'''
+        },
+        {
+            'name': 'Authentication - Mobile',
+            'description': '''Mobile applications authentication
+            - Register new user (mobile optimized)
+            - Login (all mobile roles)
+            - OTP verification
+            - Password recovery'''
+        },
+        
+        # ========== WEB/ADMIN USER MANAGEMENT ==========
+        {
+            'name': 'User Management - Core',
+            'description': 'User CRUD operations, profiles, and verification'
+        },
+        {
+            'name': 'User Management - Admin Functions',
+            'description': 'Admin verification, user statistics, and administrative controls'
+        },
+        {
+            'name': 'User Management - Profile',
+            'description': 'User profile management, notifications, and personal settings'
+        },
+        
+        # ========== MOBILE USER ENDPOINTS ==========
+        {
+            'name': 'Mobile - Passenger (Customer)',
+            'description': '''Passenger/customer mobile endpoints
+            - Profile management
+            - Trip history and statistics
+            - Emergency alerts
+            - Photo uploads'''
+        },
+        {
+            'name': 'Mobile - Driver',
+            'description': '''Driver mobile endpoints
+            - Driver profile and status
+            - Document uploads
+            - Availability toggle
+            - Ride requests management
+            - Driver activities and earnings'''
+        },
+        {
+            'name': 'Mobile - Admin',
+            'description': 'Mobile admin dashboard and settings'
+        },
+        
+        # ========== RIDES & DELIVERIES ==========
+        {
+            'name': 'Rides - Management (Web/Admin)',
+            'description': 'CRUD operations for rides - admin and web access'
+        },
+        {
+            'name': 'Rides - Mobile Operations',
+            'description': '''Mobile ride operations
+            - Create ride request
+            - View active rides
+            - Accept/Start/Complete rides
+            - Ride history
+            - Rating and feedback'''
+        },
+        {
+            'name': 'Deliveries - Management',
+            'description': 'Delivery operations and tracking'
+        },
+        
+        # ========== LOCATION & TRACKING ==========
+        {
+            'name': 'Location Services',
+            'description': '''Real-time location management
+            - Update driver location
+            - Track active rides
+            - Driver location query'''
+        },
+        
+        # ========== MOTORCYCLES & FLEET ==========
+        {
+            'name': 'Motorcycles - CRUD',
+            'description': 'Motorcycle registration and management'
+        },
+        {
+            'name': 'Motorcycles - Fleet Management',
+            'description': 'Fleet operations, assignments, and statistics'
+        },
+        {
+            'name': 'Motorcycles - Maintenance',
+            'description': 'Maintenance scheduling, tracking, and alerts'
+        },
+        
+        # ========== PAYMENTS & PRICING ==========
+        {
+            'name': 'Pricing & Estimates',
+            'description': '''Dynamic pricing calculation
+            - Price estimation for rides
+            - Distance-based pricing
+            - Dynamic demand pricing'''
+        },
+        {
+            'name': 'Payments - Transactions',
+            'description': 'Payment processing and transaction management'
+        },
+        {
+            'name': 'Payments - Revenue & Earnings',
+            'description': '''Revenue and earning reports
+            - Driver earnings (daily, weekly, monthly)
+            - Platform revenue
+            - Commission tracking'''
+        },
+        {
+            'name': 'Payments - Mobile Finance',
+            'description': 'Mobile-specific financial endpoints for drivers and platform'
+        },
+        {
+            'name': 'Payments - Configuration',
+            'description': 'Pricing configuration and business rules management'
+        },
+        
+        # ========== NOTIFICATIONS & MESSAGING ==========
+        {
+            'name': 'Notifications - Core',
+            'description': 'Push notifications and in-app notifications'
+        },
+        {
+            'name': 'Notifications - Messaging',
+            'description': 'Direct user-to-user messaging and conversations'
+        },
+        {
+            'name': 'Notifications - SOS & Alerts',
+            'description': 'Emergency SOS alerts and safety features'
+        },
+        {
+            'name': 'Notifications - Ratings & Feedback',
+            'description': 'User ratings, reviews, and feedback system'
+        },
+        
+        # ========== HISTORY & AUDIT ==========
+        {
+            'name': 'History & Audit Trail',
+            'description': 'Historical records and audit logs for compliance'
+        },
+        
+        # ========== SYSTEM & HEALTH ==========
+        {
+            'name': 'System - Health & Dashboard',
+            'description': 'System health checks and analytics dashboards'
+        },
     ],
+    
+    # Additional configuration
+    'ENUM_NAME_MAPPING': {
+        'UserRoleEnum': 'Role',
+        'RideStatusEnum': 'RideStatus',
+        'PaymentStatusEnum': 'PaymentStatus',
+    },
+    
+    'PREPROCESSING_HOOKS': [
+        'main.swagger_hooks.preprocess_schema_enum',
+    ],
+    
+    # Show operation IDs in documentation
+    'SHOW_OPERATION_IDS': True,
+    'SHOW_OPERATION_PARAMETERS': True,
 }
 
 
