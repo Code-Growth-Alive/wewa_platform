@@ -138,40 +138,41 @@ SIMPLE_JWT = {
 SPECTACULAR_SETTINGS = {
     'TITLE': 'WEWA Platform API',
     'DESCRIPTION': '''
-    WEWA Platform - Ride-sharing and Delivery Service
+    WEWA - Plateforme de taxi-moto et livraison en ligne
     
-    Complete REST API for managing a motorcycle taxi and delivery platform.
+    Description Générale
+    API REST complète pour la gestion d'une plateforme de transport par taxi-moto et livraison.
     
-    Supported API Layers
+    Couches Supportées
     
     Web/Admin API (/api/)
-    Interface for administrators, vehicle owners and fleet managers.
-    Full access to dashboards, statistics and operational management.
+    Interface destinée aux administrateurs, propriétaires de véhicules et gestionnaires de flotte.
+    Accès complet aux tableaux de bord, statistiques et gestion opérationnelle.
     
     Mobile API (/api/mobile/)
-    Optimized interface for mobile applications (drivers, customers, mobile admins).
-    Specialized endpoints for each role with lightweight data and geolocation.
+    Interface optimisée pour les applications mobiles (conducteurs, clients, admins mobiles).
+    Endpoints spécialisés pour chaque rôle avec données allégées et géolocalisation.
     
-    Authentication
-    Bearer Token JWT - Obtained via /auth/login or /auth/register
-    Access Token: Valid for 1 hour
-    Refresh Token: Valid for 7 days
+    Authentification
+    Bearer Token JWT - Obtenu via /auth/login ou /auth/register
+    Access Token : Valable 1 heure
+    Refresh Token : Valable 7 jours
     
-    User Roles
-    CUSTOMER: Passenger/Client
-    DRIVER: Motorcycle driver
-    OWNER: Vehicle/Fleet owner
-    ADMIN: System administrator
+    Rôles Utilisateurs
+    CUSTOMER : Client (passager)
+    DRIVER : Conducteur de taxi-moto
+    OWNER : Propriétaire de véhicule/flotte
+    ADMIN : Administrateur système
     
-    Response Structure
+    Structure des Réponses
     
-    Success
+    Succès
     {
         "data": {...},
         "message": "Success message"
     }
     
-    Error
+    Erreur
     {
         "error": "Error message",
         "details": {...}
