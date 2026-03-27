@@ -140,33 +140,33 @@ SPECTACULAR_SETTINGS = {
     'DESCRIPTION': '''
     WEWA - Plateforme de taxi-moto et livraison en ligne
     
-    ## Description Générale
+    Description Générale
     API REST complète pour la gestion d'une plateforme de transport par taxi-moto et livraison.
     
-    ## Couches Supportées
+    Couches Supportées
     
-    ### 🎯 Web/Admin API (`/api/`)
+    Web/Admin API (`/api/`)
     Interface destinée aux administrateurs, propriétaires de véhicules et gestionnaires de flotte.
     Accès complet aux tableaux de bord, statistiques et gestion opérationnelle.
     
-    ### 📱 Mobile API (`/api/mobile/`)
+    📱 Mobile API (`/api/mobile/`)
     Interface optimisée pour les applications mobiles (conducteurs, clients, admins mobiles).
     Endpoints spécialisés pour chaque rôle avec données allégées et géolocalisation.
     
-    ## Authentification
+    Authentification
     - Bearer Token JWT - Obtenu via `/auth/login` ou `/auth/register`
     - Access Token: Valable 1 heure
     - Refresh Token: Valable 7 jours
     
-    ## Rôles Utilisateurs
+    Rôles Utilisateurs
     - **CUSTOMER**: Client (passager)
     - **DRIVER**: Conducteur de taxi-moto
     - **OWNER**: Propriétaire de véhicule/flotte
     - **ADMIN**: Administrateur système
     
-    ## Structure des Réponses
+    Structure des Réponses
     
-    ### Succès
+    Succès
     ```json
     {
         "data": {...},
@@ -174,7 +174,7 @@ SPECTACULAR_SETTINGS = {
     }
     ```
     
-    ### Erreur
+    Erreur
     ```json
     {
         "error": "Error message",
