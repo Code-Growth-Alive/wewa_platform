@@ -398,10 +398,6 @@ SPECTACULAR_SETTINGS = {
         'PaymentStatusEnum': 'PaymentStatus',
     },
     
-    'PREPROCESSING_HOOKS': [
-        'main.swagger_hooks.preprocess_schema_enum',
-    ],
-    
     # Show operation IDs in documentation
     'SHOW_OPERATION_IDS': True,
     'SHOW_OPERATION_PARAMETERS': True,
