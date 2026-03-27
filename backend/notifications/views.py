@@ -3,6 +3,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from rest_framework.throttling import UserRateThrottle
+from drf_spectacular.utils import extend_schema, OpenApiExample, OpenApiParameter
 from django.utils import timezone
 from django.db.models import Q, Count, Avg, Prefetch
 from datetime import timedelta
@@ -107,6 +108,23 @@ class MessageViewSet(viewsets.ModelViewSet):
             Q(sender=user) | Q(recipient=user)
         ).select_related('sender', 'recipient', 'ride')
     
+    @extend_schema(
+        tags=['Notifications - Messaging'],
+        summary='Envoyer un message',
+        description='Envoyer un message à un utilisateur. Une notification est envoyée au destinataire.',
+        request=MessageCreateSerializer,
+        responses={201: MessageSerializer},
+        examples=[
+            OpenApiExample(
+                'Send Message',
+                value={
+                    'recipient': 2,
+                    'content': 'Message de test',
+                    'ride': None
+                }
+            )
+        ]
+    )
     def create(self, request, *args, **kwargs):
         """Envoyer un message asynchronously"""
         serializer = self.get_serializer(data=request.data)
@@ -130,6 +148,12 @@ class MessageViewSet(viewsets.ModelViewSet):
             status=status.HTTP_201_CREATED
         )
     
+    @extend_schema(
+        tags=['Notifications - Messaging'],
+        summary='Marquer un message comme lu',
+        description='Marquer un message reçu comme lu. Seul le destinataire peut effectuer cette action.',
+        responses={200: MessageSerializer}
+    )
     @action(detail=True, methods=['post'])
     def mark_read(self, request, pk=None):
         """Marquer un message comme lu"""
@@ -152,6 +176,12 @@ class MessageViewSet(viewsets.ModelViewSet):
             'data': MessageSerializer(message).data
         })
     
+    @extend_schema(
+        tags=['Notifications - Messaging'],
+        summary='Lister les conversations',
+        description='Obtenir la liste des conversations avec les compteurs de messages non lus.',
+        responses={200: ConversationSerializer(many=True)}
+    )
     @action(detail=False, methods=['get'])
     def conversations(self, request):
         """Liste des conversations avec nombre de messages non lus"""
@@ -254,6 +284,26 @@ class SOSViewSet(viewsets.ModelViewSet):
         # Utilisateur voit ses propres alertes
         return SOS.objects.filter(user=user).select_related('location')
     
+    @extend_schema(
+        tags=['Notifications - SOS & Alerts'],
+        summary='Déclencher une alerte SOS',
+        description='Déclencher une alerte SOS d\'urgence qui notifie immédiatement les administrateurs et les services de secours. Les alertes sont limitées à 5 par heure.',
+        request=SOSCreateSerializer,
+        responses={201: SOSSerializer},
+        examples=[
+            OpenApiExample(
+                'Trigger SOS Alert',
+                value={
+                    'location': {
+                        'latitude': -4.327,
+                        'longitude': 15.314,
+                        'address': 'Kinshasa, DRC'
+                    },
+                    'description': 'Accident grave'
+                }
+            )
+        ]
+    )
     def create(self, request, *args, **kwargs):
         """Déclencher une alerte SOS ASYNCHRONE (INSTANTANÉ)"""
         serializer = self.get_serializer(data=request.data)
@@ -280,6 +330,19 @@ class SOSViewSet(viewsets.ModelViewSet):
             status=status.HTTP_201_CREATED
         )
     
+    @extend_schema(
+        tags=['Notifications - SOS & Alerts'],
+        summary='Résoudre une alerte SOS',
+        description='Résoudre une alerte SOS active avec des notes de résolution. Admin uniquement.',
+        request=SOSResolveSerializer,
+        responses={200: SOSSerializer},
+        examples=[
+            OpenApiExample(
+                'Resolve SOS',
+                value={'notes': 'Client sécurisé et assisté'}
+            )
+        ]
+    )
     @action(detail=True, methods=['post'], permission_classes=[IsAdminUser])
     def resolve(self, request, pk=None):
         """Résoudre une alerte SOS (Admin uniquement)"""
@@ -304,6 +367,12 @@ class SOSViewSet(viewsets.ModelViewSet):
             'sos': SOSSerializer(sos).data
         })
     
+    @extend_schema(
+        tags=['Notifications - SOS & Alerts'],
+        summary='Marquer comme fausse alerte',
+        description='Marquer une alerte SOS comme fausse alerte par l\'utilisateur.',
+        responses={200: SOSSerializer}
+    )
     @action(detail=True, methods=['post'])
     def false_alarm(self, request, pk=None):
         """Marquer comme fausse alerte"""
@@ -325,6 +394,12 @@ class SOSViewSet(viewsets.ModelViewSet):
             'sos': SOSSerializer(sos).data
         })
     
+    @extend_schema(
+        tags=['Notifications - SOS & Alerts'],
+        summary='Obtenir les alertes SOS actives',
+        description='Récupérer toutes les alertes SOS actuelles non résolues. Admin uniquement.',
+        responses={200: SOSSerializer(many=True)}
+    )
     @action(detail=False, methods=['get'], permission_classes=[IsAdminUser])
     def active(self, request):
         """Obtenir toutes les alertes actives (Admin)"""

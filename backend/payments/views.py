@@ -2,6 +2,7 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
+from drf_spectacular.utils import extend_schema, OpenApiExample, OpenApiParameter
 from django.utils import timezone
 from django.db.models import Sum, Q
 from datetime import timedelta
@@ -60,6 +61,24 @@ class PricingViewSet(viewsets.ViewSet):
             )
         return config
     
+    @extend_schema(
+        tags=['Pricing & Estimates'],
+        summary='Calculer le prix de la course',
+        description='Calculer le prix dynamique pour une course en fonction de la distance, durée, conditions de trafic et niveau de demande.',
+        request=PriceCalculationRequestSerializer,
+        responses={200: PriceCalculationResponseSerializer},
+        examples=[
+            OpenApiExample(
+                'Calculate Price',
+                value={
+                    'distance_km': 10.5,
+                    'duration_min': 25,
+                    'traffic_condition': 'normal',
+                    'demand_level': 'normal'
+                }
+            )
+        ]
+    )
     @action(detail=False, methods=['post'])
     def calculate(self, request):
         """
@@ -96,6 +115,22 @@ class PricingViewSet(viewsets.ViewSet):
         response_serializer = PriceCalculationResponseSerializer(result)
         return Response(response_serializer.data)
     
+    @extend_schema(
+        tags=['Pricing & Estimates'],
+        summary='Calculer le prix avec détection automatique du trafic',
+        description='Calculer le prix en détectant automatiquement les conditions de trafic basées sur l\'heure actuelle.',
+        request=PriceEstimateRequestSerializer,
+        responses={200: PriceCalculationResponseSerializer},
+        examples=[
+            OpenApiExample(
+                'Auto Calculate Price',
+                value={
+                    'distance_km': 5.0,
+                    'demand_level': 'normal'
+                }
+            )
+        ]
+    )
     @action(detail=False, methods=['post'])
     def calculate_auto(self, request):
         """
