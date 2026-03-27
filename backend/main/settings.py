@@ -138,49 +138,44 @@ SIMPLE_JWT = {
 SPECTACULAR_SETTINGS = {
     'TITLE': 'WEWA Platform API',
     'DESCRIPTION': '''
-    WEWA - Plateforme de taxi-moto et livraison en ligne
+    WEWA Platform - Ride-sharing and Delivery Service
     
-    Description Générale
-    API REST complète pour la gestion d'une plateforme de transport par taxi-moto et livraison.
+    Complete REST API for managing a motorcycle taxi and delivery platform.
     
-    Couches Supportées
+    Supported API Layers
     
-    Web/Admin API (`/api/`)
-    Interface destinée aux administrateurs, propriétaires de véhicules et gestionnaires de flotte.
-    Accès complet aux tableaux de bord, statistiques et gestion opérationnelle.
+    Web/Admin API (/api/)
+    Interface for administrators, vehicle owners and fleet managers.
+    Full access to dashboards, statistics and operational management.
     
-    📱 Mobile API (`/api/mobile/`)
-    Interface optimisée pour les applications mobiles (conducteurs, clients, admins mobiles).
-    Endpoints spécialisés pour chaque rôle avec données allégées et géolocalisation.
+    Mobile API (/api/mobile/)
+    Optimized interface for mobile applications (drivers, customers, mobile admins).
+    Specialized endpoints for each role with lightweight data and geolocation.
     
-    Authentification
-    - Bearer Token JWT - Obtenu via `/auth/login` ou `/auth/register`
-    - Access Token: Valable 1 heure
-    - Refresh Token: Valable 7 jours
+    Authentication
+    Bearer Token JWT - Obtained via /auth/login or /auth/register
+    Access Token: Valid for 1 hour
+    Refresh Token: Valid for 7 days
     
-    Rôles Utilisateurs
-    - **CUSTOMER**: Client (passager)
-    - **DRIVER**: Conducteur de taxi-moto
-    - **OWNER**: Propriétaire de véhicule/flotte
-    - **ADMIN**: Administrateur système
+    User Roles
+    CUSTOMER: Passenger/Client
+    DRIVER: Motorcycle driver
+    OWNER: Vehicle/Fleet owner
+    ADMIN: System administrator
     
-    Structure des Réponses
+    Response Structure
     
-    Succès
-    ```json
+    Success
     {
         "data": {...},
         "message": "Success message"
     }
-    ```
     
-    Erreur
-    ```json
+    Error
     {
         "error": "Error message",
         "details": {...}
     }
-    ```
     ''',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
