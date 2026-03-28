@@ -1,0 +1,1469 @@
+====================================================================================================
+WEWA PLATFORM - MOBILE API ROUTES DOCUMENTATION
+====================================================================================================
+
+Total Mobile Routes: 48 (Core) + 30 (Additional Useful Routes) = 78 Total
+
+LAST UPDATED: 28 Mars 2026
+VERSION: 2.0.0 (Enhanced with Additional Useful Routes)
+BASE URL: http://localhost:8000/api/mobile/ or https://api.wewa-go.com/api/mobile/
+
+====================================================================================================
+TABLE OF CONTENTS
+====================================================================================================
+
+MOBILE-SPECIFIC ROUTES:
+1. Mobile - Admin (7 endpoints)
+2. Mobile - Drivers (10 endpoints)
+3. Mobile Auth (6 endpoints)
+4. Mobile Finance (5 endpoints)
+5. Mobile Passenger (7 endpoints)
+6. Mobile Payments (1 endpoints)
+7. Mobile Pricing (1 endpoints)
+8. Mobile Rides (8 endpoints)
+9. Mobile Tracking (3 endpoints)
+
+ADDITIONAL USEFUL ROUTES FOR MOBILE APPS:
+10. SOS/Emergency Alerts (8 endpoints)
+11. Messages/Chat (8 endpoints)
+12. Notifications (7 endpoints)
+13. Ratings/Reviews (5 endpoints)
+14. Pricing & Estimates (4 endpoints)
+15. User Profiles (3 endpoints)
+
+====================================================================================================
+GENERAL INFORMATION
+====================================================================================================
+
+AUTHENTICATION:
+  All mobile endpoints require JWT Bearer Token authentication.
+  Token obtained via: POST /api/mobile/auth/login
+  Access Token Lifetime: 1 hour
+  Refresh Token Lifetime: 7 days
+  Format: Authorization: Bearer <access_token>
+
+ROLES:
+  - CUSTOMER: Client/Passenger
+  - DRIVER: Motorcycle driver
+  - ADMIN: System administrator (mobile)
+
+PAGINATION:
+  Default: 20 items per page
+  Maximum: 100 items per page
+  Query parameter: ?page=1&page_size=20
+
+RESPONSE FORMAT:
+  Success (200, 201, etc.):
+  {
+    "data": {...},
+    "message": "Success message"
+  }
+
+  Error (400, 401, 403, 404, 500, etc.):
+  {
+    "error": "Error message",
+    "details": {...}
+  }
+
+====================================================================================================
+DETAILED DOCUMENTATION BY CATEGORY
+====================================================================================================
+
+
+
+====================================================================================================
+CATEGORY: Mobile - Admin
+====================================================================================================
+
+[1] GET /api/mobile/admin/drivers
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Get All Drivers
+
+DESCRIPTION:
+  Retrieve list of all drivers with optional filtering (admin only)
+
+OPERATION ID: mobile_admin_drivers_retrieve
+
+PARAMETERS:
+  limit (query) - Limit number of results (default: 50)
+  status (query) - Filter by status: all, verified, unverified, active, suspended
+
+RESPONSE CODES: 200, 403
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[2] PUT /api/mobile/admin/drivers/{driver_id}/suspend
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Suspend/Unsuspend Driver
+
+DESCRIPTION:
+  Suspend or unsuspend a driver account (admin only)
+
+OPERATION ID: mobile_admin_drivers_suspend_update
+
+PARAMETERS:
+  driver_id (path) [REQUIRED]
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 403, 404
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[3] PUT /api/mobile/admin/drivers/{driver_id}/validate
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Validate Driver
+
+DESCRIPTION:
+  Verify and validate a driver account (admin only)
+
+OPERATION ID: mobile_admin_drivers_validate_update
+
+PARAMETERS:
+  driver_id (path) [REQUIRED]
+
+RESPONSE CODES: 200, 403, 404
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[4] GET /api/mobile/admin/rides
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Get All Rides
+
+DESCRIPTION:
+  Retrieve list of all rides with optional filtering (admin only)
+
+OPERATION ID: mobile_admin_rides_retrieve
+
+PARAMETERS:
+  days (query) - Filter by last N days (default: 7)
+  limit (query) - Limit number of results (default: 100)
+  status (query) - Filter by status: all, pending, accepted, in_progress, completed, cancelled
+
+RESPONSE CODES: 200, 403
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[5] PUT /api/mobile/admin/settings/commission
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Update Commission Settings
+
+DESCRIPTION:
+  Update revenue split percentages (admin only)
+
+OPERATION ID: mobile_admin_settings_commission_update
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 400, 403
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[6] PUT /api/mobile/admin/settings/pricing
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Update Pricing Settings
+
+DESCRIPTION:
+  Update platform pricing configuration (admin only)
+
+OPERATION ID: mobile_admin_settings_pricing_update
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 403
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[7] GET /api/mobile/admin/statistics
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Get Platform Statistics
+
+DESCRIPTION:
+  Retrieve comprehensive platform statistics (admin only)
+
+OPERATION ID: mobile_admin_statistics_retrieve
+
+RESPONSE CODES: 200, 403
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+
+
+====================================================================================================
+CATEGORY: Mobile - Drivers
+====================================================================================================
+
+[8] POST /api/mobile/drivers/accept-ride
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Accept Ride Request
+
+DESCRIPTION:
+  Driver accepts a pending ride request
+
+OPERATION ID: mobile_drivers_accept_ride_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 400, 403, 404
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[9] GET /api/mobile/drivers/activities
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Get Driver Activities
+
+DESCRIPTION:
+  Retrieve driver's ride history and activity log
+
+OPERATION ID: mobile_drivers_activities_retrieve
+
+RESPONSE CODES: 200, 403
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[10] POST /api/mobile/drivers/confirm-code
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Confirm Pickup/Dropoff Code
+
+DESCRIPTION:
+  Driver confirms customer's pickup or dropoff verification code
+
+OPERATION ID: mobile_drivers_confirm_code_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 400, 403, 404
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[11] GET /api/mobile/drivers/me
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Get Driver Profile
+
+DESCRIPTION:
+  Retrieve current authenticated driver's profile information
+
+OPERATION ID: mobile_drivers_me_retrieve
+
+RESPONSE CODES: 200, 403
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[12] PUT /api/mobile/drivers/me/update
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Update Driver Profile
+
+DESCRIPTION:
+  Update current authenticated driver's profile information
+
+OPERATION ID: mobile_drivers_me_update_update
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 403
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[13] POST /api/mobile/drivers/reject-ride
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Reject Ride Request
+
+DESCRIPTION:
+  Driver rejects a pending ride request
+
+OPERATION ID: mobile_drivers_reject_ride_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 400, 403, 404
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[14] GET /api/mobile/drivers/requests
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Get Pending Ride Requests
+
+DESCRIPTION:
+  Retrieve list of pending ride requests available for the driver
+
+OPERATION ID: mobile_drivers_requests_retrieve
+
+RESPONSE CODES: 200, 403
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[15] GET /api/mobile/drivers/revenues
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Get Driver Revenues
+
+DESCRIPTION:
+  Retrieve driver's revenue summary including breakdown by ride type
+
+OPERATION ID: mobile_drivers_revenues_retrieve
+
+RESPONSE CODES: 200, 403
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[16] POST /api/mobile/drivers/toggle-availability
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Toggle Driver Availability
+
+DESCRIPTION:
+  Switch driver status between online (available) and offline (unavailable)
+
+OPERATION ID: mobile_drivers_toggle_availability_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 403
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[17] POST /api/mobile/drivers/upload-documents
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Upload Driver Documents
+
+DESCRIPTION:
+  Upload driver documents such as license photo or vehicle registration
+
+OPERATION ID: mobile_drivers_upload_documents_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 400, 403
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+
+
+====================================================================================================
+CATEGORY: Mobile Auth
+====================================================================================================
+
+[18] POST /api/mobile/auth/forgot-password
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Request password reset
+
+DESCRIPTION:
+  Generate OTP for password reset (OTP returned in response)
+
+OPERATION ID: mobile_auth_forgot_password_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 404
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[19] POST /api/mobile/auth/login
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Login CUSTOMER/DRIVER and get OTP
+
+DESCRIPTION:
+  Authenticate customer or driver with username/phone and password, then receive OTP for
+  verification
+
+OPERATION ID: mobile_auth_login_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 401
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[20] POST /api/mobile/auth/logout
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Logout user
+
+DESCRIPTION:
+  Blacklist the refresh token to logout
+
+OPERATION ID: mobile_auth_logout_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 205, 400
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[21] POST /api/mobile/auth/register
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Register new user
+
+DESCRIPTION:
+  Create a new user account for mobile app
+
+OPERATION ID: mobile_auth_register_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 201, 400
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[22] POST /api/mobile/auth/reset-password
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Reset password with OTP
+
+DESCRIPTION:
+  Reset user password after verifying OTP
+
+OPERATION ID: mobile_auth_reset_password_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 400
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[23] POST /api/mobile/auth/verify-otp
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Verify OTP and complete login
+
+DESCRIPTION:
+  Verify OTP code to complete authentication and receive JWT tokens
+
+OPERATION ID: mobile_auth_verify_otp_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 400
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+
+
+====================================================================================================
+CATEGORY: Mobile Finance
+====================================================================================================
+
+[24] GET /api/mobile/finance/driver/daily
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Get driver daily earnings
+
+DESCRIPTION:
+  Get driver's earnings for today. Driver only.
+
+OPERATION ID: mobile_finance_driver_daily_retrieve
+
+RESPONSE CODES: 200, 403, 404
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[25] GET /api/mobile/finance/driver/monthly
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Get driver monthly earnings
+
+DESCRIPTION:
+  Get driver's earnings for current month. Driver only.
+
+OPERATION ID: mobile_finance_driver_monthly_retrieve
+
+RESPONSE CODES: 200, 403, 404
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[26] GET /api/mobile/finance/driver/weekly
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Get driver weekly earnings
+
+DESCRIPTION:
+  Get driver's earnings for the current week (last 7 days). Driver only.
+
+OPERATION ID: mobile_finance_driver_weekly_retrieve
+
+RESPONSE CODES: 200, 403, 404
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[27] GET /api/mobile/finance/platform/daily
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Get platform daily revenue
+
+DESCRIPTION:
+  Get platform's revenue for a specific day. Admin only.
+
+OPERATION ID: mobile_finance_platform_daily_retrieve
+
+RESPONSE CODES: 200, 403
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[28] GET /api/mobile/finance/platform/total
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Get platform total revenue
+
+DESCRIPTION:
+  Get platform's total cumulative revenue. Admin only.
+
+OPERATION ID: mobile_finance_platform_total_retrieve
+
+RESPONSE CODES: 200, 403
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+
+
+====================================================================================================
+CATEGORY: Mobile Passenger
+====================================================================================================
+
+[29] GET /api/mobile/passengers/activities
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Get passenger activities
+
+DESCRIPTION:
+  Get list of all rides and deliveries for the passenger
+
+OPERATION ID: mobile_passengers_activities_list
+
+RESPONSE CODES: 200, 403
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[30] POST /api/mobile/passengers/emergency-alert
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Create emergency alert
+
+DESCRIPTION:
+  Create an SOS emergency alert for the passenger
+
+OPERATION ID: mobile_passengers_emergency_alert_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 201, 400
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[31] GET /api/mobile/passengers/me
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Get passenger profile
+
+DESCRIPTION:
+  Get current passenger (customer) profile information
+
+OPERATION ID: mobile_passengers_me_retrieve
+
+RESPONSE CODES: 200, 403, 404
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[32] PUT /api/mobile/passengers/me
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Update passenger profile
+
+DESCRIPTION:
+  Update passenger (customer) profile information
+
+OPERATION ID: mobile_passengers_me_update
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 400, 403
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[33] POST /api/mobile/passengers/report-problem
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Report a problem
+
+DESCRIPTION:
+  Report a problem or issue - sends message to admins with ride/delivery, driver, motorcycle, and
+  owner details
+
+OPERATION ID: mobile_passengers_report_problem_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 201, 400
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[34] GET /api/mobile/passengers/statistics
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Get passenger statistics
+
+DESCRIPTION:
+  Get statistics for the passenger including rides, spending, and ratings
+
+OPERATION ID: mobile_passengers_statistics_retrieve
+
+RESPONSE CODES: 200, 403
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[35] POST /api/mobile/passengers/upload-photo
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Upload passenger photo
+
+DESCRIPTION:
+  Upload or update passenger profile photo
+
+OPERATION ID: mobile_passengers_upload_photo_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 400, 403
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+
+
+====================================================================================================
+CATEGORY: Mobile Payments
+====================================================================================================
+
+[36] POST /api/mobile/payments/confirm
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Confirm payment for completed ride
+
+DESCRIPTION:
+  Customer confirms that payment has been made for a completed ride.         This sends a
+  notification to the driver.                  Required:         - User must be a customer
+  - Ride must belong to the customer         - Ride status must be COMPLETED
+
+OPERATION ID: mobile_payments_confirm_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 400, 403, 404
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+
+
+====================================================================================================
+CATEGORY: Mobile Pricing
+====================================================================================================
+
+[37] POST /api/mobile/pricing/estimate
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Estimate ride price
+
+DESCRIPTION:
+  Get price estimation for a ride based on:         - Distance in kilometers         - Duration in
+  minutes (optional)         - Service type (standard, premium, economique)                  The
+  price is automatically adjusted based on:         - Current traffic conditions         - Time of
+  day         - Service type multiplier
+
+OPERATION ID: mobile_pricing_estimate_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 400, 401
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+
+
+====================================================================================================
+CATEGORY: Mobile Rides
+====================================================================================================
+
+[38] GET /api/mobile/rides/active
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Get active rides
+
+DESCRIPTION:
+  Get pending, accepted, or in-progress rides for the user
+
+OPERATION ID: mobile_rides_active_list
+
+RESPONSE CODES: 200, 403
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[39] POST /api/mobile/rides/cancel
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Cancel a ride
+
+DESCRIPTION:
+  Cancel a pending or accepted ride
+
+OPERATION ID: mobile_rides_cancel_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 400, 403, 404
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[40] POST /api/mobile/rides/complete
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Complete a ride
+
+DESCRIPTION:
+  Driver completes a ride in progress
+
+OPERATION ID: mobile_rides_complete_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 400, 403, 404
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[41] POST /api/mobile/rides/create
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Create a new ride
+
+DESCRIPTION:
+  Request a new ride from pickup to destination location. Distance can be provided by mobile app
+  or will be calculated on server.
+
+OPERATION ID: mobile_rides_create_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 201, 400, 403
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[42] POST /api/mobile/rides/driver-arrived
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Notify driver arrival at pickup
+
+DESCRIPTION:
+  Driver notifies that they have arrived at the pickup location.         This sends a notification
+  to the customer.                  Required:         - User must be a driver         - Ride must
+  be assigned to the driver         - Ride status must be ACCEPTED
+
+OPERATION ID: mobile_rides_driver_arrived_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 400, 403, 404
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[43] GET /api/mobile/rides/history
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Get ride history
+
+DESCRIPTION:
+  Get completed and cancelled rides for the user
+
+OPERATION ID: mobile_rides_history_list
+
+RESPONSE CODES: 200, 403
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[44] POST /api/mobile/rides/start
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Start a ride
+
+DESCRIPTION:
+  Driver starts an accepted ride
+
+OPERATION ID: mobile_rides_start_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 400, 403, 404
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[45] GET /api/mobile/rides/{ride_id}
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Get ride details
+
+DESCRIPTION:
+  Get details of a specific ride
+
+OPERATION ID: mobile_rides_retrieve
+
+PARAMETERS:
+  ride_id (path) [REQUIRED]
+
+RESPONSE CODES: 200, 403, 404
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+
+
+====================================================================================================
+CATEGORY: Mobile Tracking
+====================================================================================================
+
+[46] GET /api/mobile/location/driver/{driver_id}
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Get driver location
+
+DESCRIPTION:
+  Get driver's current GPS location with metadata.                  **Features:**         - Fast
+  retrieval using cache (if available)         - Falls back to database if cache miss         -
+  Includes speed, heading, accuracy if available         - Shows last update timestamp
+  **Access Control:**         - Admins: Can view any driver location         - Customers: Can only
+  view location of driver assigned to their active ride         - Drivers: Can only view their own
+  location
+
+OPERATION ID: mobile_location_driver_retrieve
+
+PARAMETERS:
+  driver_id (path) - ID of the driver [REQUIRED]
+
+RESPONSE CODES: 200, 403, 404
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[47] GET /api/mobile/location/ride/{ride_id}
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Get ride location data
+
+DESCRIPTION:
+  Get location data for a ride including pickup, destination, and current driver location
+
+OPERATION ID: mobile_location_ride_retrieve
+
+PARAMETERS:
+  ride_id (path) [REQUIRED]
+
+RESPONSE CODES: 200, 403, 404
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[48] POST /api/mobile/location/update
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Update driver location
+
+DESCRIPTION:
+  Update driver's current GPS location with optional metadata.                  **Features:**
+  - Validates GPS coordinates         - Warns if location is outside DRC bounds         - Stores
+  location in database         - Caches location for quick retrieval (5 minutes)         - Updates
+  timestamp         - Supports optional metadata (speed, heading, altitude)
+  **Usage:**         - Call this endpoint every 10-30 seconds while driver is available         -
+  Include speed and heading when available for better tracking         - Accuracy helps filter out
+  GPS errors                  **Requirements:**         - User must be a driver         -
+  Latitude: -90 to 90         - Longitude: -180 to 180
+
+OPERATION ID: mobile_location_update_create
+
+REQUEST BODY: Yes (JSON format)
+
+RESPONSE CODES: 200, 400, 403, 404
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+
+
+
+====================================================================================================
+SUMMARY STATISTICS
+====================================================================================================
+
+Total Mobile Endpoints Documented: 48
+
+Distribution by HTTP Method:
+  GET: 20 endpoints
+  POST: 22 endpoints
+  PUT:  6 endpoints
+
+Distribution by Category/Tag:
+  Mobile - Admin:  7 endpoints
+  Mobile - Drivers: 10 endpoints
+  Mobile Auth:  6 endpoints
+  Mobile Finance:  5 endpoints
+  Mobile Passenger:  7 endpoints
+  Mobile Payments:  1 endpoints
+  Mobile Pricing:  1 endpoints
+  Mobile Rides:  8 endpoints
+  Mobile Tracking:  3 endpoints
+
+====================================================================================================
+QUICK REFERENCE - ALL MOBILE ROUTES
+====================================================================================================
+
+ 1. [GET ] /api/mobile/admin/drivers                          - Get All Drivers
+ 2. [PUT ] /api/mobile/admin/drivers/{driver_id}/suspend      - Suspend/Unsuspend Driver
+ 3. [PUT ] /api/mobile/admin/drivers/{driver_id}/validate     - Validate Driver
+ 4. [GET ] /api/mobile/admin/rides                            - Get All Rides
+ 5. [PUT ] /api/mobile/admin/settings/commission              - Update Commission Settings
+ 6. [PUT ] /api/mobile/admin/settings/pricing                 - Update Pricing Settings
+ 7. [GET ] /api/mobile/admin/statistics                       - Get Platform Statistics
+ 8. [POST] /api/mobile/drivers/accept-ride                    - Accept Ride Request
+ 9. [GET ] /api/mobile/drivers/activities                     - Get Driver Activities
+10. [POST] /api/mobile/drivers/confirm-code                   - Confirm Pickup/Dropoff Code
+11. [GET ] /api/mobile/drivers/me                             - Get Driver Profile
+12. [PUT ] /api/mobile/drivers/me/update                      - Update Driver Profile
+13. [POST] /api/mobile/drivers/reject-ride                    - Reject Ride Request
+14. [GET ] /api/mobile/drivers/requests                       - Get Pending Ride Requests
+15. [GET ] /api/mobile/drivers/revenues                       - Get Driver Revenues
+16. [POST] /api/mobile/drivers/toggle-availability            - Toggle Driver Availability
+17. [POST] /api/mobile/drivers/upload-documents               - Upload Driver Documents
+18. [POST] /api/mobile/auth/forgot-password                   - Request password reset
+19. [POST] /api/mobile/auth/login                             - Login CUSTOMER/DRIVER and get OTP
+20. [POST] /api/mobile/auth/logout                            - Logout user
+21. [POST] /api/mobile/auth/register                          - Register new user
+22. [POST] /api/mobile/auth/reset-password                    - Reset password with OTP
+23. [POST] /api/mobile/auth/verify-otp                        - Verify OTP and complete login
+24. [GET ] /api/mobile/finance/driver/daily                   - Get driver daily earnings
+25. [GET ] /api/mobile/finance/driver/monthly                 - Get driver monthly earnings
+26. [GET ] /api/mobile/finance/driver/weekly                  - Get driver weekly earnings
+27. [GET ] /api/mobile/finance/platform/daily                 - Get platform daily revenue
+28. [GET ] /api/mobile/finance/platform/total                 - Get platform total revenue
+29. [GET ] /api/mobile/passengers/activities                  - Get passenger activities
+30. [POST] /api/mobile/passengers/emergency-alert             - Create emergency alert
+31. [GET ] /api/mobile/passengers/me                          - Get passenger profile
+32. [PUT ] /api/mobile/passengers/me                          - Update passenger profile
+33. [POST] /api/mobile/passengers/report-problem              - Report a problem
+34. [GET ] /api/mobile/passengers/statistics                  - Get passenger statistics
+35. [POST] /api/mobile/passengers/upload-photo                - Upload passenger photo
+36. [POST] /api/mobile/payments/confirm                       - Confirm payment for completed ride
+37. [POST] /api/mobile/pricing/estimate                       - Estimate ride price
+38. [GET ] /api/mobile/rides/active                           - Get active rides
+39. [POST] /api/mobile/rides/cancel                           - Cancel a ride
+40. [POST] /api/mobile/rides/complete                         - Complete a ride
+41. [POST] /api/mobile/rides/create                           - Create a new ride
+42. [POST] /api/mobile/rides/driver-arrived                   - Notify driver arrival at pickup
+43. [GET ] /api/mobile/rides/history                          - Get ride history
+44. [POST] /api/mobile/rides/start                            - Start a ride
+45. [GET ] /api/mobile/rides/{ride_id}                        - Get ride details
+46. [GET ] /api/mobile/location/driver/{driver_id}            - Get driver location
+47. [GET ] /api/mobile/location/ride/{ride_id}                - Get ride location data
+48. [POST] /api/mobile/location/update                        - Update driver location
+
+================================================================================
+====================================================================================================
+ADDITIONAL USEFUL ROUTES FOR MOBILE APPS (SECTIONS 10-15)
+====================================================================================================
+
+These routes are part of the main API (/api/) but are essential for mobile app functionality.
+They provide critical services like emergency alerts, messaging, notifications, ratings, and pricing calculations.
+
+BASE URL: http://localhost:8000/api/ or https://api.wewa-go.com/api/
+
+====================================================================================================
+10. SOS/EMERGENCY ALERTS (7 endpoints)
+====================================================================================================
+
+These endpoints handle emergency alert creation, management, and resolution for user safety.
+
+  POST   /api/sos/
+  Summary: Create SOS/Emergency Alert
+  Description: Create a new emergency alert with user location and emergency details
+  Operation ID: sos_create
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - location_latitude (query) [REQUIRED]
+    - location_longitude (query) [REQUIRED]
+    - emergency_type (query) [optional]
+    - description (query) [optional]
+  Possible Responses: 201, 400, 401, 403
+
+  GET    /api/sos/
+  Summary: List SOS Alerts
+  Description: Get list of all SOS/emergency alerts
+  Operation ID: sos_list
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - ordering (query) [optional]
+    - page (query) [optional]
+    - page_size (query) [optional]
+    - search (query) [optional]
+  Possible Responses: 200, 401, 403
+
+  GET    /api/sos/active/
+  Summary: Get Active SOS Alerts
+  Description: Get currently active emergency alerts requiring immediate response
+  Operation ID: sos_active
+  Authentication: Required (JWT Bearer)
+  Possible Responses: 200, 401, 403
+
+  GET    /api/sos/{id}/
+  Summary: Get SOS Alert Details
+  Description: Retrieve detailed information about a specific emergency alert
+  Operation ID: sos_retrieve
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - id (path) [REQUIRED]
+  Possible Responses: 200, 401, 403, 404
+
+  POST   /api/sos/{id}/resolve/
+  Summary: Resolve SOS Alert
+  Description: Mark an emergency alert as resolved/handled
+  Operation ID: sos_resolve
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - id (path) [REQUIRED]
+  Possible Responses: 200, 400, 401, 403, 404
+
+  POST   /api/sos/{id}/false_alarm/
+  Summary: Report False Alarm
+  Description: Mark an emergency alert as false alarm
+  Operation ID: sos_false_alarm
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - id (path) [REQUIRED]
+  Possible Responses: 200, 400, 401, 403, 404
+
+  GET    /api/profile/sos-alerts/
+  Summary: Get User SOS Alerts
+  Description: Get all SOS alerts triggered by the current user
+  Operation ID: profile_sos_alerts
+  Authentication: Required (JWT Bearer)
+  Possible Responses: 200, 401, 403
+
+  POST   /api/profile/trigger-sos/
+  Summary: Trigger Emergency SOS
+  Description: Quick trigger for emergency SOS with current location
+  Operation ID: profile_trigger_sos
+  Authentication: Required (JWT Bearer)
+  Possible Responses: 201, 400, 401, 403
+
+====================================================================================================
+11. MESSAGES/CHAT (7 endpoints)
+====================================================================================================
+
+These endpoints handle direct messaging and chat conversations between users.
+
+  GET    /api/messages/
+  Summary: List Messages
+  Description: Get list of all messages for the current user
+  Operation ID: message_list
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - ordering (query) [optional]
+    - page (query) [optional]
+    - page_size (query) [optional]
+    - search (query) [optional]
+  Possible Responses: 200, 401, 403
+
+  POST   /api/messages/
+  Summary: Send Message
+  Description: Create and send a new message to a recipient
+  Operation ID: message_create
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - recipient_id (query) [REQUIRED]
+    - body (query) [REQUIRED]
+    - subject (query) [optional]
+  Possible Responses: 201, 400, 401, 403
+
+  GET    /api/messages/conversations/
+  Summary: Get Conversations
+  Description: Get list of all conversations with unique recipients
+  Operation ID: message_conversations_list
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - page (query) [optional]
+    - page_size (query) [optional]
+  Possible Responses: 200, 401, 403
+
+  GET    /api/messages/conversation_with/
+  Summary: Get Conversation with User
+  Description: Get all messages in a conversation with a specific user
+  Operation ID: message_conversation_with
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - user_id (query) [REQUIRED]
+    - page (query) [optional]
+    - page_size (query) [optional]
+  Possible Responses: 200, 401, 403
+
+  GET    /api/messages/{id}/
+  Summary: Get Message Details
+  Description: Retrieve full details of a specific message
+  Operation ID: message_retrieve
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - id (path) [REQUIRED]
+  Possible Responses: 200, 401, 403, 404
+
+  POST   /api/messages/{id}/mark_read/
+  Summary: Mark Message as Read
+  Description: Mark a message as read
+  Operation ID: message_mark_read
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - id (path) [REQUIRED]
+  Possible Responses: 200, 400, 401, 403, 404
+
+  GET    /api/profile/messages/
+  Summary: Get Profile Messages
+  Description: Get messages from user profile context
+  Operation ID: profile_messages
+  Authentication: Required (JWT Bearer)
+  Possible Responses: 200, 401, 403
+
+  POST   /api/profile/send-message/
+  Summary: Send Message from Profile
+  Description: Send message from profile view
+  Operation ID: profile_send_message
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - recipient_id (query) [REQUIRED]
+    - message (query) [REQUIRED]
+  Possible Responses: 201, 400, 401, 403
+
+====================================================================================================
+12. NOTIFICATIONS (6 endpoints)
+====================================================================================================
+
+These endpoints manage in-app notifications and alerts for users about rides, payments, and system events.
+
+  GET    /api/notifications/
+  Summary: List Notifications
+  Description: Get list of notifications for the current user
+  Operation ID: notification_list
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - ordering (query) [optional]
+    - page (query) [optional]
+    - page_size (query) [optional]
+  Possible Responses: 200, 401, 403
+
+  POST   /api/notifications/
+  Summary: Create Notification
+  Description: Create a new notification (admin only)
+  Operation ID: notification_create
+  Authentication: Required (JWT Bearer)
+  Possible Responses: 201, 400, 401, 403
+
+  GET    /api/notifications/unread/
+  Summary: Get Unread Notifications
+  Description: Get count of unread notifications for current user
+  Operation ID: notification_unread
+  Authentication: Required (JWT Bearer)
+  Possible Responses: 200, 401, 403
+
+  GET    /api/notifications/stats/
+  Summary: Get Notification Statistics
+  Description: Get notification statistics (read/unread counts)
+  Operation ID: notification_stats
+  Authentication: Required (JWT Bearer)
+  Possible Responses: 200, 401, 403
+
+  GET    /api/notifications/{id}/
+  Summary: Get Notification Details
+  Description: Retrieve details of a specific notification
+  Operation ID: notification_retrieve
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - id (path) [REQUIRED]
+  Possible Responses: 200, 401, 403, 404
+
+  POST   /api/notifications/{id}/mark_read/
+  Summary: Mark Notification as Read
+  Description: Mark a notification as read
+  Operation ID: notification_mark_read
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - id (path) [REQUIRED]
+  Possible Responses: 200, 400, 401, 403, 404
+
+  POST   /api/notifications/mark_all_read/
+  Summary: Mark All Notifications as Read
+  Description: Mark all notifications as read for current user
+  Operation ID: notification_mark_all_read
+  Authentication: Required (JWT Bearer)
+  Possible Responses: 200, 400, 401, 403
+
+====================================================================================================
+13. RATINGS/REVIEWS (4 endpoints)
+====================================================================================================
+
+These endpoints allow users to rate and review rides, drivers, and passengers.
+
+  GET    /api/ratings/
+  Summary: List Ratings
+  Description: Get list of all ratings in the system
+  Operation ID: rating_list
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - ordering (query) [optional]
+    - page (query) [optional]
+    - page_size (query) [optional]
+  Possible Responses: 200, 401, 403
+
+  POST   /api/ratings/
+  Summary: Create Rating
+  Description: Create a new rating/review for a ride or user
+  Operation ID: rating_create
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - rated_user_id (query) [REQUIRED]
+    - score (query) [REQUIRED]
+    - comment (query) [optional]
+    - ride_id (query) [optional]
+  Possible Responses: 201, 400, 401, 403
+
+  GET    /api/ratings/my_ratings/
+  Summary: Get User Ratings
+  Description: Get all ratings given by or received by the current user
+  Operation ID: rating_my_ratings
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - page (query) [optional]
+    - page_size (query) [optional]
+  Possible Responses: 200, 401, 403
+
+  GET    /api/ratings/stats/
+  Summary: Get Rating Statistics
+  Description: Get statistical summary of ratings (average score, count, etc.)
+  Operation ID: rating_stats
+  Authentication: Required (JWT Bearer)
+  Possible Responses: 200, 401, 403
+
+  GET    /api/ratings/{id}/
+  Summary: Get Rating Details
+  Description: Retrieve full details of a specific rating
+  Operation ID: rating_retrieve
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - id (path) [REQUIRED]
+  Possible Responses: 200, 401, 403, 404
+
+====================================================================================================
+14. PRICING & ESTIMATES (4 endpoints)
+====================================================================================================
+
+These endpoints provide pricing calculations and ride cost estimations based on distance and location.
+
+  POST   /api/pricing/calculate/
+  Summary: Calculate Pricing
+  Description: Calculate fare for a ride based on distance, location, and current pricing config
+  Operation ID: pricing_calculate
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - from_latitude (query) [REQUIRED]
+    - from_longitude (query) [REQUIRED]
+    - to_latitude (query) [REQUIRED]
+    - to_longitude (query) [REQUIRED]
+    - vehicle_type (query) [optional]
+    - surge_multiplier (query) [optional]
+  Possible Responses: 200, 400, 401, 403
+
+  POST   /api/pricing/calculate_auto/
+  Summary: Calculate Auto Pricing
+  Description: Automatically calculate pricing with best matching configuration
+  Operation ID: pricing_calculate_auto
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - from_latitude (query) [REQUIRED]
+    - from_longitude (query) [REQUIRED]
+    - to_latitude (query) [REQUIRED]
+    - to_longitude (query) [REQUIRED]
+  Possible Responses: 200, 400, 401, 403
+
+  POST   /api/mobile/pricing/estimate
+  Summary: Estimate Mobile Ride Price
+  Description: Get price estimate for a ride via mobile app
+  Operation ID: mobile_pricing_estimate
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - distance (query) [REQUIRED]
+    - pickup_location (query) [REQUIRED]
+    - dropoff_location (query) [REQUIRED]
+  Possible Responses: 200, 400, 401, 403
+
+  POST   /api/rides/estimate_price/
+  Summary: Estimate Ride Price
+  Description: Get price estimate before ride creation
+  Operation ID: rides_estimate_price
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - from_latitude (query) [REQUIRED]
+    - from_longitude (query) [REQUIRED]
+    - to_latitude (query) [REQUIRED]
+    - to_longitude (query) [REQUIRED]
+  Possible Responses: 200, 400, 401, 403
+
+====================================================================================================
+15. USER PROFILES (2 endpoints)
+====================================================================================================
+
+These endpoints manage user profile information and account details.
+
+  GET    /api/profile/
+  Summary: Get Current User Profile
+  Description: Retrieve the profile of the authenticated user
+  Operation ID: profile_retrieve
+  Authentication: Required (JWT Bearer)
+  Possible Responses: 200, 401, 403
+
+  PUT    /api/profile/
+  Summary: Update User Profile
+  Description: Update user profile information (name, photo, phone, etc.)
+  Operation ID: profile_update
+  Authentication: Required (JWT Bearer)
+  Parameters:
+    - first_name (query) [optional]
+    - last_name (query) [optional]
+    - email (query) [optional]
+    - phone_number (query) [optional]
+    - profile_photo (query) [optional]
+  Possible Responses: 200, 400, 401, 403
+
+  GET    /api/owner/profile/
+  Summary: Get Owner Profile
+  Description: Get profile information for owner/admin user
+  Operation ID: owner_profile
+  Authentication: Required (JWT Bearer)
+  Possible Responses: 200, 401, 403
+
+
+
+====================
+NOTES
+====================================================================================================
+
+1. All timestamps are in UTC timezone
+2. Coordinates (latitude/longitude) use WGS84 projection
+3. Distances are in kilometers
+4. Prices are in the platform's base currency (USD)
+5. Phone numbers should include country code (e.g., +243123456789)
+6. All responses are in JSON format
+7. Rate limiting may apply - check response headers for X-RateLimit-*
+8. For errors, check the 'error' and 'details' fields in response
+
+====================================================================================================
+END OF DOCUMENTATION
+Generated: 28 Mars 2026
+====================================================================================================
