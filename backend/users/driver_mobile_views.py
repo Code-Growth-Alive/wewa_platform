@@ -138,6 +138,61 @@ class MobileDriverMeUpdateView(APIView):
             )
 
 
+class MobileDriverUpdatePicture(APIView):
+    """
+    Update driver profile picture
+    """
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+    
+    @extend_schema(
+        summary="Update Driver Profile Picture",
+        description="Upload or update driver's profile picture",
+        request={
+            'type': 'object',
+            'properties': {
+                'photo': {'type': 'string', 'format': 'binary'},
+            }
+        },
+        responses={
+            200: OpenApiResponse(description="Profile picture updated successfully"),
+            400: OpenApiResponse(description="No file uploaded"),
+            403: OpenApiResponse(description="Not a driver account"),
+        },
+        tags=["Mobile - Drivers"]
+    )
+    def post(self, request):
+        # Check if user is a driver
+        if request.user.role != 'DRIVER':
+            return Response(
+                {"error": "Only drivers can access this endpoint"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        try:
+            driver = request.user.driver_profile
+            
+            if 'photo' in request.FILES:
+                driver.photo = request.FILES['photo']
+                driver.save()
+                
+                return Response({
+                    "message": "Profile picture updated successfully",
+                    "photo_url": request.build_absolute_uri(driver.photo.url) if driver.photo else None
+                }, status=status.HTTP_200_OK)
+            
+            return Response(
+                {"error": "No photo file provided"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+            
+        except Driver.DoesNotExist:
+            return Response(
+                {"error": "Driver profile not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+
 class MobileDriverUploadDocumentsView(APIView):
     """
     Upload driver documents (license photo, vehicle documents, etc.)
