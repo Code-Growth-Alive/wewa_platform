@@ -265,13 +265,8 @@ class MobileDriverToggleAvailabilityView(APIView):
     
     @extend_schema(
         summary="Toggle Driver Availability",
-        description="Switch driver status between online (available) and offline (unavailable)",
-        request={
-            'type': 'object',
-            'properties': {
-                'is_available': {'type': 'boolean'},
-            }
-        },
+        description="Switch driver status between online (available) and offline (unavailable) for authenticated driver",
+        request=None,
         responses={
             200: OpenApiResponse(
                 description="Availability status updated",
@@ -284,6 +279,7 @@ class MobileDriverToggleAvailabilityView(APIView):
                 }
             ),
             403: OpenApiResponse(description="Not a driver account"),
+            404: OpenApiResponse(description="Driver profile not found"),
         },
         tags=["Mobile - Drivers"]
     )
@@ -297,27 +293,9 @@ class MobileDriverToggleAvailabilityView(APIView):
         
         try:
             driver = request.user.driver_profile
-                driver.is_available = request.data['is_available']
-            else:
-                driver.is_available = not driver.is_available
-            
-            driver.save()
-            
-            return Response({
-                "message": f"Driver is now {'online' if driver.is_available else 'offline'}",
-                "is_available": driver.is_available
-            }, status=status.HTTP_200_OK)
-            
-        except Driver.DoesNotExist:
-            return Response(
-                {"error": "Driver profile not found"},
-                status=status.HTTP_404_NOT_FOUND
-            )     
-            # Toggle or set availability
-            if 'is_available' in request.data:
-                driver.is_available = request.data['is_available']
-            else:
-                driver.is_available = not driver.is_available
+
+            # Toggle availability based on current authenticated driver state.
+            driver.is_available = not driver.is_available
             
             driver.save()
             
