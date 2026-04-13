@@ -1,7 +1,3 @@
-"""
-Mobile API URLs for WEWA Platform
-All mobile endpoints under /api/mobile/
-"""
 from django.urls import path
 from .mobile_views import (
     MobileRegisterView,
