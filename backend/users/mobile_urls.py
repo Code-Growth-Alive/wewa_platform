@@ -57,7 +57,8 @@ from .driver_mobile_views import (
     MobileDriverRejectRideView,
     MobileDriverConfirmCodeView,
     MobileDriverActivitiesView,
-    MobileDriverRevenuesView
+    MobileDriverRevenuesView,
+    MobileDriverUpdatePicture
 )
 from .admin_mobile_views import (
     MobileAdminDriversView,
@@ -89,6 +90,7 @@ urlpatterns = [
     # Mobile Driver Endpoints
     path('drivers/me', MobileDriverMeView.as_view(), name='mobile-driver-me'),
     path('drivers/me/update', MobileDriverMeUpdateView.as_view(), name='mobile-driver-me-update'),
+    path('drivers/update-picture', MobileDriverUpdatePicture.as_view(), name='mobile-driver-update-picture'),
     path('drivers/upload-documents', MobileDriverUploadDocumentsView.as_view(), name='mobile-driver-upload-documents'),
     path('drivers/toggle-availability', MobileDriverToggleAvailabilityView.as_view(), name='mobile-driver-toggle-availability'),
     path('drivers/requests', MobileDriverRequestsView.as_view(), name='mobile-driver-requests'),
