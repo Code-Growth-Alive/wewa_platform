@@ -322,44 +322,20 @@ class MobileResetPasswordView(APIView):
 
 class MobileLogoutView(APIView):
     """Logout user (mobile)"""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
 
     @extend_schema(
         tags=['Mobile Auth'],
         summary='Logout user',
-        description='Blacklist the refresh token to logout',
-        request={
-            'application/json': {
-                'type': 'object',
-                'properties': {
-                    'refresh': {'type': 'string'}
-                },
-                'required': ['refresh']
-            }
-        },
+        description='Logout endpoint without token validation (client-side logout)',
+        auth=[],
+        request=None,
         responses={
-            205: OpenApiResponse(description='Logout successful'),
-            400: OpenApiResponse(description='Invalid token')
+            200: OpenApiResponse(description='Logout successful')
         }
     )
     def post(self, request):
-        try:
-            refresh_token = request.data.get('refresh')
-            if not refresh_token:
-                return Response(
-                    {'error': 'Refresh token is required'},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            
-            token = RefreshToken(refresh_token)
-            token.blacklist()
-            
-            return Response(
-                {'message': 'Logout successful'},
-                status=status.HTTP_205_RESET_CONTENT
-            )
-        except Exception as e:
-            return Response(
-                {'error': str(e)},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+        return Response(
+            {'message': 'Logout successful'},
+            status=status.HTTP_200_OK
+        )

@@ -436,15 +436,15 @@ SUMMARY:
   Logout user
 
 DESCRIPTION:
-  Blacklist the refresh token to logout
+  Logout endpoint without token validation (client-side logout)
 
 OPERATION ID: mobile_auth_logout_create
 
-REQUEST BODY: Yes (JSON format)
+REQUEST BODY: No
 
-RESPONSE CODES: 205, 400
+RESPONSE CODES: 200
 
-AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+AUTHENTICATION REQUIRED: No
 
 
 [21] POST /api/mobile/auth/register

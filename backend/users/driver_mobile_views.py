@@ -297,7 +297,22 @@ class MobileDriverToggleAvailabilityView(APIView):
         
         try:
             driver = request.user.driver_profile
+                driver.is_available = request.data['is_available']
+            else:
+                driver.is_available = not driver.is_available
             
+            driver.save()
+            
+            return Response({
+                "message": f"Driver is now {'online' if driver.is_available else 'offline'}",
+                "is_available": driver.is_available
+            }, status=status.HTTP_200_OK)
+            
+        except Driver.DoesNotExist:
+            return Response(
+                {"error": "Driver profile not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )     
             # Toggle or set availability
             if 'is_available' in request.data:
                 driver.is_available = request.data['is_available']
