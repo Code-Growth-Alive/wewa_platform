@@ -379,3 +379,25 @@ LOGGING = {
         },
     },
 }
+
+
+# ==============================================================================
+# FLEXPAY PAYMENT GATEWAY CONFIGURATION
+# ==============================================================================
+
+# FlexPaie API Token (obtained from FlexPaie)
+# Format: Bearer token from https://marchand.flexpay.cd dashboard
+FLEXPAY_API_TOKEN = config(
+    'FLEXPAY_API_TOKEN',
+    default='eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJcL2xvZ2luIiwicm9sZXMiOlsiTUVSQ0hBTlQiXSwiZXhwIjoxODM5NzgwNzc2LCJzdWIiOiJkMWE1M2I4ZDI4NzEzNTdiNzViYTFjMzUxMmViYjBlNyJ9.2U21Cvb-b0kT02EmWJvmMLT-wPCSstXVNdaCygJtUqw'
+)
+
+# FlexPaie Merchant Information
+FLEXPAY_MERCHANT_ID = config('FLEXPAY_MERCHANT_ID', default='TgEnterprises')
+FLEXPAY_MERCHANT_KEY = config('FLEXPAY_MERCHANT_KEY', default='TkN@h7AuM')
+
+# Base URL for callback/redirect after payment
+SITE_URL = config('SITE_URL', default='http://localhost:8000')
+
+# Payment Gateway Selection (can be extended for multiple gateways)
+PAYMENT_GATEWAY = config('PAYMENT_GATEWAY', default='flexpay')  # Options: 'flexpay', 'stripe', etc.
