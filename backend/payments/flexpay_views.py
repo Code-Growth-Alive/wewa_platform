@@ -269,14 +269,30 @@ class FlexPayPaymentViewSet(viewsets.ViewSet):
             
             logger.info(f"Payment {payment.id} verified with FlexPaie: {flexpay_status}")
             
-            serializer = PaymentWithFlexPaySerializer(payment)
-            return Response(serializer.data)
+            # Only return 200 OK if payment is completed
+            if flexpay_status == 'completed':
+                return Response({
+                    'success': True,
+                    'payment_id': payment.id,
+                    'status': 'completed',
+                    'amount': float(payment.amount),
+                    'currency': 'CDF'
+                }, status=status.HTTP_200_OK)
+            else:
+                return Response({
+                    'success': False,
+                    'payment_id': payment.id,
+                    'status': flexpay_status,
+                    'amount': float(payment.amount),
+                    'currency': 'CDF',
+                    'message': f'Payment status: {flexpay_status}'
+                }, status=status.HTTP_200_OK)
         else:
             logger.error(f"Failed to verify payment {payment.id} with FlexPaie")
             return Response({
                 'error': 'Failed to verify payment status',
                 'details': 'Could not reach FlexPaie API'
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            }, status=status.HTTP_400_BAD_REQUEST)
     
     @action(detail=False, methods=['post'])
     def refund(self, request):
@@ -336,10 +352,10 @@ class FlexPayPaymentViewSet(viewsets.ViewSet):
             
             return Response({
                 'success': True,
-                'message': 'Refund processed successfully',
-                'refund_id': refund_id,
                 'payment_id': payment.id,
-                'amount_refunded': float(amount) if amount else float(payment.amount)
+                'refund_id': refund_id,
+                'amount_refunded': float(amount) if amount else float(payment.amount),
+                'currency': 'CDF'
             }, status=status.HTTP_200_OK)
         else:
             logger.error(f"Failed to refund payment {payment.id}")
