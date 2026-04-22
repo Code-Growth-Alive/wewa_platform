@@ -178,14 +178,8 @@ SPECTACULAR_SETTINGS = {
             }
         }
     },
-    'TAGS': [
-        {'name': 'Authentication', 'description': 'Login, register, token and account access.'},
-        {'name': 'Users', 'description': 'User profile and account management.'},
-        {'name': 'Rides', 'description': 'Ride lifecycle and ride operations.'},
-        {'name': 'Payments', 'description': 'Pricing, payments, transactions and earnings.'},
-        {'name': 'Motorcycles', 'description': 'Motorcycle and fleet management.'},
-        {'name': 'Notifications', 'description': 'Notifications, messages and alerts.'},
-        {'name': 'System', 'description': 'Health checks and platform utilities.'},
+    'POSTPROCESSING_HOOKS': [
+        'main.schema.cleanup_tags_postprocessing_hook',
     ],
 }
 
