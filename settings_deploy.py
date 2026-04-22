@@ -134,68 +134,57 @@ SIMPLE_JWT = {
     'TOKEN_TYPE_CLAIM': 'token_type',
 }
 
-# Swagger Settings for API v3
+# OpenAPI / Swagger configuration
 SPECTACULAR_SETTINGS = {
-    'TITLE': 'WEWA API',
-    'DESCRIPTION': '''
-    Complete API documentation for WEWA motorcycle ride-hailing and delivery platform.
-    
-    **API v1** with separate documentation for:
-    - **Mobile Apps**: Optimized endpoints for iOS/Android applications
-    - **Web/Admin**: Full-featured REST API for web dashboards and admin panels
-    
-    All endpoints include enhanced response data with complete information about:
-    drivers, customers, motorcycles, owners, and detailed statistics.
-    ''',
+    'TITLE': 'WEWA Platform API',
+    'DESCRIPTION': (
+        'REST API for WEWA ride-hailing and delivery services.\n\n'
+        'Documentation is split into:\n'
+        '- Mobile API: endpoints under /api/mobile/\n'
+        '- Web/Admin API: endpoints under /api/\n\n'
+        'Authentication: Bearer JWT.\n'
+        'Use: Authorization: Bearer <access_token>'
+    ),
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
-    
+    'SERVE_PERMISSIONS': ['rest_framework.permissions.AllowAny'],
+    'SCHEMA_PATH_PREFIX': r'/api',
     'COMPONENT_SPLIT_REQUEST': True,
-    'SCHEMA_PATH_PREFIX': '/api/',
-    
-    # Separate schemas for mobile and web
-    'SCHEMA_COERCE_METHOD_NAMES': {
-        'retrieve': 'get',
-        'list': 'list',
-        'create': 'create',
-        'update': 'update',
-        'partial_update': 'patch',
-        'destroy': 'delete',
-    },
-    
+    'COMPONENT_NO_READ_ONLY_REQUIRED': True,
+    'SORT_OPERATIONS': True,
+    'SORT_OPERATION_PARAMETERS': True,
     'SWAGGER_UI_SETTINGS': {
         'deepLinking': True,
         'persistAuthorization': True,
         'displayOperationId': True,
         'filter': True,
+        'docExpansion': 'list',
+        'defaultModelsExpandDepth': 1,
+        'defaultModelExpandDepth': 1,
         'tryItOutEnabled': True,
-        'supportedSubmitMethods': ['get', 'post', 'put', 'delete', 'patch'],
     },
-    
-    'SECURITY': [{'Bearer': []}],
+    'REDOC_SETTINGS': {
+        'hideDownloadButton': False,
+    },
+    'SECURITY': [{'BearerAuth': []}],
     'APPEND_COMPONENTS': {
         'securitySchemes': {
-            'Bearer': {
+            'BearerAuth': {
                 'type': 'http',
                 'scheme': 'bearer',
                 'bearerFormat': 'JWT',
-                'description': 'JWT token obtained from login endpoint',
+                'description': 'JWT access token from authentication endpoints.',
             }
         }
     },
-    
-    # Tags for API organization
     'TAGS': [
-        {'name': 'Mobile Auth', 'description': 'Mobile authentication endpoints'},
-        {'name': 'Mobile Passenger', 'description': 'Mobile passenger/customer endpoints'},
-        {'name': 'Mobile - Drivers', 'description': 'Mobile driver endpoints'},
-        {'name': 'Mobile Rides', 'description': 'Mobile ride management'},
-        {'name': 'Web Auth', 'description': 'Web authentication endpoints'},
-        {'name': 'Users', 'description': 'User management'},
-        {'name': 'Rides', 'description': 'Ride management'},
-        {'name': 'Motorcycles', 'description': 'Motorcycle and fleet management'},
-        {'name': 'Payments', 'description': 'Payment and revenue management'},
-        {'name': 'Notifications', 'description': 'Notifications and messaging'},
+        {'name': 'Authentication', 'description': 'Login, register, token and account access.'},
+        {'name': 'Users', 'description': 'User profile and account management.'},
+        {'name': 'Rides', 'description': 'Ride lifecycle and ride operations.'},
+        {'name': 'Payments', 'description': 'Pricing, payments, transactions and earnings.'},
+        {'name': 'Motorcycles', 'description': 'Motorcycle and fleet management.'},
+        {'name': 'Notifications', 'description': 'Notifications, messages and alerts.'},
+        {'name': 'System', 'description': 'Health checks and platform utilities.'},
     ],
 }
 
