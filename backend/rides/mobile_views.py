@@ -117,6 +117,21 @@ class MobileRideCreateView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
         
+        # Check if customer already has an active ride
+        # Active statuses: PENDING, ACCEPTED, IN_PROGRESS
+        active_ride = Ride.objects.filter(
+            customer=customer,
+            status__in=['PENDING', 'ACCEPTED', 'IN_PROGRESS']
+        ).first()
+        
+        if active_ride:
+            return Response({
+                'error': 'Customer already has an active ride',
+                'details': 'You must complete or cancel your current ride before requesting a new one',
+                'active_ride_id': active_ride.id,
+                'active_ride_status': active_ride.status
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
         # Get location data
         pickup_data = request.data.get('pickup_location')
         destination_data = request.data.get('destination')
