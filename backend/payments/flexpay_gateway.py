@@ -120,8 +120,7 @@ class FlexPayGateway:
         email: str,
         transaction_id: str,
         full_name: str,
-        description: str = "WEWA Platform Payment",
-        return_url: str = None
+        description: str = "WEWA Platform Payment"
     ) -> Tuple[bool, str, Optional[Dict]]:
         """
         Initiate a Card payment through FlexPaie
@@ -132,7 +131,6 @@ class FlexPayGateway:
             transaction_id: Unique transaction reference
             full_name: Customer full name
             description: Payment description
-            return_url: URL to redirect after payment
         
         Returns:
             Tuple of (success: bool, order_id: str, response_data: dict or None)
@@ -144,8 +142,7 @@ class FlexPayGateway:
                 "reference": transaction_id,
                 "name": full_name,
                 "description": description,
-                "currency": "CDF",
-                "return_url": return_url or f"{settings.SITE_URL}/payments/callback"
+                "currency": "CDF"
             }
             
             logger.info(f"Initiating Card payment: {transaction_id} for {email}")
