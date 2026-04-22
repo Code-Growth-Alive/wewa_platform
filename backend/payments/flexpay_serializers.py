@@ -137,6 +137,11 @@ class InitiateFlexPayPaymentSerializer(serializers.Serializer):
         choices=['MOBILE_MONEY', 'CARD'],
         help_text="Payment method"
     )
+    expected_amount = serializers.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        help_text="Expected payment amount (must match payment record)"
+    )
     phone_number = serializers.CharField(
         max_length=20,
         required=False,
