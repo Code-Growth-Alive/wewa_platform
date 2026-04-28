@@ -117,6 +117,21 @@ class MobileRideCreateView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
         
+        # Check if customer already has an active ride
+        # Active statuses: PENDING, ACCEPTED, IN_PROGRESS
+        active_ride = Ride.objects.filter(
+            customer=customer,
+            status__in=['PENDING', 'ACCEPTED', 'IN_PROGRESS']
+        ).first()
+        
+        if active_ride:
+            return Response({
+                'error': 'Customer already has an active ride',
+                'details': 'You must complete or cancel your current ride before requesting a new one',
+                'active_ride_id': active_ride.id,
+                'active_ride_status': active_ride.status
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
         # Get location data
         pickup_data = request.data.get('pickup_location')
         destination_data = request.data.get('destination')
@@ -126,17 +141,44 @@ class MobileRideCreateView(APIView):
                 {'error': 'Both pickup_location and destination are required'},
                 status=status.HTTP_400_BAD_REQUEST
             )
+
+        # Validate required coordinates and types to avoid server errors on malformed payloads
+        required_fields = ['latitude', 'longitude']
+        if not isinstance(pickup_data, dict) or not isinstance(destination_data, dict):
+            return Response(
+                {'error': 'pickup_location and destination must be objects'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if any(field not in pickup_data for field in required_fields) or any(
+            field not in destination_data for field in required_fields
+        ):
+            return Response(
+                {'error': 'pickup_location.latitude/longitude and destination.latitude/longitude are required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            pickup_lat = float(pickup_data['latitude'])
+            pickup_lng = float(pickup_data['longitude'])
+            destination_lat = float(destination_data['latitude'])
+            destination_lng = float(destination_data['longitude'])
+        except (TypeError, ValueError):
+            return Response(
+                {'error': 'latitude and longitude must be valid numbers'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
         
         # Create locations
         pickup = Location.objects.create(
-            latitude=pickup_data['latitude'],
-            longitude=pickup_data['longitude'],
+            latitude=pickup_lat,
+            longitude=pickup_lng,
             address=pickup_data.get('address', '')
         )
         
         destination = Location.objects.create(
-            latitude=destination_data['latitude'],
-            longitude=destination_data['longitude'],
+            latitude=destination_lat,
+            longitude=destination_lng,
             address=destination_data.get('address', '')
         )
         
@@ -145,15 +187,21 @@ class MobileRideCreateView(APIView):
         
         if distance_from_mobile:
             # Use distance provided by mobile app
-            distance = float(distance_from_mobile)
+            try:
+                distance = float(distance_from_mobile)
+            except (TypeError, ValueError):
+                return Response(
+                    {'error': 'distance must be a valid number'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
             logger.info(f"Using distance from mobile: {distance} km")
         else:
             # Fallback: Calculate distance using Haversine formula
             distance = self.calculate_distance(
-                float(pickup_data['latitude']),
-                float(pickup_data['longitude']),
-                float(destination_data['latitude']),
-                float(destination_data['longitude'])
+                pickup_lat,
+                pickup_lng,
+                destination_lat,
+                destination_lng
             )
             logger.info(f"Calculated distance on server: {distance} km")
         
@@ -172,7 +220,11 @@ class MobileRideCreateView(APIView):
         ride.save()
         
         # Notify available drivers
-        send_ride_notifications.delay(ride.id, 'requested')
+        try:
+            send_ride_notifications.delay(ride.id, 'requested')
+        except Exception as exc:
+            # Do not fail ride creation if broker/workers are temporarily unavailable.
+            logger.warning(f"Ride {ride.id} created but notification enqueue failed: {exc}")
         
         logger.info(f"Ride {ride.id} created by customer {customer.id}")
         

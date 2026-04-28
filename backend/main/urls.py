@@ -5,6 +5,16 @@ from django.conf.urls.static import static
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView, SpectacularRedocView
 from django.views.generic import RedirectView
 
+MOBILE_SCHEMA_SETTINGS = {
+    'TITLE': 'WEWA Mobile API',
+    'DESCRIPTION': 'OpenAPI schema for mobile clients (passenger, driver, mobile admin).',
+}
+
+WEB_SCHEMA_SETTINGS = {
+    'TITLE': 'WEWA Web/Admin API',
+    'DESCRIPTION': 'OpenAPI schema for web dashboard and administration endpoints.',
+}
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     
@@ -13,7 +23,8 @@ urlpatterns = [
     # Mobile API Documentation
     path('api/mobile/schema/', SpectacularAPIView.as_view(
         urlconf='users.mobile_urls',
-        api_version='1.0.0'
+        api_version='1.0.0',
+        custom_settings=MOBILE_SCHEMA_SETTINGS,
     ), name='mobile-schema'),
     
     path('api/mobile/docs/', SpectacularSwaggerView.as_view(
@@ -28,7 +39,8 @@ urlpatterns = [
     # Web/Admin API Documentation
     path('api/web/schema/', SpectacularAPIView.as_view(
         urlconf='main.web_urls',
-        api_version='1.0.0'
+        api_version='1.0.0',
+        custom_settings=WEB_SCHEMA_SETTINGS,
     ), name='web-schema'),
     
     path('api/web/docs/', SpectacularSwaggerView.as_view(

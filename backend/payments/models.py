@@ -174,6 +174,46 @@ class Payment(models.Model):
     promotion = models.ForeignKey('core.Promotion', on_delete=models.SET_NULL, null=True, blank=True)
     discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     
+    # FlexPaie Payment Gateway Integration
+    payment_gateway = models.CharField(
+        max_length=50,
+        default='cash',
+        choices=[
+            ('cash', 'Espèces'),
+            ('flexpay', 'FlexPaie'),
+        ],
+        help_text='Payment gateway used for processing'
+    )
+    flexpay_order_id = models.CharField(
+        max_length=100,
+        unique=True,
+        null=True,
+        blank=True,
+        help_text='Order ID from FlexPaie API'
+    )
+    flexpay_status = models.CharField(
+        max_length=50,
+        null=True,
+        blank=True,
+        choices=[
+            ('pending', 'Pending'),
+            ('completed', 'Completed'),
+            ('failed', 'Failed'),
+            ('cancelled', 'Cancelled'),
+        ],
+        help_text='Last known status from FlexPaie'
+    )
+    flexpay_response = models.JSONField(
+        null=True,
+        blank=True,
+        help_text='Full response from FlexPaie API'
+    )
+    last_flexpay_check = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text='Last time payment status was verified with FlexPaie'
+    )
+    
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
     

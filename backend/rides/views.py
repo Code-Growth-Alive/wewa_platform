@@ -62,6 +62,21 @@ class RideViewSet(viewsets.ModelViewSet):
             )
             logger.info(f"Auto-created customer profile for user {request.user.id}")
         
+        # Check if customer already has an active ride
+        # Active statuses: PENDING, ACCEPTED, IN_PROGRESS
+        active_ride = Ride.objects.filter(
+            customer=customer,
+            status__in=['PENDING', 'ACCEPTED', 'IN_PROGRESS']
+        ).first()
+        
+        if active_ride:
+            return Response({
+                'error': 'Customer already has an active ride',
+                'details': 'Complete or cancel your current ride before requesting a new one',
+                'active_ride_id': active_ride.id,
+                'active_ride_status': active_ride.status
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         ride = serializer.save(customer=customer)
@@ -368,6 +383,22 @@ class DeliveryViewSet(viewsets.ModelViewSet):
             )
         
         customer = Customer.objects.get(user=request.user)
+        
+        # Check if customer already has an active delivery
+        # Active statuses: PENDING, ACCEPTED, IN_PROGRESS
+        active_delivery = Delivery.objects.filter(
+            customer=customer,
+            status__in=['PENDING', 'ACCEPTED', 'IN_PROGRESS']
+        ).first()
+        
+        if active_delivery:
+            return Response({
+                'error': 'Customer already has an active delivery',
+                'details': 'Complete or cancel your current delivery before requesting a new one',
+                'active_delivery_id': active_delivery.id,
+                'active_delivery_status': active_delivery.status
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         delivery = serializer.save(customer=customer)
