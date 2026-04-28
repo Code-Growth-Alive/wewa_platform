@@ -302,12 +302,26 @@ class MobileDriverToggleAvailabilityView(APIView):
                 status=status.HTTP_403_FORBIDDEN
             )
         
+        # Check if user is active - inactive drivers cannot be available
+        if not request.user.is_active:
+            return Response(
+                {"error": "Inactive drivers cannot be marked as available"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
         try:
             driver = request.user.driver_profile
 
             # Toggle availability based on current authenticated driver state.
-            driver.is_available = not driver.is_available
+            # Only allow setting to available if user is active
+            new_available_state = not driver.is_available
+            if new_available_state and not request.user.is_active:
+                return Response(
+                    {"error": "Cannot set inactive driver as available"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
             
+            driver.is_available = new_available_state
             driver.save()
             
             return Response({
@@ -548,6 +562,10 @@ class MobileDriverAcceptRideView(APIView):
             ride.status = 'ACCEPTED'
             ride.accepted_time = timezone.now()
             ride.save()
+
+            # Update driver availability
+            driver.is_available = False
+            driver.save()
             
             # Send notification to customer (async task)
             from notifications.tasks import send_ride_notification

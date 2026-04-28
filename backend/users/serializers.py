@@ -610,6 +610,17 @@ class UpdateLocationSerializer(serializers.Serializer):
 class DriverAvailabilitySerializer(serializers.Serializer):
     """Changer la disponibilité du chauffeur"""
     is_available = serializers.BooleanField()
+    
+    def validate_is_available(self, value):
+        """Ensure inactive drivers cannot be marked as available"""
+        if value:  # Only validate if trying to set available to True
+            request = self.context.get('request')
+            if request and request.user:
+                if not request.user.is_active:
+                    raise serializers.ValidationError(
+                        'An inactive driver cannot be marked as available.'
+                    )
+        return value
 
 
 class RequestOTPSerializer(serializers.Serializer):

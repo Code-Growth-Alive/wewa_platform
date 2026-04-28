@@ -941,7 +941,14 @@ def toggle_availability(request):
             status=status.HTTP_403_FORBIDDEN
         )
     
-    serializer = DriverAvailabilitySerializer(data=request.data)
+    # Check if user is active
+    if not request.user.is_active:
+        return Response(
+            {"error": "Les chauffeurs inactifs ne peuvent pas être disponibles"},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    serializer = DriverAvailabilitySerializer(data=request.data, context={'request': request})
     serializer.is_valid(raise_exception=True)
     
     driver = Driver.objects.get(user=request.user)

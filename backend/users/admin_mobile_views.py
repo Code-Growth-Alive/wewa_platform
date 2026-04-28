@@ -246,6 +246,11 @@ class MobileAdminDriverSuspendView(APIView):
         driver.user.is_active = not suspend
         driver.user.save()
         
+        # If suspending, also mark driver as unavailable
+        if suspend and driver.is_available:
+            driver.is_available = False
+            driver.save()
+        
         action = "suspended" if suspend else "unsuspended"
         
         return Response({

@@ -118,6 +118,16 @@ class Driver(models.Model):
     def __str__(self):
         return f"Driver: {self.user.email}"
     
+    def clean(self):
+        """Validate that inactive drivers cannot be available"""
+        from django.core.exceptions import ValidationError
+        
+        if self.is_available and not self.user.is_active:
+            raise ValidationError(
+                'An inactive driver cannot be marked as available. '
+                'Please activate the user account first.'
+            )
+    
     
 class Owner(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='owner_profile')
