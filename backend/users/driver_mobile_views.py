@@ -147,17 +147,27 @@ class MobileDriverUpdatePicture(APIView):
     
     @extend_schema(
         summary="Update Driver Profile Picture",
-        description="Upload or update driver's profile picture",
+        description="Upload or update driver's profile picture. Accepts image files via multipart/form-data.",
         request={
             'type': 'object',
             'properties': {
-                'photo': {'type': 'string', 'format': 'binary'},
+                'photo': {'type': 'string', 'format': 'binary', 'description': 'Driver profile picture image file'},
             }
         },
         responses={
-            200: OpenApiResponse(description="Profile picture updated successfully"),
-            400: OpenApiResponse(description="No file uploaded"),
+            200: OpenApiResponse(
+                description="Profile picture updated successfully",
+                response={
+                    'type': 'object',
+                    'properties': {
+                        'message': {'type': 'string'},
+                        'photo_url': {'type': 'string', 'format': 'uri', 'nullable': True},
+                    }
+                }
+            ),
+            400: OpenApiResponse(description="No photo file provided"),
             403: OpenApiResponse(description="Not a driver account"),
+            404: OpenApiResponse(description="Driver profile not found"),
         },
         tags=["Mobile - Drivers"]
     )
@@ -202,11 +212,11 @@ class MobileDriverUploadDocumentsView(APIView):
     
     @extend_schema(
         summary="Upload Driver Documents",
-        description="Upload driver documents such as license photo or vehicle registration",
+        description="Upload driver documents such as license photo or vehicle registration. Accepts documents via multipart/form-data. Note: Currently uses same storage as profile picture.",
         request={
             'type': 'object',
             'properties': {
-                'photo': {'type': 'string', 'format': 'binary'},
+                'photo': {'type': 'string', 'format': 'binary', 'description': 'Document image (driver license, vehicle registration, etc.)'},
             }
         },
         responses={
@@ -216,12 +226,13 @@ class MobileDriverUploadDocumentsView(APIView):
                     'type': 'object',
                     'properties': {
                         'message': {'type': 'string'},
-                        'photo_url': {'type': 'string'},
+                        'photo_url': {'type': 'string', 'format': 'uri', 'nullable': True},
                     }
                 }
             ),
-            400: OpenApiResponse(description="No file uploaded"),
+            400: OpenApiResponse(description="No photo file provided"),
             403: OpenApiResponse(description="Not a driver account"),
+            404: OpenApiResponse(description="Driver profile not found"),
         },
         tags=["Mobile - Drivers"]
     )
@@ -265,7 +276,7 @@ class MobileDriverToggleAvailabilityView(APIView):
     
     @extend_schema(
         summary="Toggle Driver Availability",
-        description="Switch driver status between online (available) and offline (unavailable) for authenticated driver",
+        description="Switch driver status between online (available) and offline (unavailable). No request body required - toggles current state.",
         request=None,
         responses={
             200: OpenApiResponse(
@@ -273,8 +284,8 @@ class MobileDriverToggleAvailabilityView(APIView):
                 response={
                     'type': 'object',
                     'properties': {
-                        'message': {'type': 'string'},
-                        'is_available': {'type': 'boolean'},
+                        'message': {'type': 'string', 'description': 'Status message indicating online/offline'},
+                        'is_available': {'type': 'boolean', 'description': 'New availability status'},
                     }
                 }
             ),
@@ -438,11 +449,11 @@ class MobileDriverAcceptRideView(APIView):
     
     @extend_schema(
         summary="Accept Ride Request",
-        description="Driver accepts a pending ride request",
+        description="Driver accepts a pending ride request. Returns full ride details including customer info, locations, and pricing.",
         request={
             'type': 'object',
             'properties': {
-                'ride_id': {'type': 'integer'},
+                'ride_id': {'type': 'integer', 'description': 'The ID of the pending ride to accept'},
             },
             'required': ['ride_id']
         },
@@ -455,12 +466,39 @@ class MobileDriverAcceptRideView(APIView):
                         'message': {'type': 'string'},
                         'ride_id': {'type': 'integer'},
                         'status': {'type': 'string'},
+                        'customer': {
+                            'type': 'object',
+                            'properties': {
+                                'name': {'type': 'string'},
+                                'phone': {'type': 'string'},
+                                'photo': {'type': 'string', 'format': 'uri', 'nullable': True},
+                                'rating': {'type': 'string', 'format': 'decimal'},
+                            }
+                        },
+                        'pickup_location': {
+                            'type': 'object',
+                            'properties': {
+                                'address': {'type': 'string'},
+                                'latitude': {'type': 'string', 'format': 'decimal'},
+                                'longitude': {'type': 'string', 'format': 'decimal'},
+                            }
+                        },
+                        'destination': {
+                            'type': 'object',
+                            'properties': {
+                                'address': {'type': 'string'},
+                                'latitude': {'type': 'string', 'format': 'decimal'},
+                                'longitude': {'type': 'string', 'format': 'decimal'},
+                            }
+                        },
+                        'estimated_price': {'type': 'string', 'format': 'decimal'},
+                        'distance': {'type': 'string', 'format': 'decimal', 'nullable': True},
                     }
                 }
             ),
-            400: OpenApiResponse(description="Invalid request"),
+            400: OpenApiResponse(description="Invalid request: ride_id required, ride not in PENDING status, or driver not available"),
             403: OpenApiResponse(description="Not a driver account"),
-            404: OpenApiResponse(description="Ride not found"),
+            404: OpenApiResponse(description="Ride not found or driver profile not found"),
         },
         tags=["Mobile - Drivers"]
     )
@@ -565,12 +603,12 @@ class MobileDriverRejectRideView(APIView):
     
     @extend_schema(
         summary="Reject Ride Request",
-        description="Driver rejects a pending ride request",
+        description="Driver rejects a pending ride request. The ride remains pending for other drivers to accept.",
         request={
             'type': 'object',
             'properties': {
-                'ride_id': {'type': 'integer'},
-                'reason': {'type': 'string'},
+                'ride_id': {'type': 'integer', 'description': 'The ID of the pending ride to reject'},
+                'reason': {'type': 'string', 'description': 'Optional reason for rejection'},
             },
             'required': ['ride_id']
         },
@@ -584,9 +622,9 @@ class MobileDriverRejectRideView(APIView):
                     }
                 }
             ),
-            400: OpenApiResponse(description="Invalid request"),
+            400: OpenApiResponse(description="Invalid request: ride_id is required"),
             403: OpenApiResponse(description="Not a driver account"),
-            404: OpenApiResponse(description="Ride not found"),
+            404: OpenApiResponse(description="Ride not found, not in pending status, or driver profile not found"),
         },
         tags=["Mobile - Drivers"]
     )
@@ -639,13 +677,13 @@ class MobileDriverConfirmCodeView(APIView):
     
     @extend_schema(
         summary="Confirm Pickup/Dropoff Code",
-        description="Driver confirms customer's pickup or dropoff verification code",
+        description="Driver confirms customer's pickup or dropoff verification code. For pickup: requires ACCEPTED status, transitions to IN_PROGRESS. For dropoff: requires IN_PROGRESS status, transitions to COMPLETED.",
         request={
             'type': 'object',
             'properties': {
-                'ride_id': {'type': 'integer'},
-                'code': {'type': 'string'},
-                'action': {'type': 'string', 'enum': ['pickup', 'dropoff']},
+                'ride_id': {'type': 'integer', 'description': 'The ID of the ride'},
+                'code': {'type': 'string', 'description': '4-digit verification code (last 4 digits of ride.id * 1234)'},
+                'action': {'type': 'string', 'enum': ['pickup', 'dropoff'], 'description': 'Type of confirmation: pickup or dropoff'},
             },
             'required': ['ride_id', 'code', 'action']
         },
@@ -656,13 +694,13 @@ class MobileDriverConfirmCodeView(APIView):
                     'type': 'object',
                     'properties': {
                         'message': {'type': 'string'},
-                        'ride_status': {'type': 'string'},
+                        'ride_status': {'type': 'string', 'enum': ['IN_PROGRESS', 'COMPLETED']},
                     }
                 }
             ),
-            400: OpenApiResponse(description="Invalid code or request"),
+            400: OpenApiResponse(description="Invalid code, wrong action value, missing required fields, or incorrect ride status for action"),
             403: OpenApiResponse(description="Not a driver account"),
-            404: OpenApiResponse(description="Ride not found"),
+            404: OpenApiResponse(description="Ride not found, not assigned to driver, or driver profile not found"),
         },
         tags=["Mobile - Drivers"]
     )
