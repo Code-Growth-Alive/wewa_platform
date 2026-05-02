@@ -9,7 +9,11 @@ from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiParamet
 from django_filters.rest_framework import DjangoFilterBackend
 from django.db.models import Count, Avg, Sum, Q
 from django.utils import timezone
+from django.utils.crypto import get_random_string
+from django.core.cache import cache
+from django.conf import settings
 from datetime import timedelta
+import random
 from .serializers import (
     RegisterSerializer, LoginSerializer, AdminOwnerLoginSerializer, UserSerializer, UserCompleteSerializer,
     ChangePasswordSerializer, DriverSelfManageSerializer, UpdateLocationSerializer,
@@ -18,6 +22,7 @@ from .serializers import (
     ResetPasswordSerializer, AdminVerificationSerializer
 )
 from .models import User, Driver, Owner, Customer
+from .send_email_phone import send_sms
 from motorcycles.models import Motorcycle
 from rides.models import Ride, Delivery
 
@@ -276,14 +281,22 @@ class ForgotPasswordView(APIView):
         cache_key = f'password_reset_otp_{user.id}'
         cache.set(cache_key, otp, timeout=600)
         
-        # TODO: Send OTP via email/SMS
-        # For now, return it in response (REMOVE IN PRODUCTION)
-        
-        return Response({
+        sms_sent = send_sms(
+            user.phone,
+            f"Votre code WEWA de réinitialisation du mot de passe est {otp}. Il expire dans 10 minutes."
+        ) if user.phone else False
+
+        payload = {
             'message': 'OTP sent successfully',
             'user_id': user.id,
-            'otp': otp  # REMOVE THIS IN PRODUCTION
-        }, status=status.HTTP_200_OK)
+            'otp_sent': sms_sent,
+            'expires_in': 600
+        }
+
+        if settings.DEBUG:
+            payload['otp'] = otp
+
+        return Response(payload, status=status.HTTP_200_OK)
 
 
 class VerifyOTPView(APIView):

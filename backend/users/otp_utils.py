@@ -5,6 +5,7 @@ Handles OTP generation, storage, and verification
 import random
 import string
 from django.core.cache import cache
+from .send_email_phone import send_sms
 
 
 def generate_otp(length=6):
@@ -48,7 +49,7 @@ def send_verification_otp(user):
     """
     otp = generate_otp()
     store_otp(user.id, otp, purpose='verification')
-    return (True, otp)
+    return (_send_otp_sms(user, otp, 'vérification'), otp)
 
 
 def send_login_otp(user):
@@ -58,7 +59,7 @@ def send_login_otp(user):
     """
     otp = generate_otp()
     store_otp(user.id, otp, purpose='login')
-    return (True, otp)
+    return (_send_otp_sms(user, otp, 'connexion'), otp)
 
 
 def send_password_reset_otp(user):
@@ -68,4 +69,13 @@ def send_password_reset_otp(user):
     """
     otp = generate_otp()
     store_otp(user.id, otp, purpose='password_reset')
-    return (True, otp)
+    return (_send_otp_sms(user, otp, 'réinitialisation du mot de passe'), otp)
+
+
+def _send_otp_sms(user, otp, purpose_label):
+    """Send an OTP to the user's phone number if one is available."""
+    if not user.phone:
+        return False
+
+    message = f"Votre code WEWA de {purpose_label} est {otp}. Il expire dans 10 minutes."
+    return send_sms(user.phone, message)

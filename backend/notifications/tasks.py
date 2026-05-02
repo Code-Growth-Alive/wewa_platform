@@ -1,4 +1,5 @@
 from celery import shared_task
+from django.conf import settings
 from django.utils import timezone
 from django.db.models import Q
 from datetime import timedelta
@@ -7,6 +8,11 @@ import math
 from decimal import Decimal
 
 logger = logging.getLogger(__name__)
+
+
+def should_send_sms_for_notification(notification_type):
+    sms_types = getattr(settings, 'SMS_NOTIFICATION_TYPES', [])
+    return notification_type in sms_types
 
 
 def calculate_distance(lat1, lon1, lat2, lon2):
@@ -147,9 +153,8 @@ def send_notification_async(self, user_id, notification_type, title, message, **
         # if hasattr(user, 'fcm_token') and user.fcm_token:
         #     send_push_notification.delay(user.fcm_token, title, message)
         
-        # SMS notifications - DISABLED FOR NOW
-        # if notification_type in ['SOS', 'PAYMENT'] and user.phone:
-        #     send_sms_notification.delay(user.phone, message)
+        if should_send_sms_for_notification(notification_type) and user.phone:
+            send_sms_notification.delay(user.phone, f"{title}: {message}")
         
         return notification.id
         
@@ -196,12 +201,11 @@ def trigger_sos_alert_async(self, sos_id):
             #         priority=10  # Highest priority
             #     )
             
-            # SMS notifications - DISABLED FOR NOW
-            # if admin.user.phone:
-            #     send_sms_notification.apply_async(
-            #         args=[admin.user.phone, f"SOS: {sos.user.email} - {sos.location.address}"],
-            #         priority=10
-            #     )
+            if admin.user.phone:
+                send_sms_notification.apply_async(
+                    args=[admin.user.phone, f"SOS: {sos.user.email} - {sos.location.address}"],
+                    priority=10
+                )
         
         logger.info(f"SOS alert {sos_id}: {notifications_created} admins notified")
         
@@ -266,39 +270,23 @@ def send_push_notification(fcm_token, title, message):
 def send_sms_notification(phone, message):
     """
     Send SMS notification via Twilio
-    DISABLED FOR NOW - Twilio is not configured
     
     Args:
         phone: Phone number in E.164 format
         message: SMS message body
     """
-    logger.info(f"SMS notification skipped (Twilio disabled) to {phone}: {message[:50]}...")
-    return None
-    
-    # COMMENTED OUT - Twilio not used for now
-    # try:
-    #     from twilio.rest import Client
-    #     from django.conf import settings
-    #     
-    #     # Check if Twilio is configured
-    #     if not hasattr(settings, 'TWILIO_ACCOUNT_SID'):
-    #         logger.warning("Twilio not configured. SMS notification skipped.")
-    #         return
-    #     
-    #     client = Client(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN)
-    #     
-    #     sms = client.messages.create(
-    #         body=message,
-    #         from_=settings.TWILIO_PHONE_NUMBER,
-    #         to=phone
-    #     )
-    #     
-    #     logger.info(f"SMS sent to {phone}: {sms.sid}")
-    #     return sms.sid
-    #     
-    # except Exception as e:
-    #     logger.error(f"Error sending SMS: {e}")
-    #     return None
+    try:
+        from users.send_email_phone import send_sms
+
+        sent = send_sms(phone, message)
+        if sent:
+            logger.info("SMS notification sent to %s", phone)
+        else:
+            logger.warning("SMS notification failed or skipped for %s", phone)
+        return sent
+    except Exception as e:
+        logger.error(f"Error sending SMS notification: {e}")
+        return False
 
 
 @shared_task

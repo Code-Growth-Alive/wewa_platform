@@ -260,10 +260,15 @@ CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
 # NOTIFICATION SERVICES CONFIGURATION
 # ==============================================================================
 
-# Twilio SMS - NOT USED FOR NOW
-# TWILIO_ACCOUNT_SID = config('TWILIO_ACCOUNT_SID', default='')
-# TWILIO_AUTH_TOKEN = config('TWILIO_AUTH_TOKEN', default='')
-# TWILIO_PHONE_NUMBER = config('TWILIO_PHONE_NUMBER', default='')
+# Twilio SMS
+TWILIO_ACCOUNT_SID = config('TWILIO_ACCOUNT_SID', default='AC07d17aef519ef36e4382f9a09cd2a638')
+TWILIO_AUTH_TOKEN = config('TWILIO_AUTH_TOKEN', default='b8800709ae563c72137851f5424f5fc8')
+TWILIO_PHONE_NUMBER = config('TWILIO_PHONE_NUMBER', default='+14197529350')
+SMS_NOTIFICATION_TYPES = config(
+    'SMS_NOTIFICATION_TYPES',
+    default='SOS,PAYMENT,PAYMENT_RECEIVED,PAYMENT_CONFIRMED,DRIVER_ARRIVED,RIDE_ACCEPTED,RIDE_CANCELLED',
+    cast=lambda value: [item.strip() for item in value.split(',') if item.strip()]
+)
 
 # Firebase Cloud Messaging - NOT USED FOR NOW
 # FIREBASE_CREDENTIALS_PATH = config('FIREBASE_CREDENTIALS_PATH', default='')

@@ -6,6 +6,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiExample
 from django.contrib.auth import authenticate
 from django.core.cache import cache
+from django.conf import settings
 from .serializers import (
     RegisterSerializer, UserSerializer, CustomerDriverLoginSerializer,
     RequestOTPSerializer, VerifyOTPLoginSerializer,
@@ -13,6 +14,21 @@ from .serializers import (
 )
 from .models import User
 from .otp_utils import send_login_otp, verify_otp, send_password_reset_otp, generate_otp, store_otp
+
+
+def build_otp_response_payload(message, user_id, otp, sms_sent, **extra):
+    payload = {
+        'message': message,
+        'user_id': user_id,
+        'otp_sent': sms_sent,
+        'expires_in': 600,
+        **extra,
+    }
+
+    if settings.DEBUG:
+        payload['otp'] = otp
+
+    return payload
 
 
 class MobileRegisterView(APIView):
@@ -119,13 +135,13 @@ class MobileLoginView(APIView):
         # Password is correct, generate OTP for additional verification
         success, otp = send_login_otp(user)
         
-        return Response({
-            'message': 'Password verified. Use the OTP below for final verification.',
-            'user_id': user.id,
-            'otp': otp,
-            'requires_otp': True,
-            'expires_in': 600
-        }, status=status.HTTP_200_OK)
+        return Response(build_otp_response_payload(
+            'Password verified. OTP sent by SMS for final verification.',
+            user.id,
+            otp,
+            success,
+            requires_otp=True
+        ), status=status.HTTP_200_OK)
 
 
 class MobileVerifyOTPView(APIView):
@@ -235,12 +251,12 @@ class MobileForgotPasswordView(APIView):
         # Generate OTP for password reset
         success, otp = send_password_reset_otp(user)
         
-        return Response({
-            'message': 'OTP generated successfully',
-            'user_id': user.id,
-            'otp': otp,
-            'expires_in': 600
-        }, status=status.HTTP_200_OK)
+        return Response(build_otp_response_payload(
+            'OTP sent successfully',
+            user.id,
+            otp,
+            success
+        ), status=status.HTTP_200_OK)
 
 
 class MobileResetPasswordView(APIView):

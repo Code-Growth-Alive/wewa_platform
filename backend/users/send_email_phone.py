@@ -2,18 +2,17 @@
 Email and SMS utility functions for WEWA Platform
 """
 import smtplib
+import logging
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
+from django.conf import settings
 from decouple import config
+
+logger = logging.getLogger(__name__)
 
 # Email configuration
 EMAIL_ADDRESS = config('EMAIL_ADDRESS', default='biringaninedestin@gmail.com')
 EMAIL_PASSWORD = config('EMAIL_PASSWORD', default='')
-
-# Twilio configuration
-TWILIO_ACCOUNT_SID = config('TWILIO_ACCOUNT_SID', default='AC51d49268bfb58915b33b9c9765ef4c43')
-TWILIO_AUTH_TOKEN = config('TWILIO_AUTH_TOKEN', default='ff33fec6d5dbc1933353ae5bdbbc064c')
-TWILIO_PHONE_NUMBER = config('TWILIO_PHONE_NUMBER', default='+19787674127')
 
 
 def send_email(recipient: str, subject: str, body: str) -> bool:
@@ -65,26 +64,36 @@ def send_sms(phone_number: str, message: str) -> bool:
     Returns:
         bool: True if sent successfully, False otherwise
     """
+    account_sid = getattr(settings, 'TWILIO_ACCOUNT_SID', '')
+    auth_token = getattr(settings, 'TWILIO_AUTH_TOKEN', '')
+    from_number = getattr(settings, 'TWILIO_PHONE_NUMBER', '')
+
+    if not all([account_sid, auth_token, from_number]):
+        logger.warning("Twilio is not fully configured. SMS not sent to %s.", phone_number)
+        if settings.DEBUG:
+            logger.info("DEBUG SMS to %s: %s", phone_number, message)
+        return False
+
     try:
-        # Try importing Twilio
-        try:
-            from twilio.rest import Client
-        except ImportError:
-            print("Warning: Twilio library not installed. SMS not sent.")
-            print(f"SMS to {phone_number}: {message}")
-            return False
-        
-        client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
-        
-        client.messages.create(
+        from twilio.rest import Client
+    except ImportError:
+        logger.error("Twilio library is not installed. SMS not sent to %s.", phone_number)
+        if settings.DEBUG:
+            logger.info("DEBUG SMS to %s: %s", phone_number, message)
+        return False
+
+    try:
+        client = Client(account_sid, auth_token)
+        sms = client.messages.create(
             body=message,
-            from_=TWILIO_PHONE_NUMBER,
+            from_=from_number,
             to=phone_number
         )
-        
-        print(f"SMS sent successfully to {phone_number}")
+
+        logger.info("SMS sent to %s via Twilio: %s", phone_number, sms.sid)
         return True
     except Exception as e:
-        print(f"Error sending SMS: {e}")
-        print(f"SMS to {phone_number}: {message}")
+        logger.error("Error sending SMS to %s: %s", phone_number, e)
+        if settings.DEBUG:
+            logger.info("DEBUG SMS to %s: %s", phone_number, message)
         return False
