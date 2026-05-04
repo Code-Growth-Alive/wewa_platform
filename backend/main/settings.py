@@ -270,9 +270,6 @@ SMS_NOTIFICATION_TYPES = config(
     cast=lambda value: [item.strip() for item in value.split(',') if item.strip()]
 )
 
-# Firebase Cloud Messaging - NOT USED FOR NOW
-# FIREBASE_CREDENTIALS_PATH = config('FIREBASE_CREDENTIALS_PATH', default='')
-
 
 # ==============================================================================
 # LOGGING CONFIGURATION
