@@ -1,0 +1,35 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}WEWA GO{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: "#ef1717",
+              ink: "#111111",
+              muted: "#6b7280",
+            },
+            fontFamily: {
+              display: ["Inter", "ui-sans-serif", "system-ui"],
+              sans: ["Inter", "ui-sans-serif", "system-ui"],
+            },
+          },
+        },
+      };
+    </script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="{% static 'web/css/app.css' %}">
+  </head>
+  <body class="bg-neutral-50 text-neutral-950 antialiased">
+    {% block body %}{% endblock %}
+    <script src="{% static 'web/js/app.js' %}"></script>
+    <script>window.lucide && lucide.createIcons();</script>
+    {% block scripts %}{% endblock %}
+  </body>
+</html>
