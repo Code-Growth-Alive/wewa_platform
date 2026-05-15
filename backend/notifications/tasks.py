@@ -269,7 +269,7 @@ def send_push_notification(fcm_token, title, message):
 @shared_task
 def send_sms_notification(phone, message):
     """
-    Send SMS notification via Twilio
+    Send SMS notification
     
     Args:
         phone: Phone number in E.164 format

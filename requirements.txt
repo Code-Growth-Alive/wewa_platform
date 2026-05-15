@@ -34,7 +34,7 @@ django-storages
 # stripe
 
 # Notifications
-twilio
+# twilio
 # firebase-admin
 
 # Monitoring & Logging
