@@ -1,0 +1,114 @@
+{% extends "wewa/admin_layout.html" %}
+
+{% block title %}Tableau de bord - Admin WEWA GO{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <div class="rounded-lg border border-neutral-200 bg-white p-6">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm text-neutral-600">Utilisateurs actifs</p>
+                <p class="text-3xl font-black text-neutral-900">{{ total_users }}</p>
+            </div>
+            <div class="h-12 w-12 rounded-lg bg-blue-100 flex items-center justify-center">
+                <i data-lucide="users" class="h-6 w-6 text-blue-600"></i>
+            </div>
+        </div>
+    </div>
+    <div class="rounded-lg border border-neutral-200 bg-white p-6">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm text-neutral-600">Courses aujourd'hui</p>
+                <p class="text-3xl font-black text-neutral-900">{{ today_rides }}</p>
+            </div>
+            <div class="h-12 w-12 rounded-lg bg-green-100 flex items-center justify-center">
+                <i data-lucide="bike" class="h-6 w-6 text-green-600"></i>
+            </div>
+        </div>
+    </div>
+    <div class="rounded-lg border border-neutral-200 bg-white p-6">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm text-neutral-600">Revenus (mois)</p>
+                <p class="text-3xl font-black text-neutral-900">{{ monthly_revenue }}FC</p>
+            </div>
+            <div class="h-12 w-12 rounded-lg bg-purple-100 flex items-center justify-center">
+                <i data-lucide="credit-card" class="h-6 w-6 text-purple-600"></i>
+            </div>
+        </div>
+    </div>
+    <div class="rounded-lg border border-neutral-200 bg-white p-6">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm text-neutral-600">Chauffeurs en ligne</p>
+                <p class="text-3xl font-black text-neutral-900">{{ online_drivers }}</p>
+            </div>
+            <div class="h-12 w-12 rounded-lg bg-orange-100 flex items-center justify-center">
+                <i data-lucide="activity" class="h-6 w-6 text-orange-600"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 rounded-lg border border-neutral-200 bg-white p-6">
+        <h3 class="font-bold text-lg mb-4">Courses récentes</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b border-neutral-200">
+                        <th class="text-left py-3 px-4 font-semibold">Passager</th>
+                        <th class="text-left py-3 px-4 font-semibold">Chauffeur</th>
+                        <th class="text-left py-3 px-4 font-semibold">Montant</th>
+                        <th class="text-left py-3 px-4 font-semibold">Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ride in recent_rides %}
+                    <tr class="border-b border-neutral-100 hover:bg-neutral-50">
+                        <td class="py-3 px-4">{{ ride.customer.user.first_name }}</td>
+                        <td class="py-3 px-4">{{ ride.driver.user.first_name }}</td>
+                        <td class="py-3 px-4 font-semibold">{{ ride.estimated_price }}FC</td>
+                        <td class="py-3 px-4">
+                            <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold
+                                {% if ride.status == 'COMPLETED' %}bg-green-100 text-green-700
+                                {% elif ride.status == 'IN_PROGRESS' %}bg-blue-100 text-blue-700
+                                {% else %}bg-yellow-100 text-yellow-700{% endif %}">
+                                {{ ride.get_status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="rounded-lg border border-neutral-200 bg-white p-6">
+        <h3 class="font-bold text-lg mb-4">Activité</h3>
+        <div class="space-y-4">
+            <div class="flex items-start gap-3 text-sm">
+                <div class="h-2 w-2 rounded-full bg-green-600 mt-2"></div>
+                <div>
+                    <p class="font-semibold">5 nouvelles courses</p>
+                    <p class="text-neutral-500">Il y a 2 heures</p>
+                </div>
+            </div>
+            <div class="flex items-start gap-3 text-sm">
+                <div class="h-2 w-2 rounded-full bg-orange-600 mt-2"></div>
+                <div>
+                    <p class="font-semibold">Paiement effectué</p>
+                    <p class="text-neutral-500">Il y a 1 heure</p>
+                </div>
+            </div>
+            <div class="flex items-start gap-3 text-sm">
+                <div class="h-2 w-2 rounded-full bg-red-600 mt-2"></div>
+                <div>
+                    <p class="font-semibold">Alerte SOS reçue</p>
+                    <p class="text-neutral-500">Il y a 30 minutes</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

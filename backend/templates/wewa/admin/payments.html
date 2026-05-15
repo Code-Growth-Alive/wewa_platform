@@ -1,0 +1,63 @@
+{% extends "wewa/admin_layout.html" %}
+
+{% block title %}Paiements - Admin WEWA GO{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex items-center justify-between">
+    <div>
+        <h3 class="text-lg font-bold">Gestion des paiements</h3>
+        <p class="text-neutral-600">Suivi des revenus et commissions</p>
+    </div>
+    <button class="rounded-lg border border-neutral-300 px-4 py-2 font-semibold text-neutral-900 hover:bg-neutral-50">Exporter</button>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <div class="rounded-lg border border-neutral-200 bg-white p-6">
+        <p class="text-sm text-neutral-600">Revenus totaux</p>
+        <p class="text-3xl font-black text-neutral-900">{{ total_revenue }}FC</p>
+    </div>
+    <div class="rounded-lg border border-neutral-200 bg-white p-6">
+        <p class="text-sm text-neutral-600">Commissions plateforme</p>
+        <p class="text-3xl font-black text-neutral-900">{{ platform_commission }}FC</p>
+    </div>
+    <div class="rounded-lg border border-neutral-200 bg-white p-6">
+        <p class="text-sm text-neutral-600">Versements chauffeurs</p>
+        <p class="text-3xl font-black text-neutral-900">{{ driver_payouts }}FC</p>
+    </div>
+</div>
+
+<div class="rounded-lg border border-neutral-200 bg-white overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full">
+            <thead>
+                <tr class="border-b border-neutral-200 bg-neutral-50">
+                    <th class="text-left py-4 px-6 font-semibold text-neutral-900">ID</th>
+                    <th class="text-left py-4 px-6 font-semibold text-neutral-900">Montant</th>
+                    <th class="text-left py-4 px-6 font-semibold text-neutral-900">Méthode</th>
+                    <th class="text-left py-4 px-6 font-semibold text-neutral-900">Statut</th>
+                    <th class="text-left py-4 px-6 font-semibold text-neutral-900">Date</th>
+                    <th class="text-left py-4 px-6 font-semibold text-neutral-900">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for payment in payments %}
+                <tr class="border-b border-neutral-100 hover:bg-neutral-50">
+                    <td class="py-4 px-6 font-semibold">#{{ payment.id }}</td>
+                    <td class="py-4 px-6 font-semibold">{{ payment.amount }}FC</td>
+                    <td class="py-4 px-6">{{ payment.payment_method }}</td>
+                    <td class="py-4 px-6">
+                        <span class="inline-flex rounded-full {% if payment.status == 'COMPLETED' %}bg-green-100 text-green-700{% else %}bg-yellow-100 text-yellow-700{% endif %} px-3 py-1 text-xs font-semibold">
+                            {{ payment.get_status_display }}
+                        </span>
+                    </td>
+                    <td class="py-4 px-6 text-neutral-600">{{ payment.created_at|date:"d/m/Y" }}</td>
+                    <td class="py-4 px-6 text-right">
+                        <a href="#" class="text-red-600 hover:text-red-700 font-semibold text-sm">Détails</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

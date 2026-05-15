@@ -1,0 +1,65 @@
+{% extends "wewa/admin_layout.html" %}
+
+{% block title %}Paramètres - Admin WEWA GO{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <h3 class="text-lg font-bold">Paramètres de la plateforme</h3>
+    <p class="text-neutral-600">Configuration des tarifs, commissions et règles</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 rounded-lg border border-neutral-200 bg-white p-6">
+        <h4 class="font-bold mb-6">Configuration des tarifs</h4>
+        <form class="space-y-6">
+            <div>
+                <label class="block text-sm font-semibold text-neutral-900 mb-2">Prix de base par km</label>
+                <input type="number" placeholder="500" class="w-full rounded-lg border border-neutral-300 px-4 py-2 focus:border-red-500 focus:outline-none">
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-neutral-900 mb-2">Commission plateforme (%)</label>
+                <input type="number" placeholder="20" class="w-full rounded-lg border border-neutral-300 px-4 py-2 focus:border-red-500 focus:outline-none">
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-neutral-900 mb-2">Commission propriétaire (%)</label>
+                <input type="number" placeholder="10" class="w-full rounded-lg border border-neutral-300 px-4 py-2 focus:border-red-500 focus:outline-none">
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-neutral-900 mb-2">Minimum pour une course</label>
+                <input type="number" placeholder="1000" class="w-full rounded-lg border border-neutral-300 px-4 py-2 focus:border-red-500 focus:outline-none">
+            </div>
+
+            <button type="submit" class="w-full rounded-lg bg-red-600 py-2 font-semibold text-white hover:bg-red-700">
+                Enregistrer les modifications
+            </button>
+        </form>
+    </div>
+
+    <div class="rounded-lg border border-neutral-200 bg-white p-6">
+        <h4 class="font-bold mb-4">Status du système</h4>
+        <div class="space-y-4">
+            <div class="flex items-center justify-between text-sm">
+                <span class="text-neutral-600">API</span>
+                <span class="inline-flex items-center gap-2 rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
+                    <span class="h-2 w-2 rounded-full bg-green-600"></span> Actif
+                </span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+                <span class="text-neutral-600">Base de données</span>
+                <span class="inline-flex items-center gap-2 rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
+                    <span class="h-2 w-2 rounded-full bg-green-600"></span> Actif
+                </span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+                <span class="text-neutral-600">Cache</span>
+                <span class="inline-flex items-center gap-2 rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
+                    <span class="h-2 w-2 rounded-full bg-green-600"></span> Actif
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
