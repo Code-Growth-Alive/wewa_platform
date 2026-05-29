@@ -146,6 +146,36 @@ class Owner(models.Model):
         return f"Owner: {self.user.email}"
 
 
+class OwnerDriverRelation(models.Model):
+    owner = models.ForeignKey(Owner, on_delete=models.CASCADE, related_name='driver_relations')
+    driver = models.ForeignKey(Driver, on_delete=models.CASCADE, related_name='owner_relations')
+    accepted = models.BooleanField(default=False)
+    moto_assigned = models.ForeignKey(
+        'motorcycles.Motorcycle',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='owner_driver_relations'
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'owner_driver_relation'
+        ordering = ['-created_at']
+        constraints = [
+            models.UniqueConstraint(fields=['owner', 'driver'], name='unique_owner_driver_relation')
+        ]
+        indexes = [
+            models.Index(fields=['owner', 'accepted']),
+            models.Index(fields=['driver', 'accepted']),
+            models.Index(fields=['created_at']),
+        ]
+
+    def __str__(self):
+        return f"{self.owner_id} -> {self.driver_id} ({'accepted' if self.accepted else 'pending'})"
+
+
 class Admin(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='admin_profile')
     permissions = models.JSONField(default=dict)
