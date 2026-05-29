@@ -4,8 +4,9 @@ import os
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = config('SECRET_KEY', default='django-insecure-change-this-in-production')
 DEBUG = config('DEBUG', default=True, cast=bool)
+
+SECRET_KEY = config('SECRET_KEY', default='django-insecure-change-this-in-production')
 
 ALLOWED_HOSTS = ['*']
 
@@ -213,7 +214,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # ==============================================================================
 
 # Google Maps API Key for distance calculation and geocoding
-GOOGLE_MAPS_API_KEY = config('AIzaSyArNY5qk0ow-DIjmbxnhTgqTcCNuSt7TWg', default='AIzaSyArNY5qk0ow-DIjmbxnhTgqTcCNuSt7TWg')
+GOOGLE_MAPS_API_KEY = config('GOOGLE_MAPS_API_KEY', default='')
 
 
 # ==============================================================================
@@ -263,9 +264,9 @@ CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
 # NOTIFICATION SERVICES CONFIGURATION
 # ==============================================================================
 
-# TWILIO_ACCOUNT_SID = config('TWILIO_ACCOUNT_SID', default='AC07d17aef519ef36e4382f9a09cd2a638')
-# TWILIO_AUTH_TOKEN = config('TWILIO_AUTH_TOKEN', default='b8800709ae563c72137851f5424f5fc8')
-# TWILIO_PHONE_NUMBER = config('TWILIO_PHONE_NUMBER', default='+14197529350')
+TWILIO_ACCOUNT_SID = config('TWILIO_ACCOUNT_SID', default='')
+TWILIO_AUTH_TOKEN = config('TWILIO_AUTH_TOKEN', default='')
+TWILIO_PHONE_NUMBER = config('TWILIO_PHONE_NUMBER', default='')
 SMS_NOTIFICATION_TYPES = config(
     'SMS_NOTIFICATION_TYPES',
     default='SOS,PAYMENT,PAYMENT_RECEIVED,PAYMENT_CONFIRMED,DRIVER_ARRIVED,RIDE_ACCEPTED,RIDE_CANCELLED',
@@ -393,12 +394,12 @@ LOGGING = {
 # Format: Bearer token from https://marchand.flexpay.cd dashboard
 FLEXPAY_API_TOKEN = config(
     'FLEXPAY_API_TOKEN',
-    default='eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJcL2xvZ2luIiwicm9sZXMiOlsiTUVSQ0hBTlQiXSwiZXhwIjoxODM5NzgwNzc2LCJzdWIiOiJkMWE1M2I4ZDI4NzEzNTdiNzViYTFjMzUxMmViYjBlNyJ9.2U21Cvb-b0kT02EmWJvmMLT-wPCSstXVNdaCygJtUqw'
+    default=''
 )
 
 # FlexPaie Merchant Information
-FLEXPAY_MERCHANT_ID = config('FLEXPAY_MERCHANT_ID', default='TgEnterprises')
-FLEXPAY_MERCHANT_KEY = config('FLEXPAY_MERCHANT_KEY', default='TkN@h7AuM')
+FLEXPAY_MERCHANT_ID = config('FLEXPAY_MERCHANT_ID', default='')
+FLEXPAY_MERCHANT_KEY = config('FLEXPAY_MERCHANT_KEY', default='')
 
 # Base URL for callback/redirect after payment
 SITE_URL = config('SITE_URL', default='http://localhost:8000')
