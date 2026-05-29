@@ -92,8 +92,8 @@ class Customer(models.Model):
 
 class Driver(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='driver_profile')
-    national_id = models.CharField(max_length=50, unique=True)
-    driver_license = models.CharField(max_length=50, unique=True)
+    national_id = models.CharField(max_length=50, unique=True, null=True, blank=True)
+    driver_license = models.CharField(max_length=50, unique=True, null=True, blank=True)
     photo = models.ImageField(upload_to='drivers/photos/', null=True, blank=True)
     plate_number = models.CharField(max_length=20, null=True, blank=True)
     rating = models.DecimalField(max_digits=3, decimal_places=2, default=0.00)

@@ -29,6 +29,7 @@ from users.affiliation_views import (
     AffiliationCreateView,
     AffiliationDeleteView,
     AffiliationRespondView,
+    DriverProfilePatchView,
     OwnerSearchView
 )
 from core.views import dashboard_view, analytics_view, health_check
@@ -94,6 +95,7 @@ urlpatterns = [
     path('driver/motorcycle/delete/', delete_own_motorcycle, name='web-driver-delete-motorcycle'),
     path('driver/location/update/', update_location, name='web-driver-update-location'),
     path('driver/availability/toggle/', toggle_availability, name='web-driver-toggle-availability'),
+    path('drivers/<int:driver_id>/profile', DriverProfilePatchView.as_view(), name='web-driver-profile-patch'),
     
     # Owner Management
     path('owners/search', OwnerSearchView.as_view(), name='web-owner-search'),

@@ -70,6 +70,7 @@ from .affiliation_views import (
     AffiliationCreateView,
     AffiliationDeleteView,
     AffiliationRespondView,
+    DriverProfilePatchView,
     OwnerSearchView
 )
 
@@ -102,6 +103,7 @@ urlpatterns = [
     path('drivers/confirm-code', MobileDriverConfirmCodeView.as_view(), name='mobile-driver-confirm-code'),
     path('drivers/activities', MobileDriverActivitiesView.as_view(), name='mobile-driver-activities'),
     path('drivers/revenues', MobileDriverRevenuesView.as_view(), name='mobile-driver-revenues'),
+    path('drivers/<int:driver_id>/profile', DriverProfilePatchView.as_view(), name='mobile-driver-profile-patch'),
     path('owners/search', OwnerSearchView.as_view(), name='mobile-owner-search'),
     path('affiliations', AffiliationCreateView.as_view(), name='mobile-affiliation-create'),
     path('affiliations/<int:affiliation_id>', AffiliationDeleteView.as_view(), name='mobile-affiliation-delete'),

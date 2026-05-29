@@ -4,8 +4,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Owner, OwnerDriverRelation
-from .serializers import OwnerDriverRelationSerializer, OwnerSearchSerializer
+from .models import Driver, Owner, OwnerDriverRelation
+from .serializers import DriverProfileSerializer, OwnerDriverRelationSerializer, OwnerSearchSerializer
 from motorcycles.models import Motorcycle
 from notifications.tasks import send_notification_async
 
@@ -296,3 +296,59 @@ class AffiliationDeleteView(APIView):
             pass
 
         return Response({'detail': 'Affiliation ended'}, status=status.HTTP_200_OK)
+
+
+class DriverProfilePatchView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, driver_id):
+        if request.user.role not in ('DRIVER', 'ADMIN'):
+            return Response(
+                {'error': 'Only the driver or an admin can update this profile'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        try:
+            driver = Driver.objects.select_related('user').get(id=driver_id)
+        except Driver.DoesNotExist:
+            return Response(
+                {'error': 'Driver not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        if request.user.role == 'DRIVER' and driver.user_id != request.user.id:
+            return Response(
+                {'error': 'Drivers can only update their own profile'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        field_aliases = {
+            'plate_number': 'plate_number',
+            'driver_license': 'driver_license',
+            'license_number': 'driver_license',
+            'national_id': 'national_id',
+            'card_id_number': 'national_id',
+        }
+        changed_fields = []
+        for payload_field, model_field in field_aliases.items():
+            if payload_field in request.data:
+                setattr(driver, model_field, request.data.get(payload_field) or None)
+                if model_field not in changed_fields:
+                    changed_fields.append(model_field)
+
+        if not changed_fields:
+            return Response(
+                {'error': 'At least one profile field is required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            driver.save(update_fields=changed_fields)
+        except Exception:
+            return Response(
+                {'error': 'Driver profile values must be unique'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        serializer = DriverProfileSerializer(driver)
+        return Response(serializer.data, status=status.HTTP_200_OK)
