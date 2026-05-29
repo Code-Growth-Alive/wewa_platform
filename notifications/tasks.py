@@ -375,7 +375,7 @@ def check_active_sos_alerts():
 
 
 @shared_task
-def send_ride_notifications(ride_id, event_type):
+def send_ride_notifications(ride_id, event_type, radius_meters=500):
     """
     Send notifications for ride events
     
@@ -390,11 +390,16 @@ def send_ride_notifications(ride_id, event_type):
         
         if event_type == 'requested':
             # 🔔 CAS 1: Notifier les 5 motards les plus proches du lieu de départ
+            try:
+                max_distance_km = max(float(radius_meters), 0) / 1000
+            except (TypeError, ValueError):
+                max_distance_km = 0.5
+
             nearest_drivers = get_nearest_drivers(
                 pickup_latitude=float(ride.pickup_location.latitude),
                 pickup_longitude=float(ride.pickup_location.longitude),
                 max_drivers=5,
-                max_distance_km=10  # 10km radius
+                max_distance_km=max_distance_km
             )
             
             if nearest_drivers:

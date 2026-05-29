@@ -219,9 +219,11 @@ class MobileRideCreateView(APIView):
         ride.estimated_price = estimated_price
         ride.save()
         
+        radius_meters = request.query_params.get('radius', request.data.get('radius', 500))
+
         # Notify available drivers
         try:
-            send_ride_notifications.delay(ride.id, 'requested')
+            send_ride_notifications.delay(ride.id, 'requested', radius_meters=radius_meters)
         except Exception as exc:
             # Do not fail ride creation if broker/workers are temporarily unavailable.
             logger.warning(f"Ride {ride.id} created but notification enqueue failed: {exc}")

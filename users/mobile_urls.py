@@ -43,6 +43,7 @@ from .tracking_views import (
     MobileDriverLocationView,
     MobileRideLocationView
 )
+from .nearby_views import NearbyDriversView
 from payments.mobile_finance_views import (
     MobileDriverDailyEarningsView,
     MobileDriverWeeklyEarningsView,
@@ -155,6 +156,7 @@ urlpatterns = [
     path('location/update', MobileLocationUpdateView.as_view(), name='mobile-location-update'),
     path('location/driver/<int:driver_id>', MobileDriverLocationView.as_view(), name='mobile-driver-location'),
     path('location/ride/<int:ride_id>', MobileRideLocationView.as_view(), name='mobile-ride-location'),
+    path('drivers/nearby', NearbyDriversView.as_view(), name='mobile-nearby-drivers'),
     
     # Mobile Finance Endpoints - Driver Earnings
     path('finance/driver/daily', MobileDriverDailyEarningsView.as_view(), name='mobile-driver-daily-earnings'),

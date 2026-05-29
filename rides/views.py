@@ -81,8 +81,10 @@ class RideViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         ride = serializer.save(customer=customer)
         
+        radius_meters = request.query_params.get('radius', request.data.get('radius', 500))
+
         # Notify available drivers ASYNCHRONOUSLY
-        send_ride_notifications.delay(ride.id, 'requested')
+        send_ride_notifications.delay(ride.id, 'requested', radius_meters=radius_meters)
         
         logger.info(f"Ride {ride.id} created by user {request.user.id} (any role allowed)")
         
