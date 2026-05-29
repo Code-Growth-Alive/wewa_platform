@@ -246,6 +246,59 @@ class MobileRideCreateView(APIView):
         return round(R * c, 2)
 
 
+class MobileCourseDeleteView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, course_id):
+        if request.user.role != 'CUSTOMER':
+            return Response(
+                {'error': 'Only customers can cancel their courses'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        try:
+            customer = request.user.customer_profile
+        except Customer.DoesNotExist:
+            return Response(
+                {'error': 'Customer profile not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        try:
+            ride = Ride.objects.get(id=course_id, customer=customer)
+        except Ride.DoesNotExist:
+            return Response(
+                {'error': 'Course not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        if ride.status in ['ACCEPTED', 'IN_PROGRESS']:
+            return Response(
+                {'error': 'Course cannot be cancelled after it has been accepted or started'},
+                status=status.HTTP_409_CONFLICT
+            )
+
+        if ride.status == 'COMPLETED':
+            return Response(
+                {'error': 'Completed courses cannot be cancelled'},
+                status=status.HTTP_409_CONFLICT
+            )
+
+        ride.status = 'CANCELLED'
+        ride.cancellation_reason = request.data.get('reason', 'Cancelled by customer')
+        ride.save(update_fields=['status', 'cancellation_reason', 'updated_at'])
+
+        try:
+            send_ride_notifications.delay(ride.id, 'cancelled')
+        except Exception as exc:
+            logger.warning(f"Ride {ride.id} cancelled but notification enqueue failed: {exc}")
+
+        return Response(
+            {'detail': 'Course cancelled', 'id': ride.id, 'status': ride.status},
+            status=status.HTTP_200_OK
+        )
+
+
 class MobileRideDetailView(APIView):
     """Get ride details"""
     permission_classes = [IsAuthenticated]

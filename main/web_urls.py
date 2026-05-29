@@ -33,6 +33,7 @@ from users.affiliation_views import (
     OwnerSearchView
 )
 from core.views import dashboard_view, analytics_view, health_check
+from rides.mobile_views import MobileCourseDeleteView
 
 # Create router for ViewSets
 router = DefaultRouter()
@@ -106,6 +107,7 @@ urlpatterns = [
     path('owner/profile/', owner_profile, name='web-owner-profile'),
     
     # Dashboard & Analytics
+    path('courses/<int:course_id>', MobileCourseDeleteView.as_view(), name='web-course-delete'),
     path('dashboard/', dashboard_view, name='web-dashboard'),
     path('analytics/', analytics_view, name='web-analytics'),
     path('health/', health_check, name='web-health-check'),

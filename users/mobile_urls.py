@@ -16,6 +16,7 @@ from .passenger_mobile_views import (
     PassengerReportProblemView
 )
 from rides.mobile_views import (
+    MobileCourseDeleteView,
     MobileRideCreateView,
     MobileRideDetailView,
     MobileRideCancelView,
@@ -119,6 +120,7 @@ urlpatterns = [
     path('rides/history', MobileRideHistoryView.as_view(), name='mobile-ride-history'),
     path('rides/active', MobileRideActiveView.as_view(), name='mobile-ride-active'),
     path('rides/driver-arrived', MobileDriverArrivedView.as_view(), name='mobile-driver-arrived'),
+    path('courses/<int:course_id>', MobileCourseDeleteView.as_view(), name='mobile-course-delete'),
     
     # Mobile Pricing Endpoints
     path('pricing/estimate', MobilePriceEstimateView.as_view(), name='mobile-price-estimate'),
