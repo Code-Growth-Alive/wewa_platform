@@ -2,8 +2,8 @@ import sys
 import os
 
 # Add the project directory to the system path
-project_home = os.path.join(os.environ['HOME'], 'wewa_platform')
-sys.path.insert(0, os.path.join(project_home, 'backend'))
+project_home = os.environ.get('WEWA_PROJECT_HOME', os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, project_home)
 
 # Set the Django settings module - use production if .env exists, else default
 env_file = os.path.join(project_home, '.env')

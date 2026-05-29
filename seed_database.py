@@ -588,6 +588,6 @@ print("\n🚀 READY TO TEST!")
 print("  - Login with any account: email / test1234")
 print("  - API Base: http://localhost:8000/api/")
 print("  - Admin Panel: http://localhost:8000/admin/")
-print("  - API Docs: http://localhost:8000/api/schema/swagger-ui/")
+print("  - API Docs: http://localhost:8000/api/docs/")
 
 print("="*70 + "\n")
