@@ -24,4 +24,12 @@ BYPASS_OTP=False
    - Validates a non-expired OTP.
    - OTP codes expire after 10 minutes and are deleted after successful use.
 
+3. `POST /api/mobile/auth/forgot-password`
+   - Sends an OTP and generates a signed `reset_token`.
+   - The token expires after 15 minutes and is single-use.
+
+4. `POST /api/mobile/auth/reset-password`
+   - Accepts either the legacy `user_id + otp` payload or the newer `reset_token` payload.
+   - A used token is invalidated immediately after the password changes.
+
 When `DEBUG=True`, the generated OTP is included in the login response to simplify local testing.

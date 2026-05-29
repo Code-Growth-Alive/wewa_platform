@@ -14,6 +14,12 @@ from .serializers import (
 )
 from .models import User
 from .otp_utils import send_login_otp, verify_otp, send_password_reset_otp, generate_otp, store_otp
+from .password_reset_tokens import (
+    create_password_reset_token,
+    get_token_user_id,
+    invalidate_password_reset_token
+)
+from .send_email_phone import send_email, send_sms
 
 
 def build_otp_response_payload(message, user_id, otp, sms_sent, **extra):
@@ -258,12 +264,24 @@ class MobileForgotPasswordView(APIView):
         
         # Generate OTP for password reset
         success, otp = send_password_reset_otp(user)
+        reset_token = create_password_reset_token(user)
+
+        if user.email:
+            send_email(
+                user.email,
+                'WEWA password reset',
+                f'Use this password reset token within 15 minutes: {reset_token}'
+            )
+        elif user.phone:
+            send_sms(user.phone, f'Votre token WEWA de reset expire dans 15 minutes: {reset_token}')
         
         return Response(build_otp_response_payload(
             'OTP sent successfully',
             user.id,
             otp,
-            success
+            success,
+            reset_token=reset_token,
+            token_expires_in=900
         ), status=status.HTTP_200_OK)
 
 
@@ -304,14 +322,15 @@ class MobileResetPasswordView(APIView):
         }
     )
     def post(self, request):
+        reset_token = request.data.get('reset_token')
         user_id = request.data.get('user_id')
         otp = request.data.get('otp')
         new_password = request.data.get('new_password')
         confirm_password = request.data.get('confirm_password')
         
-        if not all([user_id, otp, new_password, confirm_password]):
+        if not all([new_password, confirm_password]) or not (reset_token or (user_id and otp)):
             return Response(
-                {'error': 'All fields are required'},
+                {'error': 'new_password, confirm_password, and reset_token or user_id+otp are required'},
                 status=status.HTTP_400_BAD_REQUEST
             )
         
@@ -321,8 +340,14 @@ class MobileResetPasswordView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
         
-        # Verify OTP
-        if not verify_otp(user_id, otp, purpose='password_reset'):
+        if reset_token:
+            user_id = get_token_user_id(reset_token)
+            if not user_id:
+                return Response(
+                    {'error': 'Invalid or expired reset token'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+        elif not verify_otp(user_id, otp, purpose='password_reset'):
             return Response(
                 {'error': 'Invalid or expired OTP'},
                 status=status.HTTP_400_BAD_REQUEST
@@ -333,6 +358,8 @@ class MobileResetPasswordView(APIView):
             user = User.objects.get(id=user_id)
             user.set_password(new_password)
             user.save()
+            if reset_token:
+                invalidate_password_reset_token(reset_token)
             
             return Response({
                 'message': 'Password reset successfully. You can now login with your new password.'

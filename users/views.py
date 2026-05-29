@@ -22,7 +22,12 @@ from .serializers import (
     ResetPasswordSerializer, AdminVerificationSerializer
 )
 from .models import User, Driver, Owner, Customer
-from .send_email_phone import send_sms
+from .password_reset_tokens import (
+    create_password_reset_token,
+    get_token_user_id,
+    invalidate_password_reset_token
+)
+from .send_email_phone import send_email, send_sms
 from motorcycles.models import Motorcycle
 from rides.models import Ride, Delivery
 
@@ -280,17 +285,26 @@ class ForgotPasswordView(APIView):
         # Store OTP in cache for 10 minutes
         cache_key = f'password_reset_otp_{user.id}'
         cache.set(cache_key, otp, timeout=600)
+        reset_token = create_password_reset_token(user)
         
         sms_sent = send_sms(
             user.phone,
             f"Votre code WEWA de réinitialisation du mot de passe est {otp}. Il expire dans 10 minutes."
         ) if user.phone else False
+        if user.email:
+            send_email(
+                user.email,
+                'WEWA password reset',
+                f'Use this password reset token within 15 minutes: {reset_token}'
+            )
 
         payload = {
             'message': 'OTP sent successfully',
             'user_id': user.id,
             'otp_sent': sms_sent,
-            'expires_in': 600
+            'expires_in': 600,
+            'reset_token': reset_token,
+            'token_expires_in': 900
         }
 
         if settings.DEBUG:
@@ -328,17 +342,23 @@ class VerifyOTPView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
         
-        # Generate reset token
-        reset_token = get_random_string(64)
-        reset_token_key = f'password_reset_token_{user_id}'
-        cache.set(reset_token_key, reset_token, timeout=600)  # 10 minutes
+        try:
+            user = User.objects.get(id=user_id)
+        except User.DoesNotExist:
+            return Response(
+                {'error': 'User not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        reset_token = create_password_reset_token(user)
         
         # Delete OTP
         cache.delete(cache_key)
         
         return Response({
             'message': 'OTP verified successfully',
-            'reset_token': reset_token
+            'reset_token': reset_token,
+            'token_expires_in': 900
         }, status=status.HTTP_200_OK)
 
 
@@ -363,10 +383,8 @@ class ResetPasswordView(APIView):
         reset_token = serializer.validated_data['reset_token']
         new_password = serializer.validated_data['new_password']
         
-        reset_token_key = f'password_reset_token_{user_id}'
-        cached_token = cache.get(reset_token_key)
-        
-        if not cached_token or cached_token != reset_token:
+        token_user_id = get_token_user_id(reset_token)
+        if token_user_id != user_id:
             return Response(
                 {'error': 'Invalid or expired reset token'}, 
                 status=status.HTTP_400_BAD_REQUEST
@@ -377,8 +395,7 @@ class ResetPasswordView(APIView):
             user.set_password(new_password)
             user.save()
             
-            # Delete reset token
-            cache.delete(reset_token_key)
+            invalidate_password_reset_token(reset_token)
             
             return Response({
                 'message': 'Password reset successfully'
