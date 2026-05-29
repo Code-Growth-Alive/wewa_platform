@@ -7,6 +7,7 @@ from drf_spectacular.utils import extend_schema, OpenApiExample, OpenApiParamete
 from django.utils import timezone
 from django.db.models import Q, Count, Avg, Prefetch
 from datetime import timedelta
+from django_q.tasks import async_task
 
 from .models import Notification, Message, SOS, Rating
 from .serializers import (
@@ -133,7 +134,8 @@ class MessageViewSet(viewsets.ModelViewSet):
         message = serializer.save(sender=request.user)
         
         # Créer une notification pour le destinataire de manière ASYNCHRONE
-        send_notification_asyncasync_task(', 
+        async_task(
+            'notifications.tasks.send_notification_async',
             message.recipient.id,
             'SYSTEM',
             'Nouveau message',

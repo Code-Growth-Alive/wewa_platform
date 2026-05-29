@@ -267,7 +267,7 @@ class MobilePaymentConfirmView(APIView):
             )
         
         # Send notification to driver
-        async_task('notifications.tasks.send_ride_notificationsnd_ride_notifications', ride.id, 'payment_confirmed')
+        async_task('notifications.tasks.send_ride_notifications', ride.id, 'payment_confirmed')
         
         logger.info(
             f"Customer {customer.id} confirmed payment for ride {ride.id}: "
