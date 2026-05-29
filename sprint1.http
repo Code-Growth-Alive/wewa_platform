@@ -74,11 +74,12 @@ Content-Type: application/json
 }
 
 ### T-09: customer cancels a pending course
-DELETE {{baseUrl}}/courses/{{courseId}}
+POST {{baseUrl}}/courses/{{courseId}}/status
 Authorization: Bearer {{customerToken}}
 Content-Type: application/json
 
 {
+  "status": "CANCELLED",
   "reason": "Cancelled from sprint test"
 }
 

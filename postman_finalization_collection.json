@@ -1,0 +1,96 @@
+{
+  "info": {
+    "name": "WEWA Finalization API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "http://localhost:8000/api/mobile"},
+    {"key": "webBaseUrl", "value": "http://localhost:8000/api"},
+    {"key": "token", "value": "paste-jwt-here"}
+  ],
+  "item": [
+    {
+      "name": "Owner Search",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+        "url": "{{baseUrl}}/owners/search?phone=+243000000000"
+      }
+    },
+    {
+      "name": "Create Affiliation",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Authorization", "value": "Bearer {{token}}"},
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "body": {"mode": "raw", "raw": "{\"owner_id\":1}"},
+        "url": "{{baseUrl}}/affiliations"
+      }
+    },
+    {
+      "name": "Create Payment",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Authorization", "value": "Bearer {{token}}"},
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "body": {"mode": "raw", "raw": "{\"ride_id\":1,\"method\":\"MOBILE_MONEY\",\"phone_number\":\"+243000000000\"}"},
+        "url": "{{baseUrl}}/payments/create"
+      }
+    },
+    {
+      "name": "Create Delivery",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Authorization", "value": "Bearer {{token}}"},
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"pickup_point\":{\"latitude\":-4.321,\"longitude\":15.307},\"delivery_point\":{\"latitude\":-4.331,\"longitude\":15.317},\"distance\":2.5,\"recipient_name\":\"Recipient\",\"recipient_phone\":\"+243000000000\"}"
+        },
+        "url": "{{baseUrl}}/deliveries/create"
+      }
+    },
+    {
+      "name": "Role Revenues",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+        "url": "{{baseUrl}}/finance/revenues?period=daily"
+      }
+    },
+    {
+      "name": "Nearby Drivers",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+        "url": "{{baseUrl}}/drivers/nearby?latitude=-4.321&longitude=15.307&radius=500"
+      }
+    },
+    {
+      "name": "Create Cotation",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Authorization", "value": "Bearer {{token}}"},
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "body": {"mode": "raw", "raw": "{\"ride_id\":1,\"score\":5,\"comment\":\"Excellent\"}"},
+        "url": "{{baseUrl}}/cotations"
+      }
+    },
+    {
+      "name": "Download Rides CSV",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+        "url": "{{webBaseUrl}}/archives/rides.csv"
+      }
+    }
+  ]
+}

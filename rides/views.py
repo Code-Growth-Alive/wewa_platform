@@ -284,6 +284,125 @@ class RideViewSet(viewsets.ModelViewSet):
         })
     
     @action(detail=False, methods=['post'])
+    def cancel_all_pending(self, request):
+        """
+        Annuler toutes les courses en attente (statut PENDING).
+        
+        POST /api/mobile/rides/cancel_all_pending/
+        {
+            "reason": "Raison de l'annulation massive"
+        }
+        
+        Accessible uniquement aux administrateurs et superutilisateurs.
+        """
+        # Vérifier l'autorisation
+        if not (request.user.role == 'ADMIN' or request.user.is_superuser):
+            return Response(
+                {"error": "Seuls les administrateurs peuvent annuler toutes les courses en attente"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        # Récupérer la raison d'annulation
+        reason = request.data.get('reason', 'Annulation massive administrative')
+        
+        # Récupérer toutes les courses en attente (PENDING)
+        pending_rides = Ride.objects.filter(status='PENDING')
+        count = pending_rides.count()
+        
+        if count == 0:
+            return Response({
+                "message": "Aucune course en attente à annuler",
+                "cancelled_count": 0,
+                "reason": reason
+            }, status=status.HTTP_200_OK)
+        
+        # Mettre à jour le statut de toutes les courses et la raison d'annulation
+        updated_rides = []
+        for ride in pending_rides:
+            ride.status = 'CANCELLED'
+            ride.cancellation_reason = reason
+            ride.save()
+            updated_rides.append(ride)
+            
+            # Notifier les parties concernées de manière ASYNCHRONE
+            send_ride_notifications.delay(ride.id, 'cancelled')
+        
+        logger.info(f"Admin {request.user.id} cancelled {count} pending rides with reason: {reason}")
+        
+        return Response({
+            "message": f"{count} course(s) en attente annulée(s) avec succès",
+            "cancelled_count": count,
+            "reason": reason,
+            "cancelled_rides": RideSerializer(updated_rides, many=True).data
+        }, status=status.HTTP_200_OK)
+    
+    @action(detail=False, methods=['post'])
+    def cancel_my_pending(self, request):
+        """
+        Annuler toutes les courses en attente du client (statut PENDING).
+        
+        POST /api/mobile/rides/cancel_my_pending/
+        {
+            "reason": "Raison personnelle de l'annulation"
+        }
+        
+        Accessible uniquement aux clients/customers pour annuler leurs propres courses.
+        """
+        # Vérifier que c'est un client
+        if request.user.role != 'CUSTOMER':
+            return Response(
+                {"error": "Seuls les clients peuvent annuler leurs courses"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        # Récupérer le profil client
+        try:
+            customer = Customer.objects.get(user=request.user)
+        except Customer.DoesNotExist:
+            return Response(
+                {"error": "Profil client non trouvé"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        # Récupérer la raison d'annulation
+        reason = request.data.get('reason', 'Annulation client')
+        
+        # Récupérer toutes les courses en attente du client
+        pending_rides = Ride.objects.filter(
+            customer=customer,
+            status='PENDING'
+        ).select_related('customer__user', 'driver__user', 'pickup_location', 'destination')
+        
+        count = pending_rides.count()
+        
+        if count == 0:
+            return Response({
+                "message": "Vous n'avez aucune course en attente à annuler",
+                "cancelled_count": 0,
+                "reason": reason
+            }, status=status.HTTP_200_OK)
+        
+        # Mettre à jour le statut de toutes les courses du client et la raison d'annulation
+        updated_rides = []
+        for ride in pending_rides:
+            ride.status = 'CANCELLED'
+            ride.cancellation_reason = reason
+            ride.save()
+            updated_rides.append(ride)
+            
+            # Notifier les parties concernées de manière ASYNCHRONE
+            send_ride_notifications.delay(ride.id, 'cancelled')
+        
+        logger.info(f"Customer {request.user.id} cancelled {count} of their pending rides with reason: {reason}")
+        
+        return Response({
+            "message": f"{count} de vos course(s) en attente annulée(s) avec succès",
+            "cancelled_count": count,
+            "reason": reason,
+            "cancelled_rides": RideSerializer(updated_rides, many=True).data
+        }, status=status.HTTP_200_OK)
+    
+    @action(detail=False, methods=['post'])
     def estimate_price(self, request):
         """
         Estimer le prix d'une course avant de la créer.
