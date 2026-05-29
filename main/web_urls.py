@@ -33,7 +33,7 @@ from users.affiliation_views import (
     OwnerSearchView
 )
 from core.views import dashboard_view, analytics_view, health_check
-from rides.mobile_views import MobileCourseDeleteView
+from rides.mobile_views import MobileCourseDeleteView, MobileCancelPendingByClientView
 from payments.mobile_payment_views import MobileCashPaymentConfirmView, MobilePaymentCreateView
 from payments.mobile_finance_views import MobileRoleRevenueSummaryView
 from users.nearby_views import NearbyDriversView
@@ -129,6 +129,7 @@ urlpatterns = [
     path('archives/generate', ArchiveGenerateView.as_view(), name='web-archives-generate'),
     path('archives/<str:dataset>.<str:file_format>', ArchiveDownloadView.as_view(), name='web-archives-download'),
     path('courses/<int:course_id>', MobileCourseDeleteView.as_view(), name='web-course-delete'),
+    path('rides/cancel-pending-by-client', MobileCancelPendingByClientView.as_view(), name='web-rides-cancel-pending-by-client'),
     path('deliveries/create', MobileDeliveryCreateView.as_view(), name='web-delivery-create'),
     path('deliveries/<int:delivery_id>', MobileDeliveryDetailView.as_view(), name='web-delivery-detail'),
     path('deliveries/<int:delivery_id>/accept', MobileDeliveryAcceptView.as_view(), name='web-delivery-accept'),
