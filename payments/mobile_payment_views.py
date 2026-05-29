@@ -141,7 +141,7 @@ class MobilePaymentCreateView(APIView):
                 response_status = status.HTTP_201_CREATED
 
         try:
-            send_notification_async.delay(
+            send_notification_asyncasync_task(', 
                 driver.user.id,
                 'PAYMENT_RECEIVED' if payment.status == 'COMPLETED' else 'PAYMENT',
                 'Paiement course',
@@ -208,7 +208,7 @@ class MobileCashPaymentConfirmView(APIView):
 
         customer_user = payment.ride.customer.user if payment.ride else payment.delivery.customer.user
         try:
-            send_notification_async.delay(
+            send_notification_asyncasync_task(', 
                 customer_user.id,
                 'PAYMENT_CONFIRMED',
                 'Paiement confirme',

@@ -40,7 +40,7 @@ class MobileDeliveryCreateView(APIView):
         delivery = serializer.save(customer=customer)
 
         try:
-            send_delivery_notifications.delay(delivery.id, 'requested')
+            send_delivery_notificationsasync_task(', delivery.id, 'requested')
         except Exception:
             pass
 
@@ -98,7 +98,7 @@ class MobileDeliveryAcceptView(MobileDeliveryDetailView):
         delivery.save(update_fields=['driver', 'status', 'accepted_time', 'updated_at'])
 
         try:
-            send_delivery_notifications.delay(delivery.id, 'accepted')
+            send_delivery_notificationsasync_task(', delivery.id, 'accepted')
         except Exception:
             pass
 
@@ -121,7 +121,7 @@ class MobileDeliveryConfirmPickupView(MobileDeliveryDetailView):
         delivery.save(update_fields=['status', 'pickup_time', 'pickup_confirmed_by_customer', 'updated_at'])
 
         try:
-            send_delivery_notifications.delay(delivery.id, 'picked_up')
+            send_delivery_notificationsasync_task(', delivery.id, 'picked_up')
         except Exception:
             pass
 
@@ -143,7 +143,7 @@ class MobileDeliverySignalDepositView(MobileDeliveryDetailView):
         delivery.save(update_fields=['status', 'deposit_signaled_at', 'updated_at'])
 
         try:
-            send_delivery_notifications.delay(delivery.id, 'delivered')
+            send_delivery_notificationsasync_task(', delivery.id, 'delivered')
         except Exception:
             pass
 
@@ -176,7 +176,7 @@ class MobileDeliveryConfirmDepositView(MobileDeliveryDetailView):
         )
 
         try:
-            send_delivery_notifications.delay(delivery.id, 'delivered')
+            send_delivery_notificationsasync_task(', delivery.id, 'delivered')
         except Exception:
             pass
 

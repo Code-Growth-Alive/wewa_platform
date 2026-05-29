@@ -133,7 +133,7 @@ class MessageViewSet(viewsets.ModelViewSet):
         message = serializer.save(sender=request.user)
         
         # Créer une notification pour le destinataire de manière ASYNCHRONE
-        send_notification_async.delay(
+        send_notification_asyncasync_task(', 
             message.recipient.id,
             'SYSTEM',
             'Nouveau message',

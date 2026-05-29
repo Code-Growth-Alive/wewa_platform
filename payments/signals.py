@@ -100,7 +100,7 @@ def create_revenue_on_payment(sender, instance, created, **kwargs):
         
         # Notify admins about revenue creation
         from notifications.tasks import notify_revenue_created
-        notify_revenue_created.delay(revenue.id)
+        notify_revenue_createdasync_task(', revenue.id)
         
     except Exception as e:
         logger.error(f"❌ Error creating revenue for payment {instance.id}: {str(e)}", exc_info=True)

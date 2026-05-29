@@ -127,7 +127,7 @@ class MobileDriverArrivedView(APIView):
             )
         
         # Send notification to customer
-        send_ride_notifications.delay(ride.id, 'driver_arrived')
+        send_ride_notificationsasync_task(', ride.id, 'driver_arrived')
         
         logger.info(f"Driver {driver.id} notified arrival for ride {ride.id}")
         
@@ -266,7 +266,7 @@ class MobilePaymentConfirmView(APIView):
             )
         
         # Send notification to driver
-        send_ride_notifications.delay(ride.id, 'payment_confirmed')
+        send_ride_notificationsasync_task(', ride.id, 'payment_confirmed')
         
         logger.info(
             f"Customer {customer.id} confirmed payment for ride {ride.id}: "

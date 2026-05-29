@@ -25,7 +25,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'django_filters',
     'drf_spectacular',
-    'django_celery_beat',  # Celery Beat periodic tasks
+    'django_q',  # Django-Q task queue
     'simple_history',  # History tracking
     
     # Local apps
@@ -228,15 +228,15 @@ PLATFORM_REVENUE_PERCENTAGE = 10 # 10% for platform commission
 
 
 # ==============================================================================
-# CELERY CONFIGURATION
+# DJANGO-Q CONFIGURATION
 # ==============================================================================
 
 # Redis configuration
 # For local development, use default Redis port 6379 without password
 # For production (cPanel), set these in environment variables
 REDIS_HOST = config('REDIS_HOST', default='127.0.0.1')
-REDIS_PORT = config('REDIS_PORT', default='6379')  # Changed from 45459 to default port
-REDIS_PASSWORD = config('REDIS_PASSWORD', default='')  # Empty for local development
+REDIS_PORT = config('REDIS_PORT', default='6379')
+REDIS_PASSWORD = config('REDIS_PASSWORD', default='')
 REDIS_DB = config('REDIS_DB', default='0')
 
 # Build Redis URL with or without authentication
@@ -245,19 +245,56 @@ if REDIS_PASSWORD:
 else:
     REDIS_URL = f'redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_DB}'
 
-CELERY_BROKER_URL = config('CELERY_BROKER_URL', default=REDIS_URL)
-CELERY_RESULT_BACKEND = config('CELERY_RESULT_BACKEND', default=REDIS_URL)
-CELERY_ACCEPT_CONTENT = ['json']
-CELERY_TASK_SERIALIZER = 'json'
-CELERY_RESULT_SERIALIZER = 'json'
-CELERY_TIMEZONE = 'Africa/Kinshasa'
-CELERY_TASK_TRACK_STARTED = True
-CELERY_TASK_TIME_LIMIT = 30 * 60  # 30 minutes
-CELERY_TASK_SOFT_TIME_LIMIT = 25 * 60  # 25 minutes
-CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+# Django-Q Configuration for cPanel Shared Hosting
+# ===================================================
+# Production Configuration:
+# - Single worker (not 4) for cPanel shared hosting environments
+# - Cron job triggers via flock to prevent concurrent execution
+# - Redis DB 0 for queue, DB 1 for cache
+# - flock locking prevents duplicate workers on cron restart
+Q_CLUSTER = {
+    'name': 'wewa_platform',
+    'workers': 1,  # cPanel: single worker only
+    'timeout': 90,  # 90 seconds per task (shorter for cPanel stability)
+    'retry': 120,  # retry failed tasks after 120 seconds
+    'queue_limit': 50,
+    'django_redis': 'default',  # uses CACHES['default'] for result storage
+    'redis': {
+        'host': REDIS_HOST,
+        'port': int(REDIS_PORT),
+        'db': 0,  # Separate DB for queue
+        'password': REDIS_PASSWORD if REDIS_PASSWORD else None,
+    },
+    'save_limit': 250,
+    'orm': 'default',
+    'catch_up': False,  # Don't catch up missed scheduled tasks
+    'max_attempts': 3,  # Retry failed tasks up to 3 times
+    'log_level': 'INFO',
+    'ack_failures': True,  # Acknowledge failures to prevent requeue loops
+    'task_attempt_count': 0,
+    'bulk': 10,
+    'result_expires': 500,  # Store results for 500 minutes
+    'sync': False,  # Run asynchronously (not blocking)
+    'secret_key': SECRET_KEY,
+}
 
-# Celery Beat (Periodic Tasks)
-CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
+# Cache configuration for Django-Q and caching
+# Uses Redis DB 1 (separate from queue DB 0)
+CACHES = {
+    'default': {
+        'BACKEND': 'django_redis.cache.RedisCache',
+        'LOCATION': f'redis://{REDIS_HOST}:{REDIS_PORT}/1',  # DB 1 for cache
+        'OPTIONS': {
+            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+            'CONNECTION_POOL_KWARGS': {
+                'password': REDIS_PASSWORD if REDIS_PASSWORD else None,
+                'max_connections': 50,
+                'retry_on_timeout': True,
+            },
+            'IGNORE_EXCEPTIONS': False,  # Fail fast if Redis is down
+        }
+    }
+}
 
 
 # ==============================================================================
@@ -326,6 +363,14 @@ LOGGING = {
             'backupCount': 3,
             'formatter': 'verbose',
         },
+        'file_qcluster': {
+            'level': 'INFO',
+            'class': 'logging.handlers.RotatingFileHandler',
+            'filename': LOGS_DIR / 'qcluster.log',
+            'maxBytes': 1024 * 1024 * 10,  # 10 MB
+            'backupCount': 5,
+            'formatter': 'verbose',
+        },
     },
     'root': {
         'handlers': ['console', 'file_all'],
@@ -354,6 +399,21 @@ LOGGING = {
         },
         'celery.task': {
             'handlers': ['console', 'file_celery'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+        'django_q': {
+            'handlers': ['console', 'file_qcluster'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+        'django_q.cluster': {
+            'handlers': ['console', 'file_qcluster'],
+            'level': 'DEBUG',
+            'propagate': False,
+        },
+        'django_q.tasks': {
+            'handlers': ['console', 'file_qcluster'],
             'level': 'INFO',
             'propagate': False,
         },

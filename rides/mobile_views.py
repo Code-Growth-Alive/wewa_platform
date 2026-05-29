@@ -10,6 +10,7 @@ from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiExample
 from django.utils import timezone
 from django.db.models import Q
 from decimal import Decimal
+from django_q.tasks import async_task
 import math
 
 from .models import Ride
@@ -223,7 +224,7 @@ class MobileRideCreateView(APIView):
 
         # Notify available drivers
         try:
-            send_ride_notifications.delay(ride.id, 'requested', radius_meters=radius_meters)
+            async_task('notifications.tasks.send_ride_notifications', ride.id, 'requested', radius_meters=radius_meters)
         except Exception as exc:
             # Do not fail ride creation if broker/workers are temporarily unavailable.
             logger.warning(f"Ride {ride.id} created but notification enqueue failed: {exc}")
@@ -291,7 +292,7 @@ class MobileCourseDeleteView(APIView):
         ride.save(update_fields=['status', 'cancellation_reason', 'updated_at'])
 
         try:
-            send_ride_notifications.delay(ride.id, 'cancelled')
+            async_task('notifications.tasks.send_ride_notifications', ride.id, 'cancelled')
         except Exception as exc:
             logger.warning(f"Ride {ride.id} cancelled but notification enqueue failed: {exc}")
 
@@ -435,7 +436,7 @@ class MobileRideCancelView(APIView):
         ride.save()
         
         # Notify parties
-        send_ride_notifications.delay(ride.id, 'cancelled')
+        async_task('notifications.tasks.send_ride_notifications', ride.id, 'cancelled')
         
         logger.info(f"Ride {ride.id} cancelled by {user.role} {user.id}")
         
@@ -518,7 +519,7 @@ class MobileRideStartView(APIView):
         ride.save()
         
         # Notify customer
-        send_ride_notifications.delay(ride.id, 'started')
+        async_task('notifications.tasks.send_ride_notifications', ride.id, 'started')
         
         logger.info(f"Ride {ride.id} started by driver {user.id}")
         
@@ -620,7 +621,7 @@ class MobileRideCompleteView(APIView):
         ride.customer.save()
         
         # Notify customer
-        send_ride_notifications.delay(ride.id, 'completed')
+        async_task('notifications.tasks.send_ride_notifications', ride.id, 'completed')
         
         logger.info(f"Ride {ride.id} completed by driver {user.id}")
         
@@ -835,7 +836,7 @@ class MobileCancelPendingByClientView(APIView):
             
             # Notify parties asynchronously
             try:
-                send_ride_notifications.delay(ride.id, 'cancelled')
+                async_task('notifications.tasks.send_ride_notifications', ride.id, 'cancelled')
             except Exception as exc:
                 logger.warning(f"Failed to notify for ride {ride.id}: {exc}")
         

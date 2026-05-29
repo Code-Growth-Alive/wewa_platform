@@ -5,6 +5,7 @@ from rest_framework.permissions import IsAuthenticated
 from django.utils import timezone
 from django.db.models import Q
 from decimal import Decimal
+from django_q.tasks import async_task
 from .models import Ride, Delivery
 from .serializers import RideSerializer, DeliverySerializer
 from users.models import Customer, Driver
@@ -84,7 +85,7 @@ class RideViewSet(viewsets.ModelViewSet):
         radius_meters = request.query_params.get('radius', request.data.get('radius', 500))
 
         # Notify available drivers ASYNCHRONOUSLY
-        send_ride_notifications.delay(ride.id, 'requested', radius_meters=radius_meters)
+        async_task('notifications.tasks.send_ride_notifications', ride.id, 'requested', radius_meters=radius_meters)
         
         logger.info(f"Ride {ride.id} created by user {request.user.id} (any role allowed)")
         
@@ -124,7 +125,7 @@ class RideViewSet(viewsets.ModelViewSet):
         ride.save()
         
         # Notifier le client de manière ASYNCHRONE
-        send_ride_notifications.delay(ride.id, 'accepted')
+        async_task('notifications.tasks.send_ride_notifications', ride.id, 'accepted')
         
         logger.info(f"Ride {ride.id} accepted by driver {driver.id}")
         
@@ -155,7 +156,7 @@ class RideViewSet(viewsets.ModelViewSet):
         ride.save()
         
         # Notifier le client de manière ASYNCHRONE
-        send_ride_notifications.delay(ride.id, 'started')
+        async_task('notifications.tasks.send_ride_notifications', ride.id, 'started')
         
         return Response({
             "message": "Course démarrée",
@@ -203,7 +204,7 @@ class RideViewSet(viewsets.ModelViewSet):
         ride.customer.save()
         
         # Notifier le client de manière ASYNCHRONE
-        send_ride_notifications.delay(ride.id, 'completed')
+        async_task('notifications.tasks.send_ride_notifications', ride.id, 'completed')
         
         logger.info(f"Ride {ride.id} completed")
         
@@ -276,7 +277,7 @@ class RideViewSet(viewsets.ModelViewSet):
         ride.save()
         
         # Notifier les parties concernées de manière ASYNCHRONE
-        send_ride_notifications.delay(ride.id, 'cancelled')
+        async_task('notifications.tasks.send_ride_notifications', ride.id, 'cancelled')
         
         return Response({
             "message": "Course annulée",
@@ -325,7 +326,7 @@ class RideViewSet(viewsets.ModelViewSet):
             updated_rides.append(ride)
             
             # Notifier les parties concernées de manière ASYNCHRONE
-            send_ride_notifications.delay(ride.id, 'cancelled')
+            async_task('notifications.tasks.send_ride_notifications', ride.id, 'cancelled')
         
         logger.info(f"Admin {request.user.id} cancelled {count} pending rides with reason: {reason}")
         
@@ -391,7 +392,7 @@ class RideViewSet(viewsets.ModelViewSet):
             updated_rides.append(ride)
             
             # Notifier les parties concernées de manière ASYNCHRONE
-            send_ride_notifications.delay(ride.id, 'cancelled')
+            async_task('notifications.tasks.send_ride_notifications', ride.id, 'cancelled')
         
         logger.info(f"Customer {request.user.id} cancelled {count} of their pending rides with reason: {reason}")
         
@@ -525,7 +526,7 @@ class DeliveryViewSet(viewsets.ModelViewSet):
         delivery = serializer.save(customer=customer)
         
         # Notifier les chauffeurs disponibles de manière ASYNCHRONE
-        send_delivery_notifications.delay(delivery.id, 'requested')
+        async_task('notifications.tasks.send_delivery_notifications', delivery.id, 'requested')
         
         return Response(
             DeliverySerializer(delivery).data,
@@ -556,7 +557,7 @@ class DeliveryViewSet(viewsets.ModelViewSet):
         delivery.save()
         
         # Notifier le client de manière ASYNCHRONE
-        send_delivery_notifications.delay(delivery.id, 'accepted')
+        async_task('notifications.tasks.send_delivery_notifications', delivery.id, 'accepted')
         
         return Response({
             "message": "Livraison acceptée",
@@ -579,7 +580,7 @@ class DeliveryViewSet(viewsets.ModelViewSet):
         delivery.save()
         
         # Notifier le client de manière ASYNCHRONE
-        send_delivery_notifications.delay(delivery.id, 'picked_up')
+        async_task('notifications.tasks.send_delivery_notifications', delivery.id, 'picked_up')
         
         return Response({
             "message": "Colis récupéré",
@@ -602,7 +603,7 @@ class DeliveryViewSet(viewsets.ModelViewSet):
         delivery.save()
         
         # Notifier le client de manière ASYNCHRONE
-        send_delivery_notifications.delay(delivery.id, 'delivered')
+        async_task('notifications.tasks.send_delivery_notifications', delivery.id, 'delivered')
         
         return Response({
             "message": "Livraison terminée",

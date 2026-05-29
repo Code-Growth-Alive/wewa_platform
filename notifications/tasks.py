@@ -1,4 +1,3 @@
-from celery import shared_task
 from django.conf import settings
 from django.utils import timezone
 from django.db.models import Q
@@ -81,7 +80,6 @@ def get_nearest_drivers(pickup_latitude, pickup_longitude, max_drivers=5, max_di
     return drivers_with_distance[:max_drivers]
 
 
-@shared_task
 def notify_all_admins(notification_type, title, message, **kwargs):
     """
     Notify all platform admins of an event
@@ -91,9 +89,12 @@ def notify_all_admins(notification_type, title, message, **kwargs):
         title: Notification title
         message: Notification message
         **kwargs: Additional fields (ride_id, delivery_id, etc.)
+    
+    Note: Call this via async_task from async_handlers module
     """
     try:
         from users.models import User
+        from django_q.tasks import async_task
         
         # Get all admin users
         admin_users = User.objects.filter(
@@ -102,7 +103,8 @@ def notify_all_admins(notification_type, title, message, **kwargs):
         
         notifications_sent = 0
         for admin_user in admin_users:
-            send_notification_async.delay(
+            async_task(
+                'notifications.tasks.send_notification_async',
                 admin_user.id,
                 notification_type,
                 title,
@@ -119,8 +121,7 @@ def notify_all_admins(notification_type, title, message, **kwargs):
         return 0
 
 
-@shared_task(bind=True, max_retries=3)
-def send_notification_async(self, user_id, notification_type, title, message, **kwargs):
+def send_notification_async(user_id, notification_type, title, message, **kwargs):
     """
     Send notification asynchronously
     
@@ -134,6 +135,7 @@ def send_notification_async(self, user_id, notification_type, title, message, **
     try:
         from .models import Notification
         from users.models import User
+        from django_q.tasks import async_task
         
         user = User.objects.get(id=user_id)
         
@@ -151,21 +153,19 @@ def send_notification_async(self, user_id, notification_type, title, message, **
         
         # Push notifications - DISABLED FOR NOW
         # if hasattr(user, 'fcm_token') and user.fcm_token:
-        #     send_push_notification.delay(user.fcm_token, title, message)
+        #     async_task('notifications.tasks.send_push_notification', user.fcm_token, title, message)
         
         if should_send_sms_for_notification(notification_type) and user.phone:
-            send_sms_notification.delay(user.phone, f"{title}: {message}")
+            async_task('notifications.tasks.send_sms_notification', user.phone, f"{title}: {message}")
         
         return notification.id
         
     except Exception as exc:
         logger.error(f"Error sending notification: {exc}")
-        # Retry with exponential backoff
-        raise self.retry(exc=exc, countdown=60 * (2 ** self.request.retries))
+        return None
 
 
-@shared_task(bind=True, max_retries=3)
-def trigger_sos_alert_async(self, sos_id):
+def trigger_sos_alert_async(sos_id):
     """
     Trigger SOS alert asynchronously and notify all admins
     
@@ -175,6 +175,7 @@ def trigger_sos_alert_async(self, sos_id):
     try:
         from .models import SOS, Notification
         from users.models import Admin
+        from django_q.tasks import async_task
         
         sos = SOS.objects.select_related('user', 'location').get(id=sos_id)
         
@@ -196,16 +197,10 @@ def trigger_sos_alert_async(self, sos_id):
             
             # Push notifications - DISABLED FOR NOW
             # if hasattr(admin.user, 'fcm_token') and admin.user.fcm_token:
-            #     send_push_notification.apply_async(
-            #         args=[admin.user.fcm_token, '🚨 ALERTE SOS', notification.message],
-            #         priority=10  # Highest priority
-            #     )
+            #     async_task('notifications.tasks.send_push_notification', admin.user.fcm_token, '🚨 ALERTE SOS', notification.message)
             
             if admin.user.phone:
-                send_sms_notification.apply_async(
-                    args=[admin.user.phone, f"SOS: {sos.user.email} - {sos.location.address}"],
-                    priority=10
-                )
+                async_task('notifications.tasks.send_sms_notification', admin.user.phone, f"SOS: {sos.user.email} - {sos.location.address}")
         
         logger.info(f"SOS alert {sos_id}: {notifications_created} admins notified")
         
@@ -217,10 +212,9 @@ def trigger_sos_alert_async(self, sos_id):
         
     except Exception as exc:
         logger.error(f"Error triggering SOS alert: {exc}")
-        raise self.retry(exc=exc, countdown=30 * (2 ** self.request.retries))
+        return None
 
 
-@shared_task
 def send_push_notification(fcm_token, title, message):
     """
     Send push notification via Firebase Cloud Messaging
@@ -266,7 +260,6 @@ def send_push_notification(fcm_token, title, message):
     #     return None
 
 
-@shared_task
 def send_sms_notification(phone, message):
     """
     Send SMS notification
@@ -289,7 +282,6 @@ def send_sms_notification(phone, message):
         return False
 
 
-@shared_task
 def send_bulk_notifications(user_ids, notification_type, title, message):
     """
     Send notifications to multiple users asynchronously
@@ -300,20 +292,21 @@ def send_bulk_notifications(user_ids, notification_type, title, message):
         title: Notification title
         message: Notification message
     """
+    from django_q.tasks import async_task
+    
     results = []
     for user_id in user_ids:
-        task = send_notification_async.delay(user_id, notification_type, title, message)
-        results.append(task.id)
+        task_id = async_task('notifications.tasks.send_notification_async', user_id, notification_type, title, message)
+        results.append(task_id)
     
     logger.info(f"Bulk notifications dispatched: {len(results)} tasks")
     return results
 
 
-@shared_task
 def cleanup_old_notifications():
     """
     Cleanup old read notifications (older than 30 days)
-    Runs daily via Celery Beat
+    Runs daily via cPanel cron job
     """
     try:
         from .models import Notification
@@ -333,11 +326,10 @@ def cleanup_old_notifications():
         return 0
 
 
-@shared_task
 def check_active_sos_alerts():
     """
     Check for SOS alerts that have been active too long
-    Runs every 5 minutes via Celery Beat
+    Runs every 5 minutes via cPanel cron job
     """
     try:
         from .models import SOS
@@ -374,8 +366,8 @@ def check_active_sos_alerts():
         return 0
 
 
-@shared_task
 def archive_important_data():
+    """Archive important data - runs every 48 hours via cPanel cron"""
     try:
         from core.archive_exports import generate_archives
 
@@ -387,7 +379,6 @@ def archive_important_data():
         return []
 
 
-@shared_task
 def send_ride_notifications(ride_id, event_type, radius_meters=500):
     """
     Send notifications for ride events
@@ -599,7 +590,6 @@ def send_ride_notifications(ride_id, event_type, radius_meters=500):
         logger.error(f"Error sending ride notifications for ride {ride_id}, event {event_type}: {e}", exc_info=True)
 
 
-@shared_task
 def send_delivery_notifications(delivery_id, event_type):
     """
     Send notifications for delivery events
@@ -682,7 +672,6 @@ def send_delivery_notifications(delivery_id, event_type):
         logger.error(f"Error sending delivery notifications: {e}")
 
 
-@shared_task
 def notify_driver_assignment(driver_id, motorcycle_id, action='assigned'):
     """
     Notify driver about motorcycle assignment or unassignment
@@ -720,7 +709,6 @@ def notify_driver_assignment(driver_id, motorcycle_id, action='assigned'):
         logger.error(f"Error notifying driver assignment: {e}")
 
 
-@shared_task
 def notify_maintenance_scheduled(maintenance_id):
     """
     Notify driver about scheduled maintenance
@@ -750,7 +738,6 @@ def notify_maintenance_scheduled(maintenance_id):
         logger.error(f"Error notifying maintenance: {e}")
 
 
-@shared_task
 def notify_maintenance_completed(maintenance_id):
     """
     Notify driver about completed maintenance
@@ -781,7 +768,6 @@ def notify_maintenance_completed(maintenance_id):
         logger.error(f"Error notifying maintenance completion: {e}")
 
 
-@shared_task
 def notify_payment_received(payment_id):
     """
     Notify users about payment received
@@ -827,7 +813,6 @@ def notify_payment_received(payment_id):
         logger.error(f"Error notifying payment: {e}")
 
 
-@shared_task
 def notify_user_registration(user_id, user_role):
     """
     Notify admins about new user registration
@@ -871,7 +856,6 @@ def notify_user_registration(user_id, user_role):
         logger.error(f"Error notifying user registration: {e}")
 
 
-@shared_task
 def notify_motorcycle_action(motorcycle_id, action, user_email=None):
     """
     Notify admins about motorcycle CRUD operations
@@ -917,7 +901,6 @@ def notify_motorcycle_action(motorcycle_id, action, user_email=None):
         logger.error(f"Error notifying motorcycle action: {e}")
 
 
-@shared_task
 def notify_revenue_created(revenue_id):
     """
     Notify admins about new revenue generated

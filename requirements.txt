@@ -19,10 +19,10 @@ phonenumbers
 # Real-time & Background Tasks
 channels
 channels-redis
-celery
-django-celery-beat
+django-q
+django-q[redis]
+django-redis
 redis
-flower
 
 # History Tracking
 django-simple-history

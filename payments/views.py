@@ -326,7 +326,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
         
         if payment.process_payment():
             # Notifier les utilisateurs concernés de manière ASYNCHRONE
-            notify_payment_received.delay(payment.id)
+            notify_payment_receivedasync_task(', payment.id)
             
             # Refresh from DB to get the related revenue if created by signal
             payment.refresh_from_db()
