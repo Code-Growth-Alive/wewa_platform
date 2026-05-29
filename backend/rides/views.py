@@ -8,7 +8,6 @@ from decimal import Decimal
 from .models import Ride, Delivery
 from .serializers import RideSerializer, DeliverySerializer
 from users.models import Customer, Driver
-from motorcycles.models import Motorcycle
 from notifications.tasks import send_ride_notifications, send_delivery_notifications
 import logging
 
@@ -34,14 +33,6 @@ class RideViewSet(viewsets.ModelViewSet):
             ).select_related('customer__user', 'driver__user', 'pickup_location', 'destination')
         elif user.role == 'ADMIN' or user.is_superuser:
             return Ride.objects.all().select_related(
-                'customer__user', 'driver__user', 'pickup_location', 'destination'
-            )
-        elif user.role == 'OWNER':
-            owner_motorcycles = Motorcycle.objects.filter(owner__user=user)
-            owner_drivers = owner_motorcycles.exclude(
-                assigned_driver__isnull=True
-            ).values_list('assigned_driver', flat=True)
-            return Ride.objects.filter(driver__in=owner_drivers).select_related(
                 'customer__user', 'driver__user', 'pickup_location', 'destination'
             )
         
@@ -380,25 +371,18 @@ class DeliveryViewSet(viewsets.ModelViewSet):
             )
         elif user.role == 'ADMIN':
             return Delivery.objects.all()
-        elif user.role == 'OWNER':
-            owner_motorcycles = Motorcycle.objects.filter(owner__user=user)
-            owner_drivers = owner_motorcycles.exclude(
-                assigned_driver__isnull=True
-            ).values_list('assigned_driver', flat=True)
-            return Delivery.objects.filter(driver__in=owner_drivers)
         
         return Delivery.objects.none()
 
     def create(self, request, *args, **kwargs):
-        """Commander une livraison."""
-        try:
-            customer = Customer.objects.get(user=request.user)
-        except Customer.DoesNotExist:
-            customer = Customer.objects.create(
-                user=request.user,
-                national_id=f"AUTO-{request.user.id}",
-                phone_verified=True
+        """Commander une livraison (US-09)"""
+        if request.user.role != 'CUSTOMER':
+            return Response(
+                {"error": "Seuls les clients peuvent commander une livraison"},
+                status=status.HTTP_403_FORBIDDEN
             )
+        
+        customer = Customer.objects.get(user=request.user)
         
         # Check if customer already has an active delivery
         # Active statuses: PENDING, ACCEPTED, IN_PROGRESS

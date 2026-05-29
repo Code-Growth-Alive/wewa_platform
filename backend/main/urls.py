@@ -4,7 +4,6 @@ from django.conf import settings
 from django.conf.urls.static import static
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView, SpectacularRedocView
 from django.views.generic import RedirectView
-from core import web_views
 
 MOBILE_SCHEMA_SETTINGS = {
     'TITLE': 'WEWA Mobile API',
@@ -17,13 +16,9 @@ WEB_SCHEMA_SETTINGS = {
 }
 
 urlpatterns = [
-    path('', web_views.landing, name='home'),
-    path('auth/<slug:page>/', web_views.auth_page, name='auth-page'),
-    path('django-admin/', admin.site.urls),
-    path('admin/', RedirectView.as_view(url='/admin/dashboard/', permanent=False), name='admin-console-root'),
-    path('admin/<slug:page>/', web_views.admin_page, name='admin-console'),
-    path('owner/', RedirectView.as_view(url='/owner/dashboard/', permanent=False), name='owner-console-root'),
-    path('owner/<slug:page>/', web_views.owner_page, name='owner-console'),
+    path('admin/', admin.site.urls),
+    
+    path('', RedirectView.as_view(url='/api/docs/', permanent=False), name='root'),
     
     # Mobile API Documentation
     path('api/mobile/schema/', SpectacularAPIView.as_view(

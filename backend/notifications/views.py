@@ -32,8 +32,6 @@ class NotificationViewSet(viewsets.ModelViewSet):
     
     def get_queryset(self):
         """Filtrer les notifications par utilisateur"""
-        if self.request.user.is_staff or getattr(self.request.user, 'role', None) == 'ADMIN':
-            return Notification.objects.all().select_related('user', 'ride', 'delivery')
         return Notification.objects.filter(user=self.request.user)
     
     @action(detail=True, methods=['post'])

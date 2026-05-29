@@ -310,16 +310,6 @@ class PaymentViewSet(viewsets.ModelViewSet):
             return Payment.objects.filter(
                 Q(ride__driver=user.driver) | Q(delivery__driver=user.driver)
             )
-
-        if hasattr(user, 'owner'):
-            owner_motorcycles = user.owner.motorcycles.exclude(
-                assigned_driver__isnull=True
-            )
-            owner_drivers = owner_motorcycles.values_list('assigned_driver', flat=True)
-            return Payment.objects.filter(
-                Q(ride__driver__in=owner_drivers) |
-                Q(delivery__driver__in=owner_drivers)
-            )
         
         # Les clients voient leurs paiements
         if hasattr(user, 'customer'):
