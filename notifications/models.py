@@ -244,11 +244,9 @@ class Rating(models.Model):
         
         avg_rating = Rating.objects.filter(rated=self.rated).aggregate(Avg('score'))['score__avg']
         
-        if hasattr(self.rated, 'driver'):
-            self.rated.driver.average_rating = avg_rating or 0
-            self.rated.driver.total_ratings = Rating.objects.filter(rated=self.rated).count()
-            self.rated.driver.save()
-        elif hasattr(self.rated, 'customer'):
-            self.rated.customer.average_rating = avg_rating or 0
-            self.rated.customer.total_ratings = Rating.objects.filter(rated=self.rated).count()
-            self.rated.customer.save()
+        if hasattr(self.rated, 'driver_profile'):
+            self.rated.driver_profile.rating = avg_rating or 0
+            self.rated.driver_profile.save(update_fields=['rating'])
+        elif hasattr(self.rated, 'customer_profile'):
+            self.rated.customer_profile.rating = avg_rating or 0
+            self.rated.customer_profile.save(update_fields=['rating'])

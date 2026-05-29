@@ -38,6 +38,7 @@ from rides.mobile_notification_views import (
     MobileDriverArrivedView,
     MobilePaymentConfirmView
 )
+from notifications.cotation_views import CotationCreateView
 from .tracking_views import (
     MobileLocationUpdateView,
     MobileDriverLocationView,
@@ -151,6 +152,7 @@ urlpatterns = [
     path('payments/create', MobilePaymentCreateView.as_view(), name='mobile-payment-create'),
     path('payments/<int:payment_id>/confirm-cash', MobileCashPaymentConfirmView.as_view(), name='mobile-payment-confirm-cash'),
     path('payments/confirm', MobilePaymentConfirmView.as_view(), name='mobile-payment-confirm'),
+    path('cotations', CotationCreateView.as_view(), name='mobile-cotation-create'),
     
     # Mobile Location Tracking Endpoints
     path('location/update', MobileLocationUpdateView.as_view(), name='mobile-location-update'),

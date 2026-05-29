@@ -37,6 +37,7 @@ from rides.mobile_views import MobileCourseDeleteView
 from payments.mobile_payment_views import MobileCashPaymentConfirmView, MobilePaymentCreateView
 from payments.mobile_finance_views import MobileRoleRevenueSummaryView
 from users.nearby_views import NearbyDriversView
+from notifications.cotation_views import CotationCreateView
 from rides.mobile_delivery_views import (
     MobileDeliveryAcceptView,
     MobileDeliveryConfirmDepositView,
@@ -123,6 +124,7 @@ urlpatterns = [
     path('payments/<int:payment_id>/confirm-cash', MobileCashPaymentConfirmView.as_view(), name='web-payment-confirm-cash'),
     path('finance/revenues', MobileRoleRevenueSummaryView.as_view(), name='web-role-revenue-summary'),
     path('drivers/nearby', NearbyDriversView.as_view(), name='web-nearby-drivers'),
+    path('cotations', CotationCreateView.as_view(), name='web-cotation-create'),
     path('courses/<int:course_id>', MobileCourseDeleteView.as_view(), name='web-course-delete'),
     path('deliveries/create', MobileDeliveryCreateView.as_view(), name='web-delivery-create'),
     path('deliveries/<int:delivery_id>', MobileDeliveryDetailView.as_view(), name='web-delivery-detail'),
