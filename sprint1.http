@@ -1,0 +1,88 @@
+@baseUrl = http://localhost:8000/api/mobile
+@driverToken = paste-driver-jwt-here
+@ownerToken = paste-owner-jwt-here
+@customerToken = paste-customer-jwt-here
+@ownerPhone = +243000000000
+@ownerId = 1
+@driverId = 1
+@affiliationId = 1
+@motoId = 1
+@courseId = 1
+
+### T-03: exact owner search by phone
+GET {{baseUrl}}/owners/search?phone={{ownerPhone}}
+Authorization: Bearer {{driverToken}}
+
+### T-04: driver requests affiliation with owner
+POST {{baseUrl}}/affiliations
+Authorization: Bearer {{driverToken}}
+Content-Type: application/json
+
+{
+  "owner_id": {{ownerId}}
+}
+
+### T-05: owner accepts affiliation
+PATCH {{baseUrl}}/affiliations/{{affiliationId}}/respond
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{
+  "accepted": true
+}
+
+### T-05: owner refuses affiliation
+PATCH {{baseUrl}}/affiliations/{{affiliationId}}/respond
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{
+  "accepted": false
+}
+
+### T-06: owner assigns moto to accepted affiliation
+PATCH {{baseUrl}}/affiliations/{{affiliationId}}/assign-moto
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{
+  "moto_id": {{motoId}}
+}
+
+### T-06: owner removes moto from accepted affiliation
+PATCH {{baseUrl}}/affiliations/{{affiliationId}}/assign-moto
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{
+  "moto_id": null
+}
+
+### T-07: owner or driver ends affiliation
+DELETE {{baseUrl}}/affiliations/{{affiliationId}}
+Authorization: Bearer {{ownerToken}}
+
+### T-08: driver updates optional profile numbers
+PATCH {{baseUrl}}/drivers/{{driverId}}/profile
+Authorization: Bearer {{driverToken}}
+Content-Type: application/json
+
+{
+  "plate_number": "WEWA-001",
+  "driver_license": "LIC-001",
+  "national_id": "ID-001"
+}
+
+### T-09: customer cancels a pending course
+POST {{baseUrl}}/courses/{{courseId}}/status
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "status": "CANCELLED",
+  "reason": "Cancelled from sprint test"
+}
+
+### T-10: web health check includes Celery status
+GET http://localhost:8000/api/health/
+Authorization: Bearer {{ownerToken}}

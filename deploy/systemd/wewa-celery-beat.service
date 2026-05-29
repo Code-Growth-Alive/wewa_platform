@@ -1,0 +1,17 @@
+[Unit]
+Description=WEWA Celery beat scheduler
+After=network.target redis.service
+Wants=redis.service
+
+[Service]
+Type=simple
+WorkingDirectory=/home/destin/Projets/wewa_platform
+EnvironmentFile=/home/destin/Projets/wewa_platform/.env
+ExecStart=/home/destin/Projets/wewa_platform/env/bin/celery -A main beat --loglevel=INFO --scheduler django_celery_beat.schedulers:DatabaseScheduler
+Restart=always
+RestartSec=10
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

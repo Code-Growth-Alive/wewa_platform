@@ -14,11 +14,13 @@ Add the following environment variables to your `.env` file:
 
 ```env
 # FlexPaie API Configuration
-FLEXPAY_API_TOKEN=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJcL2xvZ2luIiwicm9sZXMiOlsiTUVSQ0hBTlQiXSwiZXhwIjoxODM5NzgwNzc2LCJzdWIiOiJkMWE1M2I4ZDI4NzEzNTdiNzViYTFjMzUxMmViYjBlNyJ9.2U21Cvb-b0kT02EmWJvmMLT-wPCSstXVNdaCygJtUqw
-FLEXPAY_MERCHANT_ID=TgEnterprises
-FLEXPAY_MERCHANT_KEY=TkN@h7AuM
+FLEXPAY_API_TOKEN=your-flexpay-token
+FLEXPAY_MERCHANT_ID=your-merchant-id
+FLEXPAY_MERCHANT_KEY=your-merchant-key
 SITE_URL=https://wewa.cd
 PAYMENT_GATEWAY=flexpay
+FLEXPAY_ENVIRONMENT=sandbox
+FLEXPAY_SANDBOX_AUTO_SUCCESS=True
 ```
 
 ### Django Settings
@@ -26,9 +28,9 @@ PAYMENT_GATEWAY=flexpay
 FlexPaie configuration is automatically loaded in `settings.py`:
 
 ```python
-FLEXPAY_API_TOKEN = config('FLEXPAY_API_TOKEN', default='...')
-FLEXPAY_MERCHANT_ID = config('FLEXPAY_MERCHANT_ID', default='TgEnterprises')
-FLEXPAY_MERCHANT_KEY = config('FLEXPAY_MERCHANT_KEY', default='...')
+FLEXPAY_API_TOKEN = config('FLEXPAY_API_TOKEN', default='')
+FLEXPAY_MERCHANT_ID = config('FLEXPAY_MERCHANT_ID', default='')
+FLEXPAY_MERCHANT_KEY = config('FLEXPAY_MERCHANT_KEY', default='')
 SITE_URL = config('SITE_URL', default='http://localhost:8000')
 PAYMENT_GATEWAY = config('PAYMENT_GATEWAY', default='flexpay')
 ```
@@ -395,8 +397,9 @@ All FlexPaie operations are logged to `logs/payments.log`:
 The default credentials in settings are test credentials:
 
 ```env
-FLEXPAY_API_TOKEN=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...
-FLEXPAY_MERCHANT_ID=TgEnterprises
+FLEXPAY_API_TOKEN=your-flexpay-token
+FLEXPAY_MERCHANT_ID=your-merchant-id
+FLEXPAY_MERCHANT_KEY=your-merchant-key
 ```
 
 These are development/test credentials. For production, update with actual credentials.
