@@ -48,7 +48,8 @@ from payments.mobile_finance_views import (
     MobileDriverWeeklyEarningsView,
     MobileDriverMonthlyEarningsView,
     MobilePlatformTotalRevenueView,
-    MobilePlatformDailyRevenueView
+    MobilePlatformDailyRevenueView,
+    MobileRoleRevenueSummaryView
 )
 from payments.mobile_pricing_views import (
     MobilePriceEstimateView
@@ -159,6 +160,7 @@ urlpatterns = [
     path('finance/driver/daily', MobileDriverDailyEarningsView.as_view(), name='mobile-driver-daily-earnings'),
     path('finance/driver/weekly', MobileDriverWeeklyEarningsView.as_view(), name='mobile-driver-weekly-earnings'),
     path('finance/driver/monthly', MobileDriverMonthlyEarningsView.as_view(), name='mobile-driver-monthly-earnings'),
+    path('finance/revenues', MobileRoleRevenueSummaryView.as_view(), name='mobile-role-revenue-summary'),
     
     # Mobile Finance Endpoints - Platform Revenue
     path('finance/platform/total', MobilePlatformTotalRevenueView.as_view(), name='mobile-platform-total-revenue'),

@@ -14,10 +14,101 @@ from decimal import Decimal
 
 from payments.models import Revenue, Payment
 from rides.models import Ride, Delivery
-from users.models import Driver
+from users.models import Driver, Owner
 import logging
 
 logger = logging.getLogger(__name__)
+
+
+class MobileRoleRevenueSummaryView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        period = request.query_params.get('period', 'daily')
+        if period not in ['daily', 'monthly']:
+            return Response(
+                {'error': 'period must be daily or monthly'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        today = timezone.now().date()
+        if period == 'daily':
+            date_str = request.query_params.get('date')
+            if date_str:
+                try:
+                    target_date = timezone.datetime.strptime(date_str, '%Y-%m-%d').date()
+                except ValueError:
+                    return Response({'error': 'Invalid date format. Use YYYY-MM-DD'}, status=status.HTTP_400_BAD_REQUEST)
+            else:
+                target_date = today
+            revenues = Revenue.objects.filter(period=target_date)
+            period_payload = {'period': 'daily', 'date': str(target_date)}
+        else:
+            try:
+                year = int(request.query_params.get('year', today.year))
+                month = int(request.query_params.get('month', today.month))
+                if month < 1 or month > 12:
+                    raise ValueError
+            except (TypeError, ValueError):
+                return Response({'error': 'Invalid year or month'}, status=status.HTTP_400_BAD_REQUEST)
+            revenues = Revenue.objects.filter(period__year=year, period__month=month)
+            period_payload = {'period': 'monthly', 'year': year, 'month': month}
+
+        user = request.user
+        role = user.role
+        amount_field = 'amount'
+
+        if role == 'DRIVER':
+            try:
+                driver = user.driver_profile
+            except Driver.DoesNotExist:
+                return Response({'error': 'Driver profile not found'}, status=status.HTTP_404_NOT_FOUND)
+            revenues = revenues.filter(driver=driver)
+            amount_field = 'driver_amount'
+        elif role == 'OWNER':
+            try:
+                owner = user.owner_profile
+            except Owner.DoesNotExist:
+                return Response({'error': 'Owner profile not found'}, status=status.HTTP_404_NOT_FOUND)
+            revenues = revenues.filter(owner=owner)
+            amount_field = 'owner_amount'
+        elif role != 'ADMIN' and not user.is_staff:
+            return Response(
+                {'error': 'Only drivers, owners, and admins can view revenues'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        totals = revenues.aggregate(
+            total_amount=Sum(amount_field),
+            driver_amount=Sum('driver_amount'),
+            owner_amount=Sum('owner_amount'),
+            platform_amount=Sum('platform_amount'),
+            count=Count('id'),
+        )
+
+        recent = revenues.select_related('driver__user', 'owner__user', 'ride', 'delivery').order_by('-created_at')[:20]
+        return Response({
+            **period_payload,
+            'role': role,
+            'total': str(totals['total_amount'] or Decimal('0')),
+            'count': totals['count'] or 0,
+            'breakdown': {
+                'driver_amount': str(totals['driver_amount'] or Decimal('0')),
+                'owner_amount': str(totals['owner_amount'] or Decimal('0')),
+                'platform_amount': str(totals['platform_amount'] or Decimal('0')),
+            },
+            'results': [{
+                'id': revenue.id,
+                'type': revenue.type,
+                'period': str(revenue.period),
+                'amount': str(getattr(revenue, amount_field)),
+                'driver_id': revenue.driver_id,
+                'owner_id': revenue.owner_id,
+                'ride_id': revenue.ride_id,
+                'delivery_id': revenue.delivery_id,
+                'created_at': revenue.created_at,
+            } for revenue in recent]
+        })
 
 
 class MobileDriverDailyEarningsView(APIView):
