@@ -65,6 +65,7 @@ from .admin_mobile_views import (
     MobileAdminSettingsPricingView,
     MobileAdminSettingsCommissionView
 )
+from .affiliation_views import OwnerSearchView
 
 urlpatterns = [
     # Mobile Authentication Endpoints
@@ -95,6 +96,7 @@ urlpatterns = [
     path('drivers/confirm-code', MobileDriverConfirmCodeView.as_view(), name='mobile-driver-confirm-code'),
     path('drivers/activities', MobileDriverActivitiesView.as_view(), name='mobile-driver-activities'),
     path('drivers/revenues', MobileDriverRevenuesView.as_view(), name='mobile-driver-revenues'),
+    path('owners/search', OwnerSearchView.as_view(), name='mobile-owner-search'),
     
     # Mobile Rides Endpoints
     path('rides/create', MobileRideCreateView.as_view(), name='mobile-ride-create'),
