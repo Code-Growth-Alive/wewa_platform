@@ -738,3 +738,114 @@ class MobileRideActiveView(APIView):
         
         serializer = RideSerializer(rides, many=True)
         return Response(serializer.data)
+
+
+class MobileCancelPendingByClientView(APIView):
+    """Cancel all pending rides for a specific client - Mobile Admin/Support"""
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=['Mobile Rides Admin'],
+        summary='Cancel all pending rides for a client',
+        description='Cancel all pending rides for a specific customer by their ID. Admin/Support use only.',
+        request={
+            'application/json': {
+                'type': 'object',
+                'properties': {
+                    'customer_id': {
+                        'type': 'integer',
+                        'description': 'The ID of the customer whose rides to cancel'
+                    },
+                    'reason': {
+                        'type': 'string',
+                        'description': 'Reason for cancellation'
+                    }
+                },
+                'required': ['customer_id']
+            }
+        },
+        examples=[
+            OpenApiExample(
+                'Cancel all pending rides for customer',
+                value={
+                    "customer_id": 42,
+                    "reason": "Customer requested bulk cancellation"
+                }
+            )
+        ],
+        responses={
+            200: OpenApiResponse(description='Rides cancelled successfully'),
+            400: OpenApiResponse(description='Invalid customer ID'),
+            403: OpenApiResponse(description='Permission denied'),
+            404: OpenApiResponse(description='Customer not found')
+        }
+    )
+    def post(self, request):
+        """Cancel all pending rides for a specific customer"""
+        user = request.user
+        
+        # Only admins and support staff can use this endpoint
+        if user.role not in ['ADMIN', 'OWNER'] and not user.is_superuser:
+            return Response(
+                {'error': 'Only admins and support staff can cancel rides for clients'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        customer_id = request.data.get('customer_id')
+        reason = request.data.get('reason', 'Administrative cancellation')
+        
+        if not customer_id:
+            return Response(
+                {'error': 'customer_id is required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Verify customer exists
+        try:
+            customer = Customer.objects.get(id=customer_id)
+        except Customer.DoesNotExist:
+            return Response(
+                {'error': f'Customer with ID {customer_id} not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        # Get all pending rides for this customer
+        pending_rides = Ride.objects.filter(
+            customer=customer,
+            status='PENDING'
+        ).select_related('customer__user', 'driver__user', 'pickup_location', 'destination')
+        
+        count = pending_rides.count()
+        
+        if count == 0:
+            return Response({
+                'message': f'Customer {customer_id} has no pending rides to cancel',
+                'cancelled_count': 0,
+                'customer_id': customer_id,
+                'reason': reason
+            }, status=status.HTTP_200_OK)
+        
+        # Cancel all pending rides for this customer
+        updated_rides = []
+        for ride in pending_rides:
+            ride.status = 'CANCELLED'
+            ride.cancellation_reason = reason
+            ride.save(update_fields=['status', 'cancellation_reason', 'updated_at'])
+            updated_rides.append(ride)
+            
+            # Notify parties asynchronously
+            try:
+                send_ride_notifications.delay(ride.id, 'cancelled')
+            except Exception as exc:
+                logger.warning(f"Failed to notify for ride {ride.id}: {exc}")
+        
+        logger.info(f"Admin {user.id} cancelled {count} pending rides for customer {customer_id}. Reason: {reason}")
+        
+        return Response({
+            'message': f'Successfully cancelled {count} pending ride(s) for customer {customer_id}',
+            'cancelled_count': count,
+            'customer_id': customer_id,
+            'customer_name': f"{customer.user.first_name} {customer.user.last_name}".strip() or customer.user.username,
+            'reason': reason,
+            'cancelled_rides': RideSerializer(updated_rides, many=True).data
+        }, status=status.HTTP_200_OK)
