@@ -38,6 +38,7 @@ from payments.mobile_payment_views import MobileCashPaymentConfirmView, MobilePa
 from payments.mobile_finance_views import MobileRoleRevenueSummaryView
 from users.nearby_views import NearbyDriversView
 from notifications.cotation_views import CotationCreateView
+from core.archive_views import ArchiveDownloadView, ArchiveGenerateView
 from rides.mobile_delivery_views import (
     MobileDeliveryAcceptView,
     MobileDeliveryConfirmDepositView,
@@ -125,6 +126,8 @@ urlpatterns = [
     path('finance/revenues', MobileRoleRevenueSummaryView.as_view(), name='web-role-revenue-summary'),
     path('drivers/nearby', NearbyDriversView.as_view(), name='web-nearby-drivers'),
     path('cotations', CotationCreateView.as_view(), name='web-cotation-create'),
+    path('archives/generate', ArchiveGenerateView.as_view(), name='web-archives-generate'),
+    path('archives/<str:dataset>.<str:file_format>', ArchiveDownloadView.as_view(), name='web-archives-download'),
     path('courses/<int:course_id>', MobileCourseDeleteView.as_view(), name='web-course-delete'),
     path('deliveries/create', MobileDeliveryCreateView.as_view(), name='web-delivery-create'),
     path('deliveries/<int:delivery_id>', MobileDeliveryDetailView.as_view(), name='web-delivery-detail'),

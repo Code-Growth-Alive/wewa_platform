@@ -375,6 +375,19 @@ def check_active_sos_alerts():
 
 
 @shared_task
+def archive_important_data():
+    try:
+        from core.archive_exports import generate_archives
+
+        generated = generate_archives()
+        logger.info("Generated archive exports: %s", generated)
+        return generated
+    except Exception as e:
+        logger.error("Error generating archive exports: %s", e, exc_info=True)
+        return []
+
+
+@shared_task
 def send_ride_notifications(ride_id, event_type, radius_meters=500):
     """
     Send notifications for ride events

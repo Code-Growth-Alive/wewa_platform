@@ -24,6 +24,10 @@ app.conf.beat_schedule = {
         'task': 'notifications.tasks.check_active_sos_alerts',
         'schedule': crontab(minute='*/5'),  # Run every 5 minutes
     },
+    'archive-important-data-48h': {
+        'task': 'notifications.tasks.archive_important_data',
+        'schedule': timedelta(hours=48),
+    },
 }
 
 @app.task(bind=True)
