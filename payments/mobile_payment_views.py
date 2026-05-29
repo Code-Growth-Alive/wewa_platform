@@ -1,0 +1,223 @@
+from decimal import Decimal
+from uuid import uuid4
+
+from django.db import transaction
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from notifications.tasks import send_notification_async
+from rides.models import Delivery, Ride
+
+from .flexpay_gateway import get_flexpay_gateway
+from .models import Payment
+
+
+def _payment_receipt(payment):
+    return {
+        'payment_id': payment.id,
+        'transaction_id': payment.transaction_id,
+        'amount': str(payment.amount),
+        'method': payment.method,
+        'status': payment.status,
+        'payment_gateway': payment.payment_gateway,
+        'flexpay_order_id': payment.flexpay_order_id,
+        'paid_at': payment.payment_date,
+        'ride_id': payment.ride_id,
+        'delivery_id': payment.delivery_id,
+    }
+
+
+class MobilePaymentCreateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        if request.user.role != 'CUSTOMER':
+            return Response(
+                {'error': 'Only customers can initiate payments'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        method = request.data.get('method')
+        if method not in ['CASH', 'MOBILE_MONEY']:
+            return Response(
+                {'error': 'method must be CASH or MOBILE_MONEY'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        ride_id = request.data.get('ride_id')
+        delivery_id = request.data.get('delivery_id')
+        if bool(ride_id) == bool(delivery_id):
+            return Response(
+                {'error': 'Provide exactly one of ride_id or delivery_id'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        ride = None
+        delivery = None
+        try:
+            customer = request.user.customer_profile
+            if ride_id:
+                ride = Ride.objects.select_related('driver__user').get(id=ride_id, customer=customer)
+                amount = ride.final_price or ride.estimated_price
+            else:
+                delivery = Delivery.objects.select_related('driver__user').get(id=delivery_id, customer=customer)
+                amount = delivery.cost
+        except (Ride.DoesNotExist, Delivery.DoesNotExist):
+            return Response(
+                {'error': 'Ride or delivery not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        except Exception:
+            return Response(
+                {'error': 'Customer profile not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        driver = ride.driver if ride else delivery.driver
+        if not driver:
+            return Response(
+                {'error': 'A driver must be assigned before payment'},
+                status=status.HTTP_409_CONFLICT
+            )
+
+        with transaction.atomic():
+            payment, _ = Payment.objects.get_or_create(
+                ride=ride,
+                delivery=delivery,
+                defaults={
+                    'amount': amount or Decimal('0'),
+                    'method': method,
+                    'transaction_id': f"WEWA-{uuid4().hex[:16].upper()}",
+                    'payment_gateway': 'cash' if method == 'CASH' else 'flexpay',
+                }
+            )
+
+            if payment.status == 'COMPLETED':
+                return Response(
+                    {'message': 'Payment already completed', 'receipt': _payment_receipt(payment)},
+                    status=status.HTTP_200_OK
+                )
+
+            payment.method = method
+            payment.amount = amount or payment.amount
+
+            if method == 'CASH':
+                payment.status = 'PENDING'
+                payment.payment_gateway = 'cash'
+                payment.save(update_fields=['method', 'amount', 'status', 'payment_gateway', 'updated_at'])
+                message = 'Cash payment declared. Driver confirmation required.'
+                response_status = status.HTTP_202_ACCEPTED
+            else:
+                phone_number = request.data.get('phone_number') or request.user.phone
+                operator = request.data.get('operator')
+                gateway = get_flexpay_gateway()
+                success, order_id, response_data = gateway.initiate_mobile_money_payment(
+                    amount=payment.amount,
+                    phone_number=phone_number,
+                    transaction_id=payment.transaction_id or f"WEWA-{payment.id}",
+                    operator=operator,
+                    description=f"WEWA Payment #{payment.id}"
+                )
+                if not success:
+                    payment.status = 'FAILED'
+                    payment.flexpay_response = response_data
+                    payment.save(update_fields=['status', 'flexpay_response', 'updated_at'])
+                    return Response(
+                        {'error': 'Failed to initiate Mobile Money payment', 'details': response_data},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+
+                payment.status = 'COMPLETED'
+                payment.payment_gateway = 'flexpay'
+                payment.flexpay_order_id = order_id
+                payment.flexpay_status = 'completed'
+                payment.flexpay_response = response_data
+                payment.payment_date = timezone.now()
+                payment.save()
+                message = 'Mobile Money payment completed in sandbox.'
+                response_status = status.HTTP_201_CREATED
+
+        try:
+            send_notification_async.delay(
+                driver.user.id,
+                'PAYMENT_RECEIVED' if payment.status == 'COMPLETED' else 'PAYMENT',
+                'Paiement course',
+                f'Paiement {payment.method} {payment.status.lower()} pour {payment.amount} CDF.'
+            )
+        except Exception:
+            pass
+
+        return Response(
+            {'message': message, 'receipt': _payment_receipt(payment)},
+            status=response_status
+        )
+
+
+class MobileCashPaymentConfirmView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, payment_id):
+        if request.user.role != 'DRIVER':
+            return Response(
+                {'error': 'Only drivers can confirm cash payments'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        try:
+            driver = request.user.driver_profile
+            payment = Payment.objects.select_related(
+                'ride__customer__user',
+                'delivery__customer__user'
+            ).get(id=payment_id, method='CASH')
+        except Payment.DoesNotExist:
+            return Response(
+                {'error': 'Cash payment not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        except Exception:
+            return Response(
+                {'error': 'Driver profile not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        payment_driver = payment.ride.driver if payment.ride else payment.delivery.driver
+        if payment_driver_id := getattr(payment_driver, 'id', None):
+            if payment_driver_id != driver.id:
+                return Response(
+                    {'error': 'Only the assigned driver can confirm this payment'},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+        else:
+            return Response(
+                {'error': 'Payment has no assigned driver'},
+                status=status.HTTP_409_CONFLICT
+            )
+
+        if payment.status == 'COMPLETED':
+            return Response(
+                {'message': 'Payment already confirmed', 'receipt': _payment_receipt(payment)},
+                status=status.HTTP_200_OK
+            )
+
+        payment.status = 'COMPLETED'
+        payment.payment_date = timezone.now()
+        payment.save(update_fields=['status', 'payment_date', 'updated_at'])
+
+        customer_user = payment.ride.customer.user if payment.ride else payment.delivery.customer.user
+        try:
+            send_notification_async.delay(
+                customer_user.id,
+                'PAYMENT_CONFIRMED',
+                'Paiement confirme',
+                f'Votre paiement cash de {payment.amount} CDF a ete confirme.'
+            )
+        except Exception:
+            pass
+
+        return Response(
+            {'message': 'Cash payment confirmed', 'receipt': _payment_receipt(payment)},
+            status=status.HTTP_200_OK
+        )

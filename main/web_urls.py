@@ -34,6 +34,7 @@ from users.affiliation_views import (
 )
 from core.views import dashboard_view, analytics_view, health_check
 from rides.mobile_views import MobileCourseDeleteView
+from payments.mobile_payment_views import MobileCashPaymentConfirmView, MobilePaymentCreateView
 
 # Create router for ViewSets
 router = DefaultRouter()
@@ -107,6 +108,8 @@ urlpatterns = [
     path('owner/profile/', owner_profile, name='web-owner-profile'),
     
     # Dashboard & Analytics
+    path('payments/create', MobilePaymentCreateView.as_view(), name='web-payment-create'),
+    path('payments/<int:payment_id>/confirm-cash', MobileCashPaymentConfirmView.as_view(), name='web-payment-confirm-cash'),
     path('courses/<int:course_id>', MobileCourseDeleteView.as_view(), name='web-course-delete'),
     path('dashboard/', dashboard_view, name='web-dashboard'),
     path('analytics/', analytics_view, name='web-analytics'),

@@ -19,6 +19,8 @@ FLEXPAY_MERCHANT_ID=your-merchant-id
 FLEXPAY_MERCHANT_KEY=your-merchant-key
 SITE_URL=https://wewa.cd
 PAYMENT_GATEWAY=flexpay
+FLEXPAY_ENVIRONMENT=sandbox
+FLEXPAY_SANDBOX_AUTO_SUCCESS=True
 ```
 
 ### Django Settings

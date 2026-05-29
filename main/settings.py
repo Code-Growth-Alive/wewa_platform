@@ -400,6 +400,8 @@ FLEXPAY_API_TOKEN = config(
 # FlexPaie Merchant Information
 FLEXPAY_MERCHANT_ID = config('FLEXPAY_MERCHANT_ID', default='')
 FLEXPAY_MERCHANT_KEY = config('FLEXPAY_MERCHANT_KEY', default='')
+FLEXPAY_ENVIRONMENT = config('FLEXPAY_ENVIRONMENT', default='sandbox')
+FLEXPAY_SANDBOX_AUTO_SUCCESS = config('FLEXPAY_SANDBOX_AUTO_SUCCESS', default=True, cast=bool)
 
 # Base URL for callback/redirect after payment
 SITE_URL = config('SITE_URL', default='http://localhost:8000')

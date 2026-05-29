@@ -5,6 +5,7 @@ Handles integration with FlexPaie payment service for Mobile Money and Card paym
 
 import requests
 import logging
+from django.utils import timezone
 from typing import Dict, Tuple, Optional
 from django.conf import settings
 from decimal import Decimal
@@ -36,6 +37,8 @@ class FlexPayGateway:
         self.api_token = getattr(settings, 'FLEXPAY_API_TOKEN', None)
         self.merchant_id = getattr(settings, 'FLEXPAY_MERCHANT_ID', None)
         self.merchant_key = getattr(settings, 'FLEXPAY_MERCHANT_KEY', None)
+        self.environment = getattr(settings, 'FLEXPAY_ENVIRONMENT', 'sandbox')
+        self.sandbox_auto_success = getattr(settings, 'FLEXPAY_SANDBOX_AUTO_SUCCESS', True)
         
         if not self.api_token:
             logger.warning("FlexPaie API token not configured in settings")
@@ -74,6 +77,20 @@ class FlexPayGateway:
         try:
             # Normalize phone number
             phone_number = self._normalize_phone(phone_number)
+
+            if self.environment == 'sandbox' and self.sandbox_auto_success:
+                order_id = f"SANDBOX-{transaction_id}"
+                return True, order_id, {
+                    "status": "success",
+                    "order_id": order_id,
+                    "reference": transaction_id,
+                    "amount": float(amount),
+                    "phone": phone_number,
+                    "operator": operator,
+                    "currency": "CDF",
+                    "sandbox": True,
+                    "timestamp": timezone.now().isoformat()
+                }
             
             payload = {
                 "amount": float(amount),
