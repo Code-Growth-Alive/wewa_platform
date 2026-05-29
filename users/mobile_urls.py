@@ -68,6 +68,7 @@ from .admin_mobile_views import (
 from .affiliation_views import (
     AffiliationAssignMotoView,
     AffiliationCreateView,
+    AffiliationDeleteView,
     AffiliationRespondView,
     OwnerSearchView
 )
@@ -103,6 +104,7 @@ urlpatterns = [
     path('drivers/revenues', MobileDriverRevenuesView.as_view(), name='mobile-driver-revenues'),
     path('owners/search', OwnerSearchView.as_view(), name='mobile-owner-search'),
     path('affiliations', AffiliationCreateView.as_view(), name='mobile-affiliation-create'),
+    path('affiliations/<int:affiliation_id>', AffiliationDeleteView.as_view(), name='mobile-affiliation-delete'),
     path('affiliations/<int:affiliation_id>/respond', AffiliationRespondView.as_view(), name='mobile-affiliation-respond'),
     path('affiliations/<int:affiliation_id>/assign-moto', AffiliationAssignMotoView.as_view(), name='mobile-affiliation-assign-moto'),
     

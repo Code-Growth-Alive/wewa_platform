@@ -27,6 +27,7 @@ from users.views import (
 from users.affiliation_views import (
     AffiliationAssignMotoView,
     AffiliationCreateView,
+    AffiliationDeleteView,
     AffiliationRespondView,
     OwnerSearchView
 )
@@ -97,6 +98,7 @@ urlpatterns = [
     # Owner Management
     path('owners/search', OwnerSearchView.as_view(), name='web-owner-search'),
     path('affiliations', AffiliationCreateView.as_view(), name='web-affiliation-create'),
+    path('affiliations/<int:affiliation_id>', AffiliationDeleteView.as_view(), name='web-affiliation-delete'),
     path('affiliations/<int:affiliation_id>/respond', AffiliationRespondView.as_view(), name='web-affiliation-respond'),
     path('affiliations/<int:affiliation_id>/assign-moto', AffiliationAssignMotoView.as_view(), name='web-affiliation-assign-moto'),
     path('owner/profile/', owner_profile, name='web-owner-profile'),

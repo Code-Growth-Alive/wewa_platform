@@ -237,3 +237,62 @@ class AffiliationAssignMotoView(APIView):
 
         serializer = OwnerDriverRelationSerializer(relation)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class AffiliationDeleteView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, affiliation_id):
+        relation = OwnerDriverRelation.objects.select_related(
+            'owner__user',
+            'driver__user',
+            'moto_assigned'
+        ).filter(id=affiliation_id).first()
+        if not relation:
+            return Response(
+                {'error': 'Affiliation not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        is_owner = request.user.role == 'OWNER' and relation.owner.user_id == request.user.id
+        is_driver = request.user.role == 'DRIVER' and relation.driver.user_id == request.user.id
+        if not (is_owner or is_driver):
+            return Response(
+                {'error': 'Only the related owner or driver can end this affiliation'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        owner_user_id = relation.owner.user_id
+        driver_user_id = relation.driver.user_id
+        owner_name = relation.owner.user.username
+        driver_name = relation.driver.user.username
+
+        with transaction.atomic():
+            motorcycle = relation.moto_assigned
+            if motorcycle and motorcycle.assigned_driver_id == relation.driver_id:
+                motorcycle.assigned_driver = None
+                motorcycle.save(update_fields=['assigned_driver', 'updated_at'])
+                relation.driver.plate_number = None
+                relation.driver.save(update_fields=['plate_number'])
+
+            relation.moto_assigned = None
+            relation.save(update_fields=['moto_assigned', 'updated_at'])
+            relation.delete()
+
+        try:
+            send_notification_async.delay(
+                owner_user_id,
+                'DRIVER_UNASSIGNED',
+                'Affiliation terminee',
+                f"L'affiliation avec {driver_name} est terminee."
+            )
+            send_notification_async.delay(
+                driver_user_id,
+                'DRIVER_UNASSIGNED',
+                'Affiliation terminee',
+                f"L'affiliation avec {owner_name} est terminee."
+            )
+        except Exception:
+            pass
+
+        return Response({'detail': 'Affiliation ended'}, status=status.HTTP_200_OK)
