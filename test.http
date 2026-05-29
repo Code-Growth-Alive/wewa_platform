@@ -1,0 +1,536 @@
+### WEWA Platform - API Testing File
+### Last Updated: 2024-05-29
+### Import this file in Postman or VS Code REST Client Extension
+
+@baseUrl = http://localhost:8000/api
+@mobileBaseUrl = http://localhost:8000/api/mobile
+@token = 
+@userId = 1
+@customerId = 1
+@driverId = 1
+@rideId = 1
+@paymentId = 1
+
+###########################################
+# AUTHENTICATION ENDPOINTS
+###########################################
+
+### 1. User Registration (Create Account)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "testuser",
+  "phone": "243901234567",
+  "password": "TestPassword123!",
+  "role": "CUSTOMER"
+}
+
+### 2. Login - Get OTP
+POST {{mobileBaseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "phone": "243901234567",
+  "password": "TestPassword123!"
+}
+
+### 3. Verify OTP
+POST {{mobileBaseUrl}}/auth/verify-otp
+Content-Type: application/json
+
+{
+  "phone": "243901234567",
+  "otp": "000000"
+}
+
+### 4. Forgot Password - Request Token
+POST {{mobileBaseUrl}}/auth/forgot-password
+Content-Type: application/json
+
+{
+  "phone": "243901234567"
+}
+
+### 5. Reset Password with Token
+POST {{mobileBaseUrl}}/auth/reset-password
+Content-Type: application/json
+
+{
+  "reset_token": "your_reset_token_here",
+  "new_password": "NewPassword123!"
+}
+
+### 6. Refresh JWT Token
+POST {{baseUrl}}/token/refresh/
+Content-Type: application/json
+
+{
+  "refresh": "your_refresh_token_here"
+}
+
+###########################################
+# USER & PROFILE MANAGEMENT
+###########################################
+
+### 7. Get Current User Profile
+GET {{baseUrl}}/users/me/
+Authorization: Bearer {{token}}
+
+### 8. Update User Profile
+PATCH {{baseUrl}}/users/{{userId}}/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "first_name": "John",
+  "last_name": "Doe"
+}
+
+### 9. Update Driver Profile
+PATCH {{baseUrl}}/drivers/{{driverId}}/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "license_number": "DL123456",
+  "numero_plaque": "ABC123",
+  "numero_permis": "PERM123",
+  "numero_carte_id": "ID123456"
+}
+
+### 10. Get Driver Profile
+GET {{baseUrl}}/drivers/{{driverId}}/
+Authorization: Bearer {{token}}
+
+###########################################
+# OWNER & DRIVER AFFILIATION
+###########################################
+
+### 11. Search Owners by Phone
+GET {{baseUrl}}/drivers/owners/search?phone=243901234567
+Authorization: Bearer {{token}}
+
+### 12. Create Affiliation Request (Driver → Owner)
+POST {{baseUrl}}/drivers/affiliations/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "owner_id": 2
+}
+
+### 13. List Affiliation Requests (for Owner)
+GET {{baseUrl}}/drivers/affiliations/?status=pending
+Authorization: Bearer {{token}}
+
+### 14. Respond to Affiliation (Accept/Reject)
+PATCH {{baseUrl}}/drivers/affiliations/1/respond/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "accepted": true
+}
+
+### 15. Assign Motorcycle to Driver
+PATCH {{baseUrl}}/drivers/affiliations/1/assign-motorcycle/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "motorcycle_id": 5
+}
+
+### 16. Remove Affiliation
+DELETE {{baseUrl}}/drivers/affiliations/1/
+Authorization: Bearer {{token}}
+
+###########################################
+# MOTORCYCLE MANAGEMENT
+###########################################
+
+### 17. Create Motorcycle (Owner)
+POST {{baseUrl}}/motorcycles/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "license_plate": "ABC123",
+  "brand": "Honda",
+  "color": "Red",
+  "model": "CB300"
+}
+
+### 18. List My Motorcycles
+GET {{baseUrl}}/motorcycles/?owner=me
+Authorization: Bearer {{token}}
+
+### 19. Update Motorcycle
+PATCH {{baseUrl}}/motorcycles/5/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "color": "Blue",
+  "is_active": true
+}
+
+### 20. Delete Motorcycle
+DELETE {{baseUrl}}/motorcycles/5/
+Authorization: Bearer {{token}}
+
+###########################################
+# RIDE MANAGEMENT
+###########################################
+
+### 21. Create Ride Request (Customer)
+POST {{mobileBaseUrl}}/rides/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "pickup_latitude": -4.3215,
+  "pickup_longitude": 15.3136,
+  "dropoff_latitude": -4.3400,
+  "dropoff_longitude": 15.3300,
+  "pickup_address": "Market Central",
+  "dropoff_address": "City Center"
+}
+
+### 22. Get Nearby Available Drivers
+GET {{mobileBaseUrl}}/rides/nearby-drivers?latitude=-4.3215&longitude=15.3136&radius=500
+Authorization: Bearer {{token}}
+
+### 23. Get All Rides (Paginated)
+GET {{mobileBaseUrl}}/rides/
+Authorization: Bearer {{token}}
+
+### 24. Get Ride Details
+GET {{mobileBaseUrl}}/rides/{{rideId}}/
+Authorization: Bearer {{token}}
+
+### 25. Accept Ride (Driver)
+PATCH {{mobileBaseUrl}}/rides/{{rideId}}/accept/
+Authorization: Bearer {{token}}
+
+### 26. Start Ride (Driver)
+PATCH {{mobileBaseUrl}}/rides/{{rideId}}/start/
+Authorization: Bearer {{token}}
+
+### 27. Complete Ride (Driver)
+PATCH {{mobileBaseUrl}}/rides/{{rideId}}/complete/
+Authorization: Bearer {{token}}
+
+### 28. Cancel Ride (Customer)
+DELETE {{mobileBaseUrl}}/rides/{{rideId}}/
+Authorization: Bearer {{token}}
+
+### 29. Track Ride in Progress
+GET {{mobileBaseUrl}}/rides/{{rideId}}/tracking/
+Authorization: Bearer {{token}}
+
+### 30. Update Driver Location
+PATCH {{mobileBaseUrl}}/drivers/{{driverId}}/location/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "latitude": -4.3215,
+  "longitude": 15.3136
+}
+
+###########################################
+# PAYMENT MANAGEMENT
+###########################################
+
+### 31. Create Payment Record
+POST {{mobileBaseUrl}}/payments/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "ride_id": {{rideId}},
+  "amount": 5000,
+  "method": "CASH",
+  "phone": "243901234567"
+}
+
+### 32. Get All Payments
+GET {{baseUrl}}/payments/
+Authorization: Bearer {{token}}
+
+### 33. Get Payment Details
+GET {{baseUrl}}/payments/{{paymentId}}/
+Authorization: Bearer {{token}}
+
+### 34. Confirm Cash Payment (Driver)
+PATCH {{mobileBaseUrl}}/payments/{{paymentId}}/confirm-cash/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "confirmed": true
+}
+
+###########################################
+# FLEXPAY PAYMENT INTEGRATION
+###########################################
+
+### 35. Initiate Mobile Money Payment (FlexPay)
+POST {{baseUrl}}/payments/flexpay/initiate_mobile_money/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "payment_id": {{paymentId}},
+  "phone_number": "243901234567",
+  "operator": "VODACOM"
+}
+
+### 36. Initiate Card Payment (FlexPay)
+POST {{baseUrl}}/payments/flexpay/initiate_card_payment/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "payment_id": {{paymentId}},
+  "email": "customer@example.com",
+  "full_name": "John Doe"
+}
+
+### 37. Verify FlexPay Payment Status
+POST {{baseUrl}}/payments/flexpay/verify_payment/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "payment_id": {{paymentId}}
+}
+
+### 38. Refund FlexPay Payment
+POST {{baseUrl}}/payments/flexpay/refund/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "payment_id": {{paymentId}},
+  "reason": "Customer request"
+}
+
+###########################################
+# DELIVERY MANAGEMENT
+###########################################
+
+### 39. Create Delivery Request
+POST {{mobileBaseUrl}}/deliveries/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "pickup_latitude": -4.3215,
+  "pickup_longitude": 15.3136,
+  "dropoff_latitude": -4.3400,
+  "dropoff_longitude": 15.3300,
+  "package_description": "Documents",
+  "estimated_weight": 1.5
+}
+
+### 40. Accept Delivery (Driver)
+PATCH {{mobileBaseUrl}}/deliveries/1/accept/
+Authorization: Bearer {{token}}
+
+### 41. Confirm Pickup (Customer)
+PATCH {{mobileBaseUrl}}/deliveries/1/confirm-pickup/
+Authorization: Bearer {{token}}
+
+### 42. Signal Deposit (Driver)
+PATCH {{mobileBaseUrl}}/deliveries/1/signal-deposit/
+Authorization: Bearer {{token}}
+
+### 43. Confirm Deposit (Receiver)
+PATCH {{mobileBaseUrl}}/deliveries/1/confirm-deposit/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "payment_id": 1
+}
+
+### 44. Track Delivery
+GET {{mobileBaseUrl}}/deliveries/1/tracking/
+Authorization: Bearer {{token}}
+
+###########################################
+# RATINGS & REVIEWS
+###########################################
+
+### 45. Rate Ride/Driver
+POST {{baseUrl}}/ratings/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "ride_id": {{rideId}},
+  "rating": 5,
+  "comment": "Excellent service!"
+}
+
+### 46. Get Ratings for Driver
+GET {{baseUrl}}/ratings/?driver_id=1
+Authorization: Bearer {{token}}
+
+###########################################
+# NOTIFICATIONS
+###########################################
+
+### 47. Get User Notifications
+GET {{baseUrl}}/notifications/
+Authorization: Bearer {{token}}
+
+### 48. Mark Notification as Read
+PATCH {{baseUrl}}/notifications/1/mark-as-read/
+Authorization: Bearer {{token}}
+
+### 49. Mark All as Read
+PATCH {{baseUrl}}/notifications/mark-all-as-read/
+Authorization: Bearer {{token}}
+
+### 50. Delete Notification
+DELETE {{baseUrl}}/notifications/1/
+Authorization: Bearer {{token}}
+
+###########################################
+# REVENUE & ANALYTICS (Admin/Owner)
+###########################################
+
+### 51. Get Revenue Report (Daily)
+GET {{baseUrl}}/finance/revenues/?period=daily
+Authorization: Bearer {{token}}
+
+### 52. Get Revenue Report (Monthly)
+GET {{baseUrl}}/finance/revenues/?period=monthly
+Authorization: Bearer {{token}}
+
+### 53. Get Ride Statistics
+GET {{baseUrl}}/analytics/rides/?start_date=2024-05-01&end_date=2024-05-29
+Authorization: Bearer {{token}}
+
+### 54. Get Payment Statistics
+GET {{baseUrl}}/analytics/payments/?period=monthly
+Authorization: Bearer {{token}}
+
+###########################################
+# ADMIN ENDPOINTS
+###########################################
+
+### 55. Generate Data Archive
+POST {{baseUrl}}/admin/archives/generate/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "data_type": "rides",
+  "format": "csv"
+}
+
+### 56. Download Rides Archive (CSV)
+GET {{baseUrl}}/admin/archives/rides.csv
+Authorization: Bearer {{token}}
+
+### 57. Download Payments Archive (PDF)
+GET {{baseUrl}}/admin/archives/payments.pdf
+Authorization: Bearer {{token}}
+
+### 58. Get All Users (Admin)
+GET {{baseUrl}}/admin/users/
+Authorization: Bearer {{token}}
+
+### 59. Verify Admin User
+PATCH {{baseUrl}}/admin/users/1/verify/
+Authorization: Bearer {{token}}
+
+### 60. Suspend User Account
+PATCH {{baseUrl}}/admin/users/1/suspend/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "reason": "Violation of terms"
+}
+
+###########################################
+# SOS & EMERGENCY
+###########################################
+
+### 61. Trigger SOS Alert
+POST {{mobileBaseUrl}}/sos/alert/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "latitude": -4.3215,
+  "longitude": 15.3136,
+  "description": "Emergency assistance needed"
+}
+
+### 62. Get Active SOS Alerts (Admin)
+GET {{baseUrl}}/admin/sos/alerts/?status=active
+Authorization: Bearer {{token}}
+
+### 63. Respond to SOS Alert
+PATCH {{baseUrl}}/admin/sos/alerts/1/respond/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "acknowledged",
+  "notes": "Officer dispatched"
+}
+
+###########################################
+# SUPPORT & HELP
+###########################################
+
+### 64. Submit Support Ticket
+POST {{baseUrl}}/support/tickets/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "subject": "Payment not received",
+  "description": "I completed a ride but payment is pending",
+  "category": "PAYMENT"
+}
+
+### 65. Get Support Tickets
+GET {{baseUrl}}/support/tickets/
+Authorization: Bearer {{token}}
+
+### 66. Update Ticket Status (Admin)
+PATCH {{baseUrl}}/support/tickets/1/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "resolved",
+  "response": "Issue has been fixed"
+}
+
+###########################################
+# HEALTH & MONITORING
+###########################################
+
+### 67. API Health Check
+GET {{baseUrl}}/health/
+
+### 68. System Status
+GET {{baseUrl}}/system/status/
+Authorization: Bearer {{token}}
+
+### 69. API Schema / Swagger
+GET {{baseUrl}}/schema/
+
+### 70. API Docs
+GET {{baseUrl}}/schema/swagger-ui/
