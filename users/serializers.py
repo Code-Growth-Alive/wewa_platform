@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from django.contrib.auth import authenticate
 from django.db.models import Sum, Q, Count
-from .models import User, Customer, Driver, Owner, Admin
+from .models import User, Customer, Driver, Owner, OwnerDriverRelation, Admin
 from motorcycles.models import Motorcycle
 from rides.models import Ride, Delivery
 from payments.models import Revenue
@@ -146,6 +146,22 @@ class OwnerSearchSerializer(serializers.ModelSerializer):
     class Meta:
         model = Owner
         fields = ['id', 'username', 'email', 'phone', 'company_name', 'photo']
+
+
+class OwnerDriverRelationSerializer(serializers.ModelSerializer):
+    owner = OwnerSearchSerializer(read_only=True)
+    driver_id = serializers.IntegerField(source='driver.id', read_only=True)
+    driver_name = serializers.CharField(source='driver.user.username', read_only=True)
+    driver_phone = serializers.CharField(source='driver.user.phone', read_only=True)
+    moto_assigned_id = serializers.IntegerField(source='moto_assigned.id', read_only=True, allow_null=True)
+
+    class Meta:
+        model = OwnerDriverRelation
+        fields = [
+            'id', 'owner', 'driver_id', 'driver_name', 'driver_phone',
+            'accepted', 'moto_assigned_id', 'created_at', 'updated_at'
+        ]
+        read_only_fields = fields
 
 
 

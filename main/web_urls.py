@@ -24,7 +24,7 @@ from users.views import (
     update_location, toggle_availability, owner_profile,
     my_notifications, my_sos_alerts, my_messages, send_user_message, trigger_user_sos
 )
-from users.affiliation_views import OwnerSearchView
+from users.affiliation_views import AffiliationCreateView, OwnerSearchView
 from core.views import dashboard_view, analytics_view, health_check
 
 # Create router for ViewSets
@@ -91,6 +91,7 @@ urlpatterns = [
     
     # Owner Management
     path('owners/search', OwnerSearchView.as_view(), name='web-owner-search'),
+    path('affiliations', AffiliationCreateView.as_view(), name='web-affiliation-create'),
     path('owner/profile/', owner_profile, name='web-owner-profile'),
     
     # Dashboard & Analytics
