@@ -31,6 +31,18 @@ def build_otp_response_payload(message, user_id, otp, sms_sent, **extra):
     return payload
 
 
+def build_auth_payload(user, message='Login successful'):
+    refresh = RefreshToken.for_user(user)
+    return {
+        'message': message,
+        'user': UserSerializer(user).data,
+        'tokens': {
+            'refresh': str(refresh),
+            'access': str(refresh.access_token),
+        }
+    }
+
+
 class MobileRegisterView(APIView):
     """Register new user (mobile)"""
     permission_classes = [AllowAny]
@@ -131,6 +143,12 @@ class MobileLoginView(APIView):
         serializer.is_valid(raise_exception=True)
         
         user = serializer.validated_data['user']
+
+        if getattr(settings, 'BYPASS_OTP', False):
+            return Response(build_auth_payload(
+                user,
+                'Login successful. OTP bypass is enabled for this environment.'
+            ), status=status.HTTP_200_OK)
         
         # Password is correct, generate OTP for additional verification
         success, otp = send_login_otp(user)
@@ -189,23 +207,13 @@ class MobileVerifyOTPView(APIView):
             )
         
         # Verify OTP
-        if not verify_otp(user.id, otp, purpose='login'):
+        if not getattr(settings, 'BYPASS_OTP', False) and not verify_otp(user.id, otp, purpose='login'):
             return Response(
                 {'error': 'Invalid or expired OTP'},
                 status=status.HTTP_400_BAD_REQUEST
             )
         
-        # OTP verified, generate tokens
-        refresh = RefreshToken.for_user(user)
-        
-        return Response({
-            'message': 'Login successful',
-            'user': UserSerializer(user).data,
-            'tokens': {
-                'refresh': str(refresh),
-                'access': str(refresh.access_token),
-            }
-        }, status=status.HTTP_200_OK)
+        return Response(build_auth_payload(user), status=status.HTTP_200_OK)
 
 
 class MobileForgotPasswordView(APIView):
