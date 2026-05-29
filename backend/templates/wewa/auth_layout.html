@@ -1,0 +1,27 @@
+{% extends "wewa/base.html" %}
+
+{% block body %}
+<div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-neutral-900 to-neutral-800 px-4">
+  <div class="w-full max-w-md">
+    <!-- Logo -->
+    <div class="mb-8 flex justify-center">
+      <a href="/" class="flex items-center gap-2">
+        <div class="h-12 w-12 rounded-full bg-red-600 flex items-center justify-center">
+          <span class="text-white font-bold text-xl">W</span>
+        </div>
+        <span class="text-2xl font-black text-white">WEWA <span class="text-red-500">GO</span></span>
+      </a>
+    </div>
+
+    <!-- Form Container -->
+    <div class="rounded-xl border border-neutral-700 bg-neutral-800 p-8 shadow-xl">
+      {% block auth_content %}{% endblock %}
+    </div>
+
+    <!-- Footer -->
+    <div class="mt-6 text-center text-sm text-neutral-400">
+      <p>© 2024 WEWA GO. <a href="/api/docs/" class="text-red-500 hover:text-red-400">API Docs</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

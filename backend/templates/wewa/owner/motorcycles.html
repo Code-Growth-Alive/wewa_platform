@@ -1,0 +1,48 @@
+{% extends "wewa/owner_layout.html" %}
+
+{% block title %}Motos - Propriétaire WEWA GO{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex items-center justify-between">
+    <div>
+        <h3 class="text-lg font-bold">Ma flotte</h3>
+        <p class="text-neutral-600">Gestion des motos et des chauffeurs assignés</p>
+    </div>
+    <button class="rounded-lg bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700">+ Ajouter une moto</button>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    {% for moto in motorcycles %}
+    <div class="rounded-lg border border-neutral-200 bg-white p-6">
+        <div class="flex items-start justify-between mb-4">
+            <div>
+                <h3 class="font-bold text-lg">{{ moto.brand }} {{ moto.model }}</h3>
+                <p class="text-sm text-neutral-600">{{ moto.plate }}</p>
+            </div>
+            <button class="text-neutral-500 hover:text-neutral-700">⋯</button>
+        </div>
+        
+        <div class="space-y-3 mb-4">
+            <div class="flex items-center justify-between text-sm">
+                <span class="text-neutral-600">Année</span>
+                <span class="font-semibold">{{ moto.year }}</span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+                <span class="text-neutral-600">Chauffeur</span>
+                <span class="font-semibold">{% if moto.assigned_driver %}{{ moto.assigned_driver.user.first_name }}{% else %}Non assigné{% endif %}</span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+                <span class="text-neutral-600">Statut</span>
+                <span class="inline-flex rounded-full {% if moto.assigned_driver %}bg-green-100 text-green-700{% else %}bg-gray-100 text-gray-700{% endif %} px-2 py-1 text-xs font-semibold">
+                    {% if moto.assigned_driver %}✓ Actif{% else %}○ Disponible{% endif %}
+                </span>
+            </div>
+        </div>
+
+        <div class="border-t border-neutral-200 pt-4">
+            <a href="#" class="text-red-600 hover:text-red-700 font-semibold text-sm">Éditer</a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
