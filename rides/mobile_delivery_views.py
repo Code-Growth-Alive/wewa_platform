@@ -1,0 +1,210 @@
+from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from django.utils import timezone
+
+from notifications.tasks import send_delivery_notifications
+from payments.models import Payment
+from users.models import Customer, Driver
+
+from .models import Delivery
+from .serializers import DeliverySerializer
+
+
+class MobileDeliveryCreateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        if request.user.role != 'CUSTOMER':
+            return Response({'error': 'Only customers can create deliveries'}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            customer = request.user.customer_profile
+        except Customer.DoesNotExist:
+            return Response({'error': 'Customer profile not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        active_delivery = Delivery.objects.filter(
+            customer=customer,
+            status__in=['PENDING', 'ACCEPTED', 'PICKED_UP', 'IN_TRANSIT']
+        ).first()
+        if active_delivery:
+            return Response({
+                'error': 'Customer already has an active delivery',
+                'active_delivery_id': active_delivery.id,
+                'active_delivery_status': active_delivery.status
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        serializer = DeliverySerializer(data=request.data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        delivery = serializer.save(customer=customer)
+
+        try:
+            send_delivery_notifications.delay(delivery.id, 'requested')
+        except Exception:
+            pass
+
+        return Response(DeliverySerializer(delivery, context={'request': request}).data, status=status.HTTP_201_CREATED)
+
+
+class MobileDeliveryDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get_delivery(self, request, delivery_id):
+        try:
+            delivery = Delivery.objects.select_related(
+                'customer__user', 'driver__user', 'pickup_point', 'delivery_point'
+            ).get(id=delivery_id)
+        except Delivery.DoesNotExist:
+            return None, Response({'error': 'Delivery not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        user = request.user
+        allowed = (
+            user.role == 'ADMIN'
+            or delivery.customer.user_id == user.id
+            or (delivery.driver and delivery.driver.user_id == user.id)
+            or (user.role == 'DRIVER' and delivery.status == 'PENDING')
+        )
+        if not allowed:
+            return None, Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
+        return delivery, None
+
+    def get(self, request, delivery_id):
+        delivery, error = self.get_delivery(request, delivery_id)
+        if error:
+            return error
+        return Response(DeliverySerializer(delivery, context={'request': request}).data)
+
+
+class MobileDeliveryAcceptView(MobileDeliveryDetailView):
+    def post(self, request, delivery_id):
+        if request.user.role != 'DRIVER':
+            return Response({'error': 'Only drivers can accept deliveries'}, status=status.HTTP_403_FORBIDDEN)
+
+        delivery, error = self.get_delivery(request, delivery_id)
+        if error:
+            return error
+        if delivery.status != 'PENDING':
+            return Response({'error': 'Delivery is no longer pending'}, status=status.HTTP_409_CONFLICT)
+
+        try:
+            driver = request.user.driver_profile
+        except Driver.DoesNotExist:
+            return Response({'error': 'Driver profile not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        delivery.driver = driver
+        delivery.status = 'ACCEPTED'
+        delivery.accepted_time = timezone.now()
+        delivery.save(update_fields=['driver', 'status', 'accepted_time', 'updated_at'])
+
+        try:
+            send_delivery_notifications.delay(delivery.id, 'accepted')
+        except Exception:
+            pass
+
+        return Response({'message': 'Delivery accepted', 'delivery': DeliverySerializer(delivery).data})
+
+
+class MobileDeliveryConfirmPickupView(MobileDeliveryDetailView):
+    def post(self, request, delivery_id):
+        delivery, error = self.get_delivery(request, delivery_id)
+        if error:
+            return error
+        if delivery.customer.user_id != request.user.id:
+            return Response({'error': 'Only the customer can confirm pickup'}, status=status.HTTP_403_FORBIDDEN)
+        if delivery.status != 'ACCEPTED':
+            return Response({'error': 'Delivery must be accepted before pickup confirmation'}, status=status.HTTP_409_CONFLICT)
+
+        delivery.status = 'PICKED_UP'
+        delivery.pickup_time = timezone.now()
+        delivery.pickup_confirmed_by_customer = True
+        delivery.save(update_fields=['status', 'pickup_time', 'pickup_confirmed_by_customer', 'updated_at'])
+
+        try:
+            send_delivery_notifications.delay(delivery.id, 'picked_up')
+        except Exception:
+            pass
+
+        return Response({'message': 'Pickup confirmed', 'delivery': DeliverySerializer(delivery).data})
+
+
+class MobileDeliverySignalDepositView(MobileDeliveryDetailView):
+    def post(self, request, delivery_id):
+        delivery, error = self.get_delivery(request, delivery_id)
+        if error:
+            return error
+        if not delivery.driver or delivery.driver.user_id != request.user.id:
+            return Response({'error': 'Only the assigned driver can signal deposit'}, status=status.HTTP_403_FORBIDDEN)
+        if delivery.status not in ['PICKED_UP', 'IN_TRANSIT']:
+            return Response({'error': 'Delivery must be picked up before deposit'}, status=status.HTTP_409_CONFLICT)
+
+        delivery.status = 'IN_TRANSIT'
+        delivery.deposit_signaled_at = timezone.now()
+        delivery.save(update_fields=['status', 'deposit_signaled_at', 'updated_at'])
+
+        try:
+            send_delivery_notifications.delay(delivery.id, 'delivered')
+        except Exception:
+            pass
+
+        return Response({'message': 'Deposit signaled', 'delivery': DeliverySerializer(delivery).data})
+
+
+class MobileDeliveryConfirmDepositView(MobileDeliveryDetailView):
+    def post(self, request, delivery_id):
+        delivery, error = self.get_delivery(request, delivery_id)
+        if error:
+            return error
+        if delivery.customer.user_id != request.user.id:
+            return Response({'error': 'Only the customer can confirm deposit'}, status=status.HTTP_403_FORBIDDEN)
+        if delivery.status != 'IN_TRANSIT':
+            return Response({'error': 'Driver must signal deposit before confirmation'}, status=status.HTTP_409_CONFLICT)
+
+        delivery.status = 'DELIVERED'
+        delivery.delivery_time = timezone.now()
+        delivery.deposit_confirmed_by_customer = True
+        delivery.save(update_fields=['status', 'delivery_time', 'deposit_confirmed_by_customer', 'updated_at'])
+
+        payment, _ = Payment.objects.get_or_create(
+            delivery=delivery,
+            defaults={
+                'amount': delivery.cost,
+                'method': 'CASH',
+                'status': 'PENDING',
+                'payment_gateway': 'cash',
+            }
+        )
+
+        try:
+            send_delivery_notifications.delay(delivery.id, 'delivered')
+        except Exception:
+            pass
+
+        return Response({
+            'message': 'Deposit confirmed',
+            'delivery': DeliverySerializer(delivery).data,
+            'payment_id': payment.id,
+            'amount': str(payment.amount)
+        })
+
+
+class MobileDeliveryTrackingView(MobileDeliveryDetailView):
+    def get(self, request, delivery_id):
+        delivery, error = self.get_delivery(request, delivery_id)
+        if error:
+            return error
+
+        driver = delivery.driver
+        return Response({
+            'delivery_id': delivery.id,
+            'status': delivery.status,
+            'pickup_confirmed_by_customer': delivery.pickup_confirmed_by_customer,
+            'deposit_signaled_at': delivery.deposit_signaled_at,
+            'deposit_confirmed_by_customer': delivery.deposit_confirmed_by_customer,
+            'driver': {
+                'id': driver.id,
+                'name': driver.user.username,
+                'latitude': str(driver.current_latitude) if driver.current_latitude is not None else None,
+                'longitude': str(driver.current_longitude) if driver.current_longitude is not None else None,
+            } if driver else None,
+        })

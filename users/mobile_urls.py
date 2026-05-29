@@ -25,6 +25,15 @@ from rides.mobile_views import (
     MobileRideHistoryView,
     MobileRideActiveView
 )
+from rides.mobile_delivery_views import (
+    MobileDeliveryAcceptView,
+    MobileDeliveryConfirmDepositView,
+    MobileDeliveryConfirmPickupView,
+    MobileDeliveryCreateView,
+    MobileDeliveryDetailView,
+    MobileDeliverySignalDepositView,
+    MobileDeliveryTrackingView
+)
 from rides.mobile_notification_views import (
     MobileDriverArrivedView,
     MobilePaymentConfirmView
@@ -125,6 +134,13 @@ urlpatterns = [
     path('rides/active', MobileRideActiveView.as_view(), name='mobile-ride-active'),
     path('rides/driver-arrived', MobileDriverArrivedView.as_view(), name='mobile-driver-arrived'),
     path('courses/<int:course_id>', MobileCourseDeleteView.as_view(), name='mobile-course-delete'),
+    path('deliveries/create', MobileDeliveryCreateView.as_view(), name='mobile-delivery-create'),
+    path('deliveries/<int:delivery_id>', MobileDeliveryDetailView.as_view(), name='mobile-delivery-detail'),
+    path('deliveries/<int:delivery_id>/accept', MobileDeliveryAcceptView.as_view(), name='mobile-delivery-accept'),
+    path('deliveries/<int:delivery_id>/confirm-pickup', MobileDeliveryConfirmPickupView.as_view(), name='mobile-delivery-confirm-pickup'),
+    path('deliveries/<int:delivery_id>/signal-deposit', MobileDeliverySignalDepositView.as_view(), name='mobile-delivery-signal-deposit'),
+    path('deliveries/<int:delivery_id>/confirm-deposit', MobileDeliveryConfirmDepositView.as_view(), name='mobile-delivery-confirm-deposit'),
+    path('deliveries/<int:delivery_id>/tracking', MobileDeliveryTrackingView.as_view(), name='mobile-delivery-tracking'),
     
     # Mobile Pricing Endpoints
     path('pricing/estimate', MobilePriceEstimateView.as_view(), name='mobile-price-estimate'),

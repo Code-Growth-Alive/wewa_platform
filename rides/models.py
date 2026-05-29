@@ -149,6 +149,9 @@ class Delivery(models.Model):
     pickup_time = models.DateTimeField(null=True, blank=True)
     delivery_time = models.DateTimeField(null=True, blank=True)
     estimated_delivery_time = models.DateTimeField(null=True, blank=True)
+    pickup_confirmed_by_customer = models.BooleanField(default=False)
+    deposit_signaled_at = models.DateTimeField(null=True, blank=True)
+    deposit_confirmed_by_customer = models.BooleanField(default=False)
     
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
     package_description = models.TextField(null=True, blank=True)

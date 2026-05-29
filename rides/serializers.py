@@ -217,10 +217,14 @@ class DeliverySerializer(serializers.ModelSerializer):
             'pickup_point', 'delivery_point', 'cost', 'distance',
             'order_time', 'accepted_time', 'pickup_time', 'delivery_time',
             'estimated_delivery_time', 'status', 'package_description',
-            'recipient_name', 'recipient_phone', 'created_at'
+            'pickup_confirmed_by_customer', 'deposit_signaled_at',
+            'deposit_confirmed_by_customer', 'recipient_name',
+            'recipient_phone', 'created_at'
         ]
         read_only_fields = ['id', 'customer', 'cost', 'accepted_time',
-                           'pickup_time', 'delivery_time', 'created_at']
+                           'pickup_time', 'delivery_time',
+                           'pickup_confirmed_by_customer', 'deposit_signaled_at',
+                           'deposit_confirmed_by_customer', 'created_at']
     
     def get_customer_photo(self, obj):
         """Get customer photo URL"""
