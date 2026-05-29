@@ -7,6 +7,7 @@ from django.utils import timezone
 from django.db.models import Sum, Q
 from datetime import timedelta
 from decimal import Decimal
+from django_q.tasks import async_task
 
 from .models import Payment, Revenue, PricingConfig
 from .serializers import (
@@ -326,7 +327,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
         
         if payment.process_payment():
             # Notifier les utilisateurs concernés de manière ASYNCHRONE
-            notify_payment_receivedasync_task(', payment.id)
+            async_task('notifications.tasks.notify_payment_received', payment.id)
             
             # Refresh from DB to get the related revenue if created by signal
             payment.refresh_from_db()
