@@ -1,0 +1,127 @@
+@baseUrl = http://localhost:8000/api/mobile
+@webBaseUrl = http://localhost:8000/api
+@customerToken = paste-customer-jwt-here
+@driverToken = paste-driver-jwt-here
+@ownerToken = paste-owner-jwt-here
+@adminToken = paste-admin-jwt-here
+@rideId = 1
+@deliveryId = 1
+@paymentId = 1
+@phone = +243000000000
+@resetToken = paste-reset-token-here
+
+### T-11: Mobile Money sandbox payment for a ride
+POST {{baseUrl}}/payments/create
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "ride_id": {{rideId}},
+  "method": "MOBILE_MONEY",
+  "phone_number": "{{phone}}",
+  "operator": "VODACOM"
+}
+
+### T-11: Customer declares cash payment
+POST {{baseUrl}}/payments/create
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "ride_id": {{rideId}},
+  "method": "CASH"
+}
+
+### T-11: Driver confirms cash payment
+PATCH {{baseUrl}}/payments/{{paymentId}}/confirm-cash
+Authorization: Bearer {{driverToken}}
+
+### T-12: Create delivery
+POST {{baseUrl}}/deliveries/create
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "pickup_point": {
+    "latitude": -4.321,
+    "longitude": 15.307,
+    "address": "Pickup"
+  },
+  "delivery_point": {
+    "latitude": -4.331,
+    "longitude": 15.317,
+    "address": "Destination"
+  },
+  "distance": 2.5,
+  "package_description": "Small package",
+  "recipient_name": "Recipient",
+  "recipient_phone": "{{phone}}"
+}
+
+### T-12: Driver accepts delivery
+POST {{baseUrl}}/deliveries/{{deliveryId}}/accept
+Authorization: Bearer {{driverToken}}
+
+### T-12: Customer confirms pickup
+POST {{baseUrl}}/deliveries/{{deliveryId}}/confirm-pickup
+Authorization: Bearer {{customerToken}}
+
+### T-12: Driver signals deposit
+POST {{baseUrl}}/deliveries/{{deliveryId}}/signal-deposit
+Authorization: Bearer {{driverToken}}
+
+### T-12: Customer confirms deposit and gets payment id
+POST {{baseUrl}}/deliveries/{{deliveryId}}/confirm-deposit
+Authorization: Bearer {{customerToken}}
+
+### T-12: Delivery tracking
+GET {{baseUrl}}/deliveries/{{deliveryId}}/tracking
+Authorization: Bearer {{customerToken}}
+
+### T-13: Login with OTP or bypass
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "login": "{{phone}}",
+  "password": "SecurePass123!"
+}
+
+### T-13: Verify OTP
+POST {{baseUrl}}/auth/verify-otp
+Content-Type: application/json
+
+{
+  "identifier": "{{phone}}",
+  "otp": "123456"
+}
+
+### T-14: Request password reset token
+POST {{baseUrl}}/auth/forgot-password
+Content-Type: application/json
+
+{
+  "phone": "{{phone}}"
+}
+
+### T-14: Reset password with signed token
+POST {{baseUrl}}/auth/reset-password
+Content-Type: application/json
+
+{
+  "reset_token": "{{resetToken}}",
+  "new_password": "NewSecure123!",
+  "confirm_password": "NewSecure123!"
+}
+
+### T-15: Driver revenue daily
+GET {{baseUrl}}/finance/revenues?period=daily
+Authorization: Bearer {{driverToken}}
+
+### T-15: Owner revenue monthly
+GET {{baseUrl}}/finance/revenues?period=monthly
+Authorization: Bearer {{ownerToken}}
+
+### T-15: Admin revenue daily
+GET {{webBaseUrl}}/finance/revenues?period=daily
+Authorization: Bearer {{adminToken}}
