@@ -1,7 +1,7 @@
 """
-Celery initialization
-This will make sure the app is always imported when Django starts
+Django-Q initialization
+Django-Q doesn't require app initialization like Celery
+Configuration is in settings.py Q_CLUSTER
 """
-from .celery import app as celery_app
 
-__all__ = ('celery_app',)
+__all__ = ()

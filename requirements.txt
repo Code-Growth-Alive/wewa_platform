@@ -19,8 +19,7 @@ phonenumbers
 # Real-time & Background Tasks
 channels
 channels-redis
-django-q
-django-q[redis]
+django-q2[redis]
 django-redis
 redis
 
