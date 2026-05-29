@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiExample
+from django_q.tasks import async_task
 import logging
 
 from rides.models import Ride
@@ -127,7 +128,7 @@ class MobileDriverArrivedView(APIView):
             )
         
         # Send notification to customer
-        send_ride_notificationsasync_task(', ride.id, 'driver_arrived')
+        async_task('notifications.tasks.send_ride_notifications', ride.id, 'driver_arrived')
         
         logger.info(f"Driver {driver.id} notified arrival for ride {ride.id}")
         
@@ -266,7 +267,7 @@ class MobilePaymentConfirmView(APIView):
             )
         
         # Send notification to driver
-        send_ride_notificationsasync_task(', ride.id, 'payment_confirmed')
+        async_task('notifications.tasks.send_ride_notificationsnd_ride_notifications', ride.id, 'payment_confirmed')
         
         logger.info(
             f"Customer {customer.id} confirmed payment for ride {ride.id}: "

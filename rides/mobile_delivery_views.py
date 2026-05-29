@@ -3,6 +3,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.utils import timezone
+from django_q.tasks import async_task
 
 from notifications.tasks import send_delivery_notifications
 from payments.models import Payment
@@ -40,7 +41,7 @@ class MobileDeliveryCreateView(APIView):
         delivery = serializer.save(customer=customer)
 
         try:
-            send_delivery_notificationsasync_task(', delivery.id, 'requested')
+            async_task('notifications.tasks.send_delivery_notifications', delivery.id, 'requested')
         except Exception:
             pass
 

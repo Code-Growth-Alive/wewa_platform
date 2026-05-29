@@ -3,6 +3,7 @@ from django.dispatch import receiver
 from django.conf import settings
 from django.utils import timezone
 from decimal import Decimal
+from django_q.tasks import async_task
 import logging
 
 from .models import Payment, Revenue, PricingConfig
@@ -99,8 +100,7 @@ def create_revenue_on_payment(sender, instance, created, **kwargs):
         )
         
         # Notify admins about revenue creation
-        from notifications.tasks import notify_revenue_created
-        notify_revenue_createdasync_task(', revenue.id)
+        async_task('notifications.tasks.notify_revenue_created', revenue.id)
         
     except Exception as e:
         logger.error(f"❌ Error creating revenue for payment {instance.id}: {str(e)}", exc_info=True)
