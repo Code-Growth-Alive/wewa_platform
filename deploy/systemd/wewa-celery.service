@@ -1,0 +1,17 @@
+[Unit]
+Description=WEWA Celery worker
+After=network.target redis.service
+Wants=redis.service
+
+[Service]
+Type=simple
+WorkingDirectory=/home/destin/Projets/wewa_platform
+EnvironmentFile=/home/destin/Projets/wewa_platform/.env
+ExecStart=/home/destin/Projets/wewa_platform/env/bin/celery -A main worker --loglevel=INFO --concurrency=2 --max-tasks-per-child=1000
+Restart=always
+RestartSec=10
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

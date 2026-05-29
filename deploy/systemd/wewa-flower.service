@@ -1,0 +1,17 @@
+[Unit]
+Description=WEWA Flower Celery monitor
+After=network.target redis.service wewa-celery.service
+Wants=redis.service
+
+[Service]
+Type=simple
+WorkingDirectory=/home/destin/Projets/wewa_platform
+EnvironmentFile=/home/destin/Projets/wewa_platform/.env
+ExecStart=/home/destin/Projets/wewa_platform/env/bin/celery -A main flower --address=0.0.0.0 --port=${FLOWER_PORT} --basic_auth=${FLOWER_BASIC_AUTH}
+Restart=always
+RestartSec=10
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target
