@@ -270,7 +270,7 @@ TWILIO_PHONE_NUMBER = config('TWILIO_PHONE_NUMBER', default='')
 BYPASS_OTP = config('BYPASS_OTP', default=False, cast=bool)
 SMS_NOTIFICATION_TYPES = config(
     'SMS_NOTIFICATION_TYPES',
-    default='SOS,PAYMENT,PAYMENT_RECEIVED,PAYMENT_CONFIRMED,DRIVER_ARRIVED,RIDE_ACCEPTED,RIDE_CANCELLED',
+    default='DRIVER_ARRIVED,RIDE_ACCEPTED,RIDE_CANCELLED',
     cast=lambda value: [item.strip() for item in value.split(',') if item.strip()]
 )
 
