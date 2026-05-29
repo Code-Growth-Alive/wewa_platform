@@ -1,3 +1,4 @@
+from django.db import transaction
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -5,6 +6,7 @@ from rest_framework.views import APIView
 
 from .models import Owner, OwnerDriverRelation
 from .serializers import OwnerDriverRelationSerializer, OwnerSearchSerializer
+from motorcycles.models import Motorcycle
 from notifications.tasks import send_notification_async
 
 
@@ -148,6 +150,88 @@ class AffiliationRespondView(APIView):
         )
         try:
             send_notification_async.delay(relation.driver.user.id, 'DRIVER_ASSIGNED', title, message)
+        except Exception:
+            pass
+
+        serializer = OwnerDriverRelationSerializer(relation)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class AffiliationAssignMotoView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, affiliation_id):
+        if request.user.role != 'OWNER':
+            return Response(
+                {'error': 'Only the concerned owner can assign motorcycles'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        try:
+            owner = request.user.owner_profile
+            relation = OwnerDriverRelation.objects.select_related(
+                'owner__user',
+                'driver__user',
+                'moto_assigned'
+            ).get(id=affiliation_id, owner=owner)
+        except OwnerDriverRelation.DoesNotExist:
+            return Response(
+                {'error': 'Affiliation not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        except Exception:
+            return Response(
+                {'error': 'Owner profile not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        if not relation.accepted:
+            return Response(
+                {'error': 'Affiliation must be accepted before assigning a motorcycle'},
+                status=status.HTTP_409_CONFLICT
+            )
+
+        moto_id = request.data.get('moto_id', request.data.get('moto_assigned'))
+        motorcycle = None
+        if moto_id not in (None, ''):
+            try:
+                motorcycle = Motorcycle.objects.get(id=moto_id, owner=owner, is_active=True)
+            except Motorcycle.DoesNotExist:
+                return Response(
+                    {'error': 'Motorcycle not found for this owner'},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            if motorcycle.assigned_driver and motorcycle.assigned_driver_id != relation.driver_id:
+                return Response(
+                    {'error': 'Motorcycle is already assigned to another driver'},
+                    status=status.HTTP_409_CONFLICT
+                )
+
+        with transaction.atomic():
+            previous_motorcycle = relation.moto_assigned
+            if previous_motorcycle and previous_motorcycle.id != getattr(motorcycle, 'id', None):
+                previous_motorcycle.assigned_driver = None
+                previous_motorcycle.save(update_fields=['assigned_driver', 'updated_at'])
+
+            relation.moto_assigned = motorcycle
+            relation.save(update_fields=['moto_assigned', 'updated_at'])
+
+            if motorcycle:
+                motorcycle.assign_driver(relation.driver)
+            elif previous_motorcycle:
+                relation.driver.plate_number = None
+                relation.driver.save(update_fields=['plate_number'])
+
+        notification_type = 'MOTORCYCLE_ASSIGNED' if motorcycle else 'MOTORCYCLE_UNASSIGNED'
+        title = 'Moto assignee' if motorcycle else 'Moto retiree'
+        message = (
+            f'Une moto vous a ete assignee par {owner.user.username}.'
+            if motorcycle
+            else f'{owner.user.username} a retire la moto assignee.'
+        )
+        try:
+            send_notification_async.delay(relation.driver.user.id, notification_type, title, message)
         except Exception:
             pass
 

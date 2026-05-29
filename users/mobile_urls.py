@@ -65,7 +65,12 @@ from .admin_mobile_views import (
     MobileAdminSettingsPricingView,
     MobileAdminSettingsCommissionView
 )
-from .affiliation_views import AffiliationCreateView, AffiliationRespondView, OwnerSearchView
+from .affiliation_views import (
+    AffiliationAssignMotoView,
+    AffiliationCreateView,
+    AffiliationRespondView,
+    OwnerSearchView
+)
 
 urlpatterns = [
     # Mobile Authentication Endpoints
@@ -99,6 +104,7 @@ urlpatterns = [
     path('owners/search', OwnerSearchView.as_view(), name='mobile-owner-search'),
     path('affiliations', AffiliationCreateView.as_view(), name='mobile-affiliation-create'),
     path('affiliations/<int:affiliation_id>/respond', AffiliationRespondView.as_view(), name='mobile-affiliation-respond'),
+    path('affiliations/<int:affiliation_id>/assign-moto', AffiliationAssignMotoView.as_view(), name='mobile-affiliation-assign-moto'),
     
     # Mobile Rides Endpoints
     path('rides/create', MobileRideCreateView.as_view(), name='mobile-ride-create'),
