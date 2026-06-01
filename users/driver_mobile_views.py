@@ -7,7 +7,8 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
-from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiExample
+from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiExample, OpenApiParameter, inline_serializer
+from rest_framework import serializers
 from django.db.models import Sum, Count, Q
 from decimal import Decimal
 from datetime import datetime, timedelta
@@ -91,15 +92,15 @@ class MobileDriverMeUpdateView(APIView):
     @extend_schema(
         summary="Update Driver Profile",
         description="Update current authenticated driver's profile information",
-        request={
-            'type': 'object',
-            'properties': {
-                'plate_number': {'type': 'string'},
-                'is_self_managed': {'type': 'boolean'},
-                'own_motorcycle_brand': {'type': 'string'},
-                'own_motorcycle_color': {'type': 'string'},
+        request=inline_serializer(
+            name='DriverMeUpdateRequest',
+            fields={
+                'plate_number': serializers.CharField(required=False),
+                'is_self_managed': serializers.BooleanField(required=False),
+                'own_motorcycle_brand': serializers.CharField(required=False, allow_null=True),
+                'own_motorcycle_color': serializers.CharField(required=False, allow_null=True)
             }
-        },
+        ),
         responses={
             200: OpenApiResponse(description="Profile updated successfully"),
             403: OpenApiResponse(description="Not a driver account"),
@@ -148,12 +149,12 @@ class MobileDriverUpdatePicture(APIView):
     @extend_schema(
         summary="Update Driver Profile Picture",
         description="Upload or update driver's profile picture. Accepts image files via multipart/form-data.",
-        request={
-            'type': 'object',
-            'properties': {
-                'photo': {'type': 'string', 'format': 'binary', 'description': 'Driver profile picture image file'},
+        request=inline_serializer(
+            name='DriverUpdatePictureRequest',
+            fields={
+                'photo': serializers.FileField(help_text='Driver profile picture image file')
             }
-        },
+        ),
         responses={
             200: OpenApiResponse(
                 description="Profile picture updated successfully",
@@ -213,12 +214,12 @@ class MobileDriverUploadDocumentsView(APIView):
     @extend_schema(
         summary="Upload Driver Documents",
         description="Upload driver documents such as license photo or vehicle registration. Accepts documents via multipart/form-data. Note: Currently uses same storage as profile picture.",
-        request={
-            'type': 'object',
-            'properties': {
-                'photo': {'type': 'string', 'format': 'binary', 'description': 'Document image (driver license, vehicle registration, etc.)'},
+        request=inline_serializer(
+            name='DriverUploadDocumentsRequest',
+            fields={
+                'photo': serializers.FileField(help_text='Document image (driver license, vehicle registration, etc.)')
             }
-        },
+        ),
         responses={
             200: OpenApiResponse(
                 description="Documents uploaded successfully",
@@ -464,13 +465,12 @@ class MobileDriverAcceptRideView(APIView):
     @extend_schema(
         summary="Accept Ride Request",
         description="Driver accepts a pending ride request. Returns full ride details including customer info, locations, and pricing.",
-        request={
-            'type': 'object',
-            'properties': {
-                'ride_id': {'type': 'integer', 'description': 'The ID of the pending ride to accept'},
-            },
-            'required': ['ride_id']
-        },
+        request=inline_serializer(
+            name='DriverAcceptRideRequest',
+            fields={
+                'ride_id': serializers.IntegerField(help_text='The ID of the pending ride to accept')
+            }
+        ),
         responses={
             200: OpenApiResponse(
                 description="Ride accepted successfully",
@@ -622,14 +622,13 @@ class MobileDriverRejectRideView(APIView):
     @extend_schema(
         summary="Reject Ride Request",
         description="Driver rejects a pending ride request. The ride remains pending for other drivers to accept.",
-        request={
-            'type': 'object',
-            'properties': {
-                'ride_id': {'type': 'integer', 'description': 'The ID of the pending ride to reject'},
-                'reason': {'type': 'string', 'description': 'Optional reason for rejection'},
-            },
-            'required': ['ride_id']
-        },
+        request=inline_serializer(
+            name='DriverRejectRideRequest',
+            fields={
+                'ride_id': serializers.IntegerField(help_text='The ID of the pending ride to reject'),
+                'reason': serializers.CharField(required=False, allow_blank=True, help_text='Optional reason for rejection')
+            }
+        ),
         responses={
             200: OpenApiResponse(
                 description="Ride rejected successfully",
@@ -696,15 +695,14 @@ class MobileDriverConfirmCodeView(APIView):
     @extend_schema(
         summary="Confirm Pickup/Dropoff Code",
         description="Driver confirms customer's pickup or dropoff verification code. For pickup: requires ACCEPTED status, transitions to IN_PROGRESS. For dropoff: requires IN_PROGRESS status, transitions to COMPLETED.",
-        request={
-            'type': 'object',
-            'properties': {
-                'ride_id': {'type': 'integer', 'description': 'The ID of the ride'},
-                'code': {'type': 'string', 'description': '4-digit verification code (last 4 digits of ride.id * 1234)'},
-                'action': {'type': 'string', 'enum': ['pickup', 'dropoff'], 'description': 'Type of confirmation: pickup or dropoff'},
-            },
-            'required': ['ride_id', 'code', 'action']
-        },
+        request=inline_serializer(
+            name='DriverConfirmCodeRequest',
+            fields={
+                'ride_id': serializers.IntegerField(help_text='The ID of the ride'),
+                'code': serializers.CharField(help_text='4-digit verification code'),
+                'action': serializers.ChoiceField(choices=['pickup', 'dropoff'], help_text='Type of confirmation: pickup or dropoff')
+            }
+        ),
         responses={
             200: OpenApiResponse(
                 description="Code confirmed successfully",
@@ -813,13 +811,13 @@ class MobileDriverActivitiesView(APIView):
         summary="Get Driver Activities",
         description="Retrieve driver's ride history and activity log",
         parameters=[
-            {
-                'name': 'days',
-                'in': 'query',
-                'description': 'Number of days to look back (default: 7)',
-                'required': False,
-                'schema': {'type': 'integer'}
-            }
+            OpenApiParameter(
+                name='days',
+                type=int,
+                location=OpenApiParameter.QUERY,
+                description='Number of days to look back (default: 7)',
+                required=False
+            )
         ],
         responses={
             200: OpenApiResponse(
@@ -940,13 +938,14 @@ class MobileDriverRevenuesView(APIView):
         summary="Get Driver Revenues",
         description="Retrieve driver's revenue summary including breakdown by ride type",
         parameters=[
-            {
-                'name': 'period',
-                'in': 'query',
-                'description': 'Period: daily, weekly, monthly (default: daily)',
-                'required': False,
-                'schema': {'type': 'string', 'enum': ['daily', 'weekly', 'monthly']}
-            }
+            OpenApiParameter(
+                name='period',
+                type=str,
+                location=OpenApiParameter.QUERY,
+                description='Period: daily, weekly, monthly (default: daily)',
+                required=False,
+                enum=['daily', 'weekly', 'monthly']
+            )
         ],
         responses={
             200: OpenApiResponse(

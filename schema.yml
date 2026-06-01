@@ -2342,19 +2342,15 @@ paths:
       - Mobile Admin
       requestBody:
         content:
-          type:
+          application/json:
             schema:
-              type: object
-              additionalProperties: {}
-              description: Unspecified request body
-          properties:
+              $ref: '#/components/schemas/DriverSuspendRequestRequest'
+          application/x-www-form-urlencoded:
             schema:
-              suspend:
-                type: boolean
-                description: True to suspend, False to unsuspend
-              reason:
-                type: string
-                description: Reason for suspension (optional)
+              $ref: '#/components/schemas/DriverSuspendRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DriverSuspendRequestRequest'
       security:
       - jwtAuth: []
       - BearerAuth: []
@@ -2483,22 +2479,15 @@ paths:
       - Mobile Admin
       requestBody:
         content:
-          type:
+          application/json:
             schema:
-              type: object
-              additionalProperties: {}
-              description: Unspecified request body
-          properties:
+              $ref: '#/components/schemas/CommissionSettingsUpdateRequestRequest'
+          application/x-www-form-urlencoded:
             schema:
-              driver_percentage:
-                type: number
-                description: Driver revenue percentage (e.g., 75.00 for 75%)
-              owner_percentage:
-                type: number
-                description: Owner revenue percentage (e.g., 15.00 for 15%)
-              platform_percentage:
-                type: number
-                description: Platform revenue percentage (e.g., 10.00 for 10%)
+              $ref: '#/components/schemas/CommissionSettingsUpdateRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CommissionSettingsUpdateRequestRequest'
       security:
       - jwtAuth: []
       - BearerAuth: []
@@ -2536,25 +2525,15 @@ paths:
       - Mobile Admin
       requestBody:
         content:
-          type:
+          application/json:
             schema:
-              type: object
-              additionalProperties: {}
-              description: Unspecified request body
-          properties:
+              $ref: '#/components/schemas/PricingSettingsUpdateRequestRequest'
+          application/x-www-form-urlencoded:
             schema:
-              base_fare:
-                type: number
-                description: Base fare in CDF
-              price_per_km:
-                type: number
-                description: Price per km in CDF
-              price_per_min:
-                type: number
-                description: Price per minute in CDF
-              surge_cap_multiplier:
-                type: number
-                description: Maximum surge multiplier (e.g., 1.15)
+              $ref: '#/components/schemas/PricingSettingsUpdateRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PricingSettingsUpdateRequestRequest'
       security:
       - jwtAuth: []
       - BearerAuth: []
@@ -3281,21 +3260,16 @@ paths:
       - Mobile Drivers
       requestBody:
         content:
-          type:
+          application/json:
             schema:
-              type: object
-              additionalProperties: {}
-              description: Unspecified request body
-          properties:
+              $ref: '#/components/schemas/DriverAcceptRideRequestRequest'
+          application/x-www-form-urlencoded:
             schema:
-              ride_id:
-                type: integer
-                description: The ID of the pending ride to accept
-          required:
+              $ref: '#/components/schemas/DriverAcceptRideRequestRequest'
+          multipart/form-data:
             schema:
-              type: object
-              additionalProperties: {}
-              description: Unspecified request body
+              $ref: '#/components/schemas/DriverAcceptRideRequestRequest'
+        required: true
       security:
       - jwtAuth: []
       - BearerAuth: []
@@ -3368,6 +3342,12 @@ paths:
       operationId: mobile_drivers_activities_retrieve
       description: Retrieve driver's ride history and activity log
       summary: Get Driver Activities
+      parameters:
+      - in: query
+        name: days
+        schema:
+          type: integer
+        description: 'Number of days to look back (default: 7)'
       tags:
       - Mobile Drivers
       security:
@@ -3425,31 +3405,16 @@ paths:
       - Mobile Drivers
       requestBody:
         content:
-          type:
+          application/json:
             schema:
-              type: object
-              additionalProperties: {}
-              description: Unspecified request body
-          properties:
+              $ref: '#/components/schemas/DriverConfirmCodeRequestRequest'
+          application/x-www-form-urlencoded:
             schema:
-              ride_id:
-                type: integer
-                description: The ID of the ride
-              code:
-                type: string
-                description: 4-digit verification code (last 4 digits of ride.id *
-                  1234)
-              action:
-                type: string
-                enum:
-                - pickup
-                - dropoff
-                description: 'Type of confirmation: pickup or dropoff'
-          required:
+              $ref: '#/components/schemas/DriverConfirmCodeRequestRequest'
+          multipart/form-data:
             schema:
-              type: object
-              additionalProperties: {}
-              description: Unspecified request body
+              $ref: '#/components/schemas/DriverConfirmCodeRequestRequest'
+        required: true
       security:
       - jwtAuth: []
       - BearerAuth: []
@@ -3548,21 +3513,9 @@ paths:
       - Mobile Drivers
       requestBody:
         content:
-          type:
+          application/json:
             schema:
-              type: object
-              additionalProperties: {}
-              description: Unspecified request body
-          properties:
-            schema:
-              plate_number:
-                type: string
-              is_self_managed:
-                type: boolean
-              own_motorcycle_brand:
-                type: string
-              own_motorcycle_color:
-                type: string
+              $ref: '#/components/schemas/DriverMeUpdateRequestRequest'
       security:
       - jwtAuth: []
       - BearerAuth: []
@@ -3614,24 +3567,16 @@ paths:
       - Mobile Drivers
       requestBody:
         content:
-          type:
+          application/json:
             schema:
-              type: object
-              additionalProperties: {}
-              description: Unspecified request body
-          properties:
+              $ref: '#/components/schemas/DriverRejectRideRequestRequest'
+          application/x-www-form-urlencoded:
             schema:
-              ride_id:
-                type: integer
-                description: The ID of the pending ride to reject
-              reason:
-                type: string
-                description: Optional reason for rejection
-          required:
+              $ref: '#/components/schemas/DriverRejectRideRequestRequest'
+          multipart/form-data:
             schema:
-              type: object
-              additionalProperties: {}
-              description: Unspecified request body
+              $ref: '#/components/schemas/DriverRejectRideRequestRequest'
+        required: true
       security:
       - jwtAuth: []
       - BearerAuth: []
@@ -3719,6 +3664,16 @@ paths:
       operationId: mobile_drivers_revenues_retrieve
       description: Retrieve driver's revenue summary including breakdown by ride type
       summary: Get Driver Revenues
+      parameters:
+      - in: query
+        name: period
+        schema:
+          type: string
+          enum:
+          - daily
+          - monthly
+          - weekly
+        description: 'Period: daily, weekly, monthly (default: daily)'
       tags:
       - Mobile Drivers
       security:
@@ -3794,17 +3749,13 @@ paths:
       - Mobile Drivers
       requestBody:
         content:
-          type:
+          multipart/form-data:
             schema:
-              type: object
-              additionalProperties: {}
-              description: Unspecified request body
-          properties:
+              $ref: '#/components/schemas/DriverUpdatePictureRequestRequest'
+          application/x-www-form-urlencoded:
             schema:
-              photo:
-                type: string
-                format: binary
-                description: Driver profile picture image file
+              $ref: '#/components/schemas/DriverUpdatePictureRequestRequest'
+        required: true
       security:
       - jwtAuth: []
       - BearerAuth: []
@@ -3839,18 +3790,13 @@ paths:
       - Mobile Drivers
       requestBody:
         content:
-          type:
+          multipart/form-data:
             schema:
-              type: object
-              additionalProperties: {}
-              description: Unspecified request body
-          properties:
+              $ref: '#/components/schemas/DriverUploadDocumentsRequestRequest'
+          application/x-www-form-urlencoded:
             schema:
-              photo:
-                type: string
-                format: binary
-                description: Document image (driver license, vehicle registration,
-                  etc.)
+              $ref: '#/components/schemas/DriverUploadDocumentsRequestRequest'
+        required: true
       security:
       - jwtAuth: []
       - BearerAuth: []
@@ -7686,6 +7632,24 @@ components:
       - new_password
       - new_password_confirm
       - old_password
+    CommissionSettingsUpdateRequestRequest:
+      type: object
+      properties:
+        driver_percentage:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          description: Driver revenue percentage (e.g., 75.00 for 75%)
+        owner_percentage:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          description: Owner revenue percentage (e.g., 15.00 for 15%)
+        platform_percentage:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          description: Platform revenue percentage (e.g., 10.00 for 10%)
     Conversation:
       type: object
       description: Serializer pour les conversations (liste de messages entre deux
@@ -7947,6 +7911,14 @@ components:
       - pickup_point
       - recipient_name
       - recipient_phone
+    DriverAcceptRideRequestRequest:
+      type: object
+      properties:
+        ride_id:
+          type: integer
+          description: The ID of the pending ride to accept
+      required:
+      - ride_id
     DriverAvailabilityRequest:
       type: object
       description: Changer la disponibilité du chauffeur
@@ -7955,6 +7927,47 @@ components:
           type: boolean
       required:
       - is_available
+    DriverConfirmCodeRequestRequest:
+      type: object
+      properties:
+        ride_id:
+          type: integer
+          description: The ID of the ride
+        code:
+          type: string
+          minLength: 1
+          description: 4-digit verification code
+        action:
+          enum:
+          - pickup
+          - dropoff
+          type: string
+          x-spec-enum-id: 49f2f586712e5c78
+          description: |-
+            Type of confirmation: pickup or dropoff
+
+            * `pickup` - pickup
+            * `dropoff` - dropoff
+      required:
+      - action
+      - code
+      - ride_id
+    DriverMeUpdateRequestRequest:
+      type: object
+      properties:
+        plate_number:
+          type: string
+          minLength: 1
+        is_self_managed:
+          type: boolean
+        own_motorcycle_brand:
+          type: string
+          nullable: true
+          minLength: 1
+        own_motorcycle_color:
+          type: string
+          nullable: true
+          minLength: 1
     DriverProfile:
       type: object
       description: Profil détaillé du chauffeur
@@ -8025,6 +8038,17 @@ components:
           type: string
           format: date-time
           readOnly: true
+    DriverRejectRideRequestRequest:
+      type: object
+      properties:
+        ride_id:
+          type: integer
+          description: The ID of the pending ride to reject
+        reason:
+          type: string
+          description: Optional reason for rejection
+      required:
+      - ride_id
     DriverSelfManageRequest:
       type: object
       description: Serializer pour chauffeur gérant sa propre moto
@@ -8044,6 +8068,34 @@ components:
       required:
       - brand
       - plate_number
+    DriverSuspendRequestRequest:
+      type: object
+      properties:
+        suspend:
+          type: boolean
+          default: true
+          description: True to suspend, False to unsuspend
+        reason:
+          type: string
+          description: Reason for suspension (optional)
+    DriverUpdatePictureRequestRequest:
+      type: object
+      properties:
+        photo:
+          type: string
+          format: binary
+          description: Driver profile picture image file
+      required:
+      - photo
+    DriverUploadDocumentsRequestRequest:
+      type: object
+      properties:
+        photo:
+          type: string
+          format: binary
+          description: Document image (driver license, vehicle registration, etc.)
+      required:
+      - photo
     ForgotPasswordRequest:
       type: object
       properties:
@@ -10373,6 +10425,29 @@ components:
         description:
           type: string
           nullable: true
+    PricingSettingsUpdateRequestRequest:
+      type: object
+      properties:
+        base_fare:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          description: Base fare in CDF
+        price_per_km:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          description: Price per km in CDF
+        price_per_min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          description: Price per minute in CDF
+        surge_cap_multiplier:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          description: Maximum surge multiplier (e.g., 1.15)
     ProblemReportRequest:
       type: object
       description: Problem report serializer - sends message to admins
