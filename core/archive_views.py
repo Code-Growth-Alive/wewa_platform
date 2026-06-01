@@ -3,6 +3,7 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from drf_spectacular.utils import extend_schema, OpenApiResponse
 
 from .archive_exports import ARCHIVE_DATASETS, generate_archives, latest_archive
 
@@ -10,6 +11,11 @@ from .archive_exports import ARCHIVE_DATASETS, generate_archives, latest_archive
 class ArchiveGenerateView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        tags=['Archive'],
+        summary='Generate archives',
+        responses={201: OpenApiResponse(description='Archives generated successfully')}
+    )
     def post(self, request):
         if request.user.role != 'ADMIN' and not request.user.is_staff:
             return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
@@ -20,6 +26,11 @@ class ArchiveGenerateView(APIView):
 class ArchiveDownloadView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        tags=['Archive'],
+        summary='Download archive',
+        responses={200: OpenApiResponse(description='Archive file')}
+    )
     def get(self, request, dataset, file_format):
         if request.user.role != 'ADMIN' and not request.user.is_staff:
             return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)

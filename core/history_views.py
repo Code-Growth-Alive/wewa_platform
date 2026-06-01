@@ -398,10 +398,6 @@ class PaymentHistoryViewSet(viewsets.ViewSet):
         
         from simple_history.models import HistoricalRecords
         from payments.models import Payment
-from users.serializers import UserSerializer
-from rides.serializers import RideSerializer
-from motorcycles.serializers import MotorcycleSerializer
-from payments.serializers import PaymentSerializer
         
         # Récupérer les changements récents
         recent_payments = Payment.objects.filter(updated_at__gte=yesterday)
