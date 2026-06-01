@@ -1651,13 +1651,14 @@ def owner_profile(request):
 # USER NOTIFICATIONS, MESSAGES & SOS
 # =============================================
 
-@api_view(['GET'])
-@permission_classes([IsAuthenticated])
 @extend_schema(
     tags=['User Profile'],
     summary='Mes notifications',
-    description='Récupérer toutes mes notifications avec statistiques'
+    description='Récupérer toutes mes notifications avec statistiques',
+    responses={200: OpenApiResponse(description='Liste des notifications')}
 )
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
 def my_notifications(request):
     """Get user's notifications"""
     from notifications.models import Notification
@@ -1673,13 +1674,14 @@ def my_notifications(request):
     })
 
 
-@api_view(['GET'])
-@permission_classes([IsAuthenticated])
 @extend_schema(
     tags=['User Profile'],
     summary='Mes alertes SOS',
-    description='Récupérer toutes mes alertes SOS'
+    description='Récupérer toutes mes alertes SOS',
+    responses={200: OpenApiResponse(description='Liste des alertes SOS')}
 )
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
 def my_sos_alerts(request):
     """Get user's SOS alerts"""
     from notifications.models import SOS
@@ -1699,13 +1701,14 @@ def my_sos_alerts(request):
     })
 
 
-@api_view(['GET'])
-@permission_classes([IsAuthenticated])
 @extend_schema(
     tags=['User Profile'],
     summary='Mes messages',
-    description='Récupérer tous mes messages (envoyés et reçus)'
+    description='Récupérer tous mes messages (envoyés et reçus)',
+    responses={200: OpenApiResponse(description='Liste des messages')}
 )
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
 def my_messages(request):
     """Get user's messages"""
     from notifications.models import Message
@@ -1731,8 +1734,6 @@ def my_messages(request):
     })
 
 
-@api_view(['POST'])
-@permission_classes([IsAuthenticated])
 @extend_schema(
     tags=['User Profile'],
     summary='Envoyer un message',
@@ -1749,6 +1750,8 @@ def my_messages(request):
         }
     }
 )
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
 def send_user_message(request):
     """Send a message to another user"""
     from notifications.models import Message, Notification
@@ -1801,8 +1804,6 @@ def send_user_message(request):
     }, status=status.HTTP_201_CREATED)
 
 
-@api_view(['POST'])
-@permission_classes([IsAuthenticated])
 @extend_schema(
     tags=['User Profile'],
     summary='Déclencher une alerte SOS',
@@ -1822,6 +1823,8 @@ def send_user_message(request):
         }
     }
 )
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
 def trigger_user_sos(request):
     """Trigger an SOS alert"""
     from notifications.models import SOS

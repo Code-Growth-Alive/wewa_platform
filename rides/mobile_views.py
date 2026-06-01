@@ -251,7 +251,13 @@ class MobileRideCreateView(APIView):
 
 class MobileCourseDeleteView(APIView):
     permission_classes = [IsAuthenticated]
+    serializer_class = RideSerializer
 
+    @extend_schema(
+        tags=['Mobile Rides'],
+        summary='Cancel a course by ID',
+        responses={200: OpenApiResponse(description='Course cancelled')}
+    )
     def delete(self, request, course_id):
         if request.user.role != 'CUSTOMER':
             return Response(

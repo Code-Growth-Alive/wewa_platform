@@ -3,6 +3,7 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from drf_spectacular.utils import extend_schema, OpenApiResponse
 
 from .models import Driver, Owner, OwnerDriverRelation
 from .serializers import DriverProfileSerializer, OwnerDriverRelationSerializer, OwnerSearchSerializer
@@ -12,7 +13,13 @@ from notifications.tasks import send_notification_async
 
 class OwnerSearchView(APIView):
     permission_classes = [IsAuthenticated]
+    serializer_class = OwnerSearchSerializer
 
+    @extend_schema(
+        tags=['Affiliation'],
+        summary='Search owner by phone',
+        responses={200: OwnerSearchSerializer(many=True)}
+    )
     def get(self, request):
         if request.user.role != 'DRIVER':
             return Response(
@@ -40,7 +47,13 @@ class OwnerSearchView(APIView):
 
 class AffiliationCreateView(APIView):
     permission_classes = [IsAuthenticated]
+    serializer_class = OwnerDriverRelationSerializer
 
+    @extend_schema(
+        tags=['Affiliation'],
+        summary='Create affiliation request',
+        responses={201: OwnerDriverRelationSerializer}
+    )
     def post(self, request):
         if request.user.role != 'DRIVER':
             return Response(
@@ -98,7 +111,13 @@ class AffiliationCreateView(APIView):
 
 class AffiliationRespondView(APIView):
     permission_classes = [IsAuthenticated]
+    serializer_class = OwnerDriverRelationSerializer
 
+    @extend_schema(
+        tags=['Affiliation'],
+        summary='Respond to affiliation request',
+        responses={200: OwnerDriverRelationSerializer}
+    )
     def patch(self, request, affiliation_id):
         if request.user.role != 'OWNER':
             return Response(
@@ -159,7 +178,13 @@ class AffiliationRespondView(APIView):
 
 class AffiliationAssignMotoView(APIView):
     permission_classes = [IsAuthenticated]
+    serializer_class = OwnerDriverRelationSerializer
 
+    @extend_schema(
+        tags=['Affiliation'],
+        summary='Assign motorcycle to affiliation',
+        responses={200: OwnerDriverRelationSerializer}
+    )
     def patch(self, request, affiliation_id):
         if request.user.role != 'OWNER':
             return Response(
@@ -241,7 +266,13 @@ class AffiliationAssignMotoView(APIView):
 
 class AffiliationDeleteView(APIView):
     permission_classes = [IsAuthenticated]
+    serializer_class = OwnerDriverRelationSerializer
 
+    @extend_schema(
+        tags=['Affiliation'],
+        summary='Delete affiliation',
+        responses={200: OpenApiResponse(description='Affiliation ended')}
+    )
     def delete(self, request, affiliation_id):
         relation = OwnerDriverRelation.objects.select_related(
             'owner__user',
@@ -300,7 +331,13 @@ class AffiliationDeleteView(APIView):
 
 class DriverProfilePatchView(APIView):
     permission_classes = [IsAuthenticated]
+    serializer_class = DriverProfileSerializer
 
+    @extend_schema(
+        tags=['Affiliation'],
+        summary='Patch driver profile fields',
+        responses={200: DriverProfileSerializer}
+    )
     def patch(self, request, driver_id):
         if request.user.role not in ('DRIVER', 'ADMIN'):
             return Response(
