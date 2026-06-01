@@ -49,6 +49,9 @@ MIDDLEWARE = [
     'simple_history.middleware.HistoryRequestMiddleware',  # Track user changes
 ]
 
+CSRF_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_SECURE = not DEBUG
+
 ROOT_URLCONF = 'main.urls'
 
 TEMPLATES = [
