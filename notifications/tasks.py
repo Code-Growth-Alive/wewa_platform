@@ -1,3 +1,4 @@
+from celery import shared_task
 from django.conf import settings
 from django.utils import timezone
 from django.db.models import Q
@@ -813,6 +814,7 @@ def notify_payment_received(payment_id):
         logger.error(f"Error notifying payment: {e}")
 
 
+@shared_task
 def notify_user_registration(user_id, user_role):
     """
     Notify admins about new user registration

@@ -16,14 +16,16 @@
 ###########################################
 
 ### 1. User Registration (Create Account)
-POST {{baseUrl}}/auth/register
+POST {{baseUrl}}/auth/register/
 Content-Type: application/json
 
 {
-  "username": "testuser",
+  "username": "Johnson",
   "phone": "243901234567",
-  "password": "test123",
-  "role": "CUSTOMER"
+  "password": "test1234",
+  "role": "CUSTOMER",
+  "password_confirm": "test1234",
+  "national_id": "1234567890"
 }
 
 ### 2. Login - Get OTP
