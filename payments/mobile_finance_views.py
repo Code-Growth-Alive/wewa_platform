@@ -133,13 +133,7 @@ class MobileDriverDailyEarningsView(APIView):
         summary='Get driver daily earnings',
         description='Get driver\'s earnings for today. Driver only.',
         parameters=[
-            {
-                'name': 'date',
-                'in': 'query',
-                'description': 'Date in YYYY-MM-DD format (optional, defaults to today)',
-                'required': False,
-                'schema': {'type': 'string', 'format': 'date'}
-            }
+            OpenApiParameter(name='date', type=str, location=OpenApiParameter.QUERY, required=False, description='Date in YYYY-MM-DD format (optional, defaults to today)')
         ],
         responses={
             200: OpenApiResponse(
@@ -351,20 +345,8 @@ class MobileDriverMonthlyEarningsView(APIView):
         summary='Get driver monthly earnings',
         description='Get driver\'s earnings for current month. Driver only.',
         parameters=[
-            {
-                'name': 'year',
-                'in': 'query',
-                'description': 'Year (optional, defaults to current year)',
-                'required': False,
-                'schema': {'type': 'integer'}
-            },
-            {
-                'name': 'month',
-                'in': 'query',
-                'description': 'Month (1-12, optional, defaults to current month)',
-                'required': False,
-                'schema': {'type': 'integer'}
-            }
+            OpenApiParameter(name='year', type=int, location=OpenApiParameter.QUERY, required=False, description='Year (optional, defaults to current year)'),
+            OpenApiParameter(name='month', type=int, location=OpenApiParameter.QUERY, required=False, description='Month (1-12, optional, defaults to current month)')
         ],
         responses={
             200: OpenApiResponse(
@@ -542,13 +524,7 @@ class MobilePlatformDailyRevenueView(APIView):
         summary='Get platform daily revenue',
         description='Get platform\'s revenue for a specific day. Admin only.',
         parameters=[
-            {
-                'name': 'date',
-                'in': 'query',
-                'description': 'Date in YYYY-MM-DD format (optional, defaults to today)',
-                'required': False,
-                'schema': {'type': 'string', 'format': 'date'}
-            }
+            OpenApiParameter(name='date', type=str, location=OpenApiParameter.QUERY, required=False, description='Date in YYYY-MM-DD format (optional, defaults to today)')
         ],
         responses={
             200: OpenApiResponse(
