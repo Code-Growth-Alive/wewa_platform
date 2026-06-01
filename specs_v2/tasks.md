@@ -1,9 +1,9 @@
 # Wewa Go — Tâches Backend (Phase de finalisation)
 
-## Légende
-- 🔴 Critique / Haute
-- 🟡 Moyenne
-- 🟢 Basse
+## Legend
+- [CRITICAL] Critical / High
+- [MEDIUM] Medium
+- [LOW] Low
 
 ---
 
@@ -12,7 +12,7 @@
 ---
 
 ### T-01 — Migrer les credentials vers variables d'environnement
-**Réf.** REQ-17 | **Priorité** 🔴 Critique
+**Réf.** REQ-17 | **Priorité** [CRITICAL]
 
 **Description**  
 Aucune credential ne doit rester en dur dans le code source. Toutes les clés sensibles doivent être lues depuis un fichier `.env` via la configuration de l'application.
@@ -28,7 +28,7 @@ Aucune credential en clair dans le code source. Le projet démarre correctement 
 ---
 
 ### T-02 — Créer la table `owner_driver_relation` + migration DB
-**Réf.** REQ-04 | **Priorité** 🔴 Critique
+**Réf.** REQ-04 | **Priorité** [CRITICAL]
 
 **Description**  
 Créer une nouvelle table relationnelle pour gérer le lien entre un owner et un driver, remplaçant l'ancienne logique de liaison directe.
@@ -44,7 +44,7 @@ Migration DB appliquée sans erreur. Table accessible via l'ORM. Ancienne logiqu
 ---
 
 ### T-03 — Endpoint GET `/owners/search?phone=`
-**Réf.** REQ-03 | **Priorité** 🔴 Critique
+**Réf.** REQ-03 | **Priorité** [CRITICAL]
 
 **Description**  
 API permettant à un driver de rechercher un owner par son numéro de téléphone pour lui envoyer une demande d'affiliation.
@@ -60,7 +60,7 @@ Retourne la liste des owners pour un numéro exact. Retourne 404 si aucun résul
 ---
 
 ### T-04 — Endpoint POST `/affiliations` : demande d'affiliation driver → owner
-**Réf.** REQ-04 | **Priorité** 🔴 Critique
+**Réf.** REQ-04 | **Priorité** [CRITICAL]
 
 **Description**  
 Permet à un driver d'envoyer une demande d'affiliation à un owner. Crée une entrée dans `owner_driver_relation` avec `accepted = false` en attente de réponse.
@@ -77,7 +77,7 @@ Entrée créée en DB avec `accepted = false`. Notification push envoyée au own
 ---
 
 ### T-05 — Endpoint PATCH `/affiliations/:id/respond` : acceptation/refus par le owner
-**Réf.** REQ-05 | **Priorité** 🔴 Critique
+**Réf.** REQ-05 | **Priorité** [CRITICAL]
 
 **Description**  
 Permet au owner d'accepter ou de refuser une demande d'affiliation reçue d'un driver. Met à jour le champ `accepted` et notifie le driver.
@@ -92,7 +92,7 @@ Champ `accepted` mis à jour en DB. Notification push envoyée au driver (accept
 ---
 
 ### T-06 — Endpoint PATCH `/affiliations/:id/assign-moto` : assignation/retrait de moto
-**Réf.** REQ-06 | **Priorité** 🔴 Critique
+**Réf.** REQ-06 | **Priorité** [CRITICAL]
 
 **Description**  
 Permet au owner d'assigner une moto à un driver affilié, ou de la retirer. Mise à jour du champ `moto_assigned`.
@@ -109,7 +109,7 @@ Champ `moto_assigned` mis à jour. Réponse 200 avec état courant. Impossible d
 ---
 
 ### T-07 — Endpoint DELETE `/affiliations/:id` : fin d'affiliation
-**Réf.** REQ-07 | **Priorité** 🔴 Critique
+**Réf.** REQ-07 | **Priorité** [CRITICAL]
 
 **Description**  
 Permet de mettre fin à une affiliation driver-owner. La moto est automatiquement désassignée et les deux parties sont notifiées.
@@ -123,7 +123,7 @@ Relation supprimée ou marquée inactive. Champ `moto_assigned` remis à null. N
 ---
 
 ### T-08 — Champs optionnels driver : plaque, permis, carte ID
-**Réf.** REQ-08 | **Priorité** 🔴 Critique
+**Réf.** REQ-08 | **Priorité** [CRITICAL]
 
 **Description**  
 Ajouter au modèle driver trois champs optionnels : numéro de plaque, numéro de permis, numéro de carte d'identité. Exposer un endpoint PATCH pour les mettre à jour depuis le profil mobile.
@@ -138,7 +138,7 @@ Champs présents en DB (nullable). Endpoint PATCH `/drivers/:id/profile` accepte
 ---
 
 ### T-09 — Endpoint DELETE `/courses/:id` : annulation de course
-**Réf.** REQ-09 | **Priorité** 🔴 Critique
+**Réf.** REQ-09 | **Priorité** [CRITICAL]
 
 **Description**  
 Permet à un client d'annuler une course qu'il a créée, à condition qu'elle ne soit pas encore en cours.
@@ -154,7 +154,7 @@ Course annulée (supprimée ou statut `annulée`). Erreur 409 si statut incompat
 ---
 
 ### T-10 — Stabilisation Celery : supervision et relance automatique
-**Réf.** REQ-18 | **Priorité** 🔴 Critique
+**Réf.** REQ-18 | **Priorité** [CRITICAL]
 
 **Description**  
 Auditer la configuration Celery actuelle, mettre en place une supervision robuste pour éviter les arrêts inopinés des workers qui bloquent toutes les notifications.
@@ -174,7 +174,7 @@ Workers stables sur 24h sans arrêt. Dashboard Flower accessible. Notifications 
 ---
 
 ### T-11 — Intégration Flexpaie sandbox
-**Réf.** REQ-11 | **Priorité** 🔴 Haute
+**Réf.** REQ-11 | **Priorité** [HIGH]
 
 **Description**  
 Intégrer Flexpaie en mode sandbox pour gérer deux flux de paiement : Mobile Money (client paie directement) et Cash (client déclare payer cash, driver confirme réception).
@@ -191,7 +191,7 @@ Transaction sandbox validée pour Mobile Money. Flux cash : signal envoyé au dr
 ---
 
 ### T-12 — Backend livraison colis complet
-**Réf.** REQ-13 | **Priorité** 🔴 Haute
+**Réf.** REQ-13 | **Priorité** [HIGH]
 
 **Description**  
 Implémenter toute la logique backend pour le module livraison de colis, en suivant le même modèle d'états que les courses.
@@ -209,7 +209,7 @@ Cycle complet fonctionnel de bout en bout. Notifications à chaque étape. Paiem
 ---
 
 ### T-13 — OTP : génération, validation et bypass documenté
-**Réf.** REQ-01 | **Priorité** 🔴 Haute
+**Réf.** REQ-01 | **Priorité** [HIGH]
 
 **Description**  
 Implémenter le code OTP complet (génération, envoi SMS, validation, expiration) même si Twilio sandbox ne fonctionne pas. Activer un bypass contrôlé via variable d'env.
@@ -226,7 +226,7 @@ Code OTP généré et envoyé via Twilio (ou alternatif). Validation et expirati
 ---
 
 ### T-14 — Reset mot de passe par token
-**Réf.** REQ-02 | **Priorité** 🔴 Haute
+**Réf.** REQ-02 | **Priorité** [HIGH]
 
 **Description**  
 Implémenter le flux complet de récupération de mot de passe : génération d'un token signé, envoi par SMS ou email, validation du token, mise à jour du mot de passe, invalidation du token.
@@ -240,7 +240,7 @@ Token valide 15 min. Nouveau mot de passe accepté après validation. Ancien mot
 ---
 
 ### T-15 — Endpoints GET revenus par rôle
-**Réf.** REQ-15 | **Priorité** 🔴 Haute
+**Réf.** REQ-15 | **Priorité** [HIGH]
 
 **Description**  
 Exposer des endpoints de consultation des revenus filtrés par rôle : un admin voit tout, un owner voit ses motos/drivers, un driver voit ses propres revenus.
@@ -259,7 +259,7 @@ Données correctes et filtrées par rôle. Aucune fuite de données inter-rôle.
 ---
 
 ### T-16 — Rayon de scan motos dynamique
-**Réf.** REQ-10 | **Priorité** 🟡 Moyenne
+**Réf.** REQ-10 | **Priorité** [MEDIUM]
 
 **Description**  
 Rendre configurable le rayon de recherche des motos disponibles autour du client. Paramètre `?radius=` en mètres, valeur par défaut 500 m.
@@ -273,7 +273,7 @@ Paramètre `?radius=` pris en compte. Défaut 500 m si absent. Résultats géogr
 ---
 
 ### T-17 — Endpoint POST `/cotations` : notation chauffeur
-**Réf.** REQ-12 | **Priorité** 🟡 Moyenne
+**Réf.** REQ-12 | **Priorité** [MEDIUM]
 
 **Description**  
 Permettre au client de noter le chauffeur après une course ou livraison. La notation est optionnelle (non bloquante pour le flux) et disponible après paiement.
@@ -289,7 +289,7 @@ Note 1–5 persistée. Commentaire optionnel sauvegardé. Moyenne chauffeur reca
 ---
 
 ### T-18 — Cron archivage 48h + exports CSV/PDF
-**Réf.** REQ-14 | **Priorité** 🟡 Moyenne
+**Réf.** REQ-14 | **Priorité** [MEDIUM]
 
 **Description**  
 Mettre en place une tâche Celery beat qui archive automatiquement les données importantes toutes les 48h, et exposer des endpoints de téléchargement pour l'admin.
@@ -304,7 +304,7 @@ Tâche Celery beat déclenchée toutes les 48h. Fichiers CSV et PDF générés (
 ---
 
 ### T-19 — Mise à jour documentation API complète
-**Réf.** REQ-19 | **Priorité** 🟡 Moyenne
+**Réf.** REQ-19 | **Priorité** [MEDIUM]
 
 **Description**  
 Documenter tous les nouveaux endpoints créés lors de cette phase de finalisation dans Swagger et/ou Postman. Inclure les bypasses temporaires (OTP, Flexpaie sandbox) avec leur contexte.
@@ -324,7 +324,7 @@ Toutes les routes documentées avec paramètres, réponses et codes d'erreur. Co
 ---
 
 ### T-20 — Système bonus, fidélité et promotions
-**Réf.** REQ-16 | **Priorité** 🟢 Basse
+**Réf.** REQ-16 | **Priorité** [LOW]
 
 **Description**  
 Concevoir et implémenter un système de récompenses : bonus de performance pour les chauffeurs, réductions et coupons fidélité pour les clients.

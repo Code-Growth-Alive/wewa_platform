@@ -1,9 +1,9 @@
 # Wewa Go — Requirements Backend (Phase de finalisation)
 
-## Légende
-- 🔴 Haute / Critique
-- 🟡 Moyenne
-- 🟢 Basse
+## Legend
+- [CRITICAL] High / Critical
+- [MEDIUM] Medium
+- [LOW] Low
 
 ---
 
@@ -11,37 +11,37 @@
 
 | Réf. | Exigence | Priorité |
 |------|----------|----------|
-| REQ-01 | Implémenter OTP complet (Twilio ou alternative) — bypass activable via `BYPASS_OTP=true` et documenté | 🔴 |
-| REQ-02 | Endpoint reset mot de passe par token (SMS ou email) avec expiration 15 min | 🔴 |
+| REQ-01 | Implement complete OTP (Twilio or alternative) — bypass activable via `BYPASS_OTP=true` and documented | [CRITICAL] |
+| REQ-02 | Endpoint reset password by token (SMS or email) with 15 min expiration | [CRITICAL] |
 
 ## Affiliation Driver-Owner
 
 | Réf. | Exigence | Priorité |
 |------|----------|----------|
-| REQ-03 | Endpoint GET `/owners/search?phone=` : recherche exacte d'owner par téléphone (pas d'approximation) | 🔴 |
-| REQ-04 | Créer table `owner_driver_relation` : champs `owner_id`, `driver_id`, `accepted`, `moto_assigned`, `created_at` | 🔴 |
-| REQ-05 | Endpoint PATCH acceptation/refus affiliation par owner + notification push au driver | 🔴 |
-| REQ-06 | Endpoint PATCH assignation/retrait de moto au driver par le owner | 🔴 |
-| REQ-07 | Endpoint DELETE fin d'affiliation driver-owner + désassignation moto + notifications | 🔴 |
+| REQ-03 | Endpoint GET `/owners/search?phone=` : exact owner search by phone (no approximation) | [CRITICAL] |
+| REQ-04 | Create `owner_driver_relation` table: fields `owner_id`, `driver_id`, `accepted`, `moto_assigned`, `created_at` | [CRITICAL] |
+| REQ-05 | Endpoint PATCH accept/decline affiliation by owner + push notification to driver | [CRITICAL] |
+| REQ-06 | Endpoint PATCH assign/remove motorcycle to driver by owner | [CRITICAL] |
+| REQ-07 | Endpoint DELETE end of affiliation driver-owner + motorcycle unassignment + notifications | [CRITICAL] |
 
 ## Enregistrement Chauffeur
 
 | Réf. | Exigence | Priorité |
 |------|----------|----------|
-| REQ-08 | Ajouter champs optionnels au profil driver : `numero_plaque`, `numero_permis`, `numero_carte_id` | 🔴 |
+| REQ-08 | Add optional fields to driver profile: `numero_plaque`, `numero_permis`, `numero_carte_id` | [CRITICAL] |
 
 ## Commande de Course
 
 | Réf. | Exigence | Priorité |
 |------|----------|----------|
-| REQ-09 | Endpoint DELETE `/courses/:id` : annulation course par client (guard sur statut ≠ en cours) | 🔴 |
+| REQ-09 | Endpoint DELETE `/courses/:id` : ride cancellation by client (guard on status ≠ in progress) | [CRITICAL] |
 | REQ-10 | Rendre dynamique le rayon de scan motos : paramètre `?radius=` (défaut 500 m) | 🟡 |
 
 ## Paiement
 
 | Réf. | Exigence | Priorité |
 |------|----------|----------|
-| REQ-11 | Intégration Flexpaie sandbox : Mobile Money + flux cash (signal driver → confirmation driver) | 🔴 |
+| REQ-11 | Flexpay sandbox integration: Mobile Money + cash flow (signal driver → driver confirmation) | [CRITICAL] |
 
 ## Cotation / Feedback
 
@@ -53,7 +53,7 @@
 
 | Réf. | Exigence | Priorité |
 |------|----------|----------|
-| REQ-13 | Implémenter logique backend livraison complète : pickup, acceptation, suivi, dépôt signalé, confirmation client, paiement — calqué sur logique courses | 🔴 |
+| REQ-13 | Implement complete backend delivery logic: pickup, acceptance, tracking, drop-off signaled, client confirmation, payment — based on ride logic | [CRITICAL] |
 
 ## Archivage / Export
 
@@ -65,7 +65,7 @@
 
 | Réf. | Exigence | Priorité |
 |------|----------|----------|
-| REQ-15 | Endpoints GET revenus : journalier, mensuel, global — filtrés par rôle (admin, owner, driver) | 🔴 |
+| REQ-15 | Endpoints GET revenue: daily, monthly, global — filtered by role (admin, owner, driver) | [CRITICAL] |
 
 ## Bonus / Fidélité
 
@@ -77,13 +77,13 @@
 
 | Réf. | Exigence | Priorité |
 |------|----------|----------|
-| REQ-17 | Toutes les credentials migrées en variables d'environnement `.env` — aucun secret en dur dans le code | 🔴 |
+| REQ-17 | All credentials migrated to environment variables `.env` — no secrets hardcoded in code | [CRITICAL] |
 
 ## Notifications / Celery
 
 | Réf. | Exigence | Priorité |
 |------|----------|----------|
-| REQ-18 | Audit et stabilisation Celery : supervision Flower + systemd watchdog, relance automatique des workers | 🔴 |
+| REQ-18 | Celery audit and stabilization: Flower supervision + systemd watchdog, automatic worker restart | [CRITICAL] |
 
 ## Documentation
 
