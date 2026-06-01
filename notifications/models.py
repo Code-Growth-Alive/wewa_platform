@@ -214,12 +214,6 @@ class Rating(models.Model):
         if not 1 <= self.score <= 5:
             raise ValidationError({'score': 'Le score doit être entre 1 et 5'})
         
-        # Valider les critères optionnels
-        for field in ['punctuality', 'courtesy', 'safety', 'vehicle_condition']:
-            value = getattr(self, field)
-            if value is not None and not 1 <= value <= 5:
-                raise ValidationError({field: f'{field} doit être entre 1 et 5'})
-        
         # Vérifier qu'il y a une course ou livraison
         if not self.ride and not self.delivery:
             raise ValidationError('Une course ou livraison doit être associée')
