@@ -14,6 +14,7 @@ class ArchiveGenerateView(APIView):
     @extend_schema(
         tags=['Archive'],
         summary='Generate archives',
+        request=None,
         responses={201: OpenApiResponse(description='Archives generated successfully')}
     )
     def post(self, request):

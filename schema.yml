@@ -1601,7 +1601,17 @@ paths:
       - {}
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthCheckResponse'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthCheckUnhealthyResponse'
+          description: ''
   /api/history/motorcycles/{id}/motorcycle_history/:
     get:
       operationId: history_motorcycles_motorcycle_history_retrieve
@@ -6287,31 +6297,24 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                latitude:
-                  type: number
-                longitude:
-                  type: number
-                address:
-                  type: string
-                description:
-                  type: string
-                ride_id:
-                  type: integer
-                  nullable: true
-                delivery_id:
-                  type: integer
-                  nullable: true
-              required:
-              - latitude
-              - longitude
+              $ref: '#/components/schemas/TriggerUserSosRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TriggerUserSosRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TriggerUserSosRequestRequest'
+        required: true
       security:
       - jwtAuth: []
       - BearerAuth: []
       responses:
-        '200':
-          description: No response body
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TriggerUserSosResponse'
+          description: ''
   /api/ratings/:
     get:
       operationId: ratings_list
@@ -8052,6 +8055,56 @@ components:
           type: string
           minLength: 1
           maxLength: 20
+    HealthCheckResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        timestamp:
+          type: string
+        services:
+          $ref: '#/components/schemas/HealthCheckServices'
+      required:
+      - services
+      - status
+      - timestamp
+    HealthCheckServices:
+      type: object
+      properties:
+        database:
+          type: string
+        cache:
+          type: string
+        celery:
+          type: string
+      required:
+      - cache
+      - database
+    HealthCheckUnhealthyResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        timestamp:
+          type: string
+        services:
+          $ref: '#/components/schemas/HealthCheckUnhealthyServices'
+      required:
+      - services
+      - status
+      - timestamp
+    HealthCheckUnhealthyServices:
+      type: object
+      properties:
+        database:
+          type: string
+        cache:
+          type: string
+        celery:
+          type: string
+      required:
+      - cache
+      - database
     Location:
       type: object
       properties:
@@ -11126,6 +11179,31 @@ components:
       required:
       - data
       - message
+    SosData:
+      type: object
+      properties:
+        id:
+          type: integer
+        user:
+          type: integer
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+        status:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - id
+      - latitude
+      - longitude
+      - status
+      - user
     TokenRefresh:
       type: object
       properties:
@@ -11144,6 +11222,42 @@ components:
           minLength: 1
       required:
       - refresh
+    TriggerUserSosRequestRequest:
+      type: object
+      properties:
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+        address:
+          type: string
+          nullable: true
+          minLength: 1
+        description:
+          type: string
+          nullable: true
+          minLength: 1
+        ride_id:
+          type: integer
+          nullable: true
+        delivery_id:
+          type: integer
+          nullable: true
+      required:
+      - latitude
+      - longitude
+    TriggerUserSosResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        sos:
+          $ref: '#/components/schemas/SosData'
+      required:
+      - message
+      - sos
     UpdateLocationRequest:
       type: object
       description: |-
