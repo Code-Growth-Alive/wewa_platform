@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from drf_spectacular.utils import extend_schema_field
 from django.contrib.auth import authenticate
 from django.db.models import Sum, Q, Count
 from .models import User, Customer, Driver, Owner, OwnerDriverRelation, Admin

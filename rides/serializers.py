@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from drf_spectacular.utils import extend_schema_field
 from .models import Ride, Delivery
 from core.models import Location
 from users.models import Driver

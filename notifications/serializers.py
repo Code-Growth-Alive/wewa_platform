@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from drf_spectacular.utils import extend_schema_field
 from .models import Notification, Message, SOS, Rating
 from users.serializers import UserSerializer
 
@@ -33,9 +34,11 @@ class MessageSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'sender', 'sent_at', 'read_at']
     
+    @extend_schema_field(serializers.CharField())
     def get_sender_name(self, obj):
         return obj.sender.email
     
+    @extend_schema_field(serializers.CharField())
     def get_recipient_name(self, obj):
         return obj.recipient.email
 
@@ -78,9 +81,11 @@ class SOSSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'user', 'triggered_at', 'resolved_at', 'created_at', 'updated_at']
     
+    @extend_schema_field(serializers.CharField())
     def get_user_name(self, obj):
         return obj.user.email
     
+    @extend_schema_field(serializers.CharField(allow_null=True))
     def get_responder_name(self, obj):
         if obj.responder:
             return obj.responder.user.email
@@ -146,9 +151,11 @@ class RatingSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'rater', 'rating_type', 'created_at', 'updated_at']
     
+    @extend_schema_field(serializers.CharField())
     def get_rater_name(self, obj):
         return obj.rater.email
     
+    @extend_schema_field(serializers.CharField())
     def get_rated_name(self, obj):
         return obj.rated.email
 
