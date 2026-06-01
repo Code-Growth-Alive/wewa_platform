@@ -144,6 +144,7 @@ class MobileAdminDriverValidateView(APIView):
     @extend_schema(
         summary="Validate Driver",
         description="Verify and validate a driver account (admin only)",
+        request=None,
         responses={
             200: OpenApiResponse(
                 description="Driver validated successfully",
