@@ -170,16 +170,14 @@ class Rating(models.Model):
     """
     Système d'évaluation pour les courses
     """
-    RATING_TYPES = [
+    """RATING_TYPES = [
         ('DRIVER_TO_CUSTOMER', 'Chauffeur évalue Client'),
         ('CUSTOMER_TO_DRIVER', 'Client évalue Chauffeur'),
-    ]
+    ]"""
     
     # Qui évalue qui
     rater = models.ForeignKey('users.User', on_delete=models.CASCADE, related_name='ratings_given')
     rated = models.ForeignKey('users.User', on_delete=models.CASCADE, related_name='ratings_received')
-    
-    rating_type = models.CharField(max_length=30, choices=RATING_TYPES)
     
     # Note de 1 à 5
     score = models.IntegerField()
@@ -191,11 +189,6 @@ class Rating(models.Model):
     ride = models.ForeignKey('rides.Ride', on_delete=models.CASCADE, null=True, blank=True, related_name='ratings')
     delivery = models.ForeignKey('rides.Delivery', on_delete=models.CASCADE, null=True, blank=True, related_name='ratings')
     
-    # Critères d'évaluation (optionnels)
-    punctuality = models.IntegerField(null=True, blank=True, help_text="Ponctualité (1-5)")
-    courtesy = models.IntegerField(null=True, blank=True, help_text="Courtoisie (1-5)")
-    safety = models.IntegerField(null=True, blank=True, help_text="Sécurité (1-5)")
-    vehicle_condition = models.IntegerField(null=True, blank=True, help_text="État du véhicule (1-5)")
     
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
