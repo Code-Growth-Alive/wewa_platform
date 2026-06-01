@@ -1826,19 +1826,35 @@ def send_user_message(request):
     tags=['User Profile'],
     summary='Déclencher une alerte SOS',
     description='Créer une alerte SOS d\'urgence',
-    request={
-        'application/json': {
-            'type': 'object',
-            'properties': {
-                'latitude': {'type': 'number'},
-                'longitude': {'type': 'number'},
-                'address': {'type': 'string'},
-                'description': {'type': 'string'},
-                'ride_id': {'type': 'integer', 'nullable': True},
-                'delivery_id': {'type': 'integer', 'nullable': True}
-            },
-            'required': ['latitude', 'longitude']
+    request=inline_serializer(
+        name='TriggerUserSosRequest',
+        fields={
+            'latitude': serializers.FloatField(),
+            'longitude': serializers.FloatField(),
+            'address': serializers.CharField(required=False, allow_null=True),
+            'description': serializers.CharField(required=False, allow_null=True),
+            'ride_id': serializers.IntegerField(required=False, allow_null=True),
+            'delivery_id': serializers.IntegerField(required=False, allow_null=True)
         }
+    ),
+    responses={
+        201: inline_serializer(
+            name='TriggerUserSosResponse',
+            fields={
+                'message': serializers.CharField(),
+                'sos': inline_serializer(
+                    name='SosData',
+                    fields={
+                        'id': serializers.IntegerField(),
+                        'user': serializers.IntegerField(),
+                        'latitude': serializers.FloatField(),
+                        'longitude': serializers.FloatField(),
+                        'status': serializers.CharField(),
+                        'created_at': serializers.DateTimeField()
+                    }
+                )
+            }
+        )
     }
 )
 @api_view(['POST'])

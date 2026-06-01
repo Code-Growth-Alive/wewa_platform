@@ -6,7 +6,8 @@ from django.db.models import Count, Avg, Sum, Q, F
 from django.db.models.functions import ExtractHour
 from django.db import connection
 from datetime import timedelta, datetime
-from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiParameter, OpenApiExample
+from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiParameter, OpenApiExample, inline_serializer
+from rest_framework import serializers
 from rides.models import Ride, Delivery
 from users.models import Driver, User
 from payments.models import Payment, Revenue
@@ -827,7 +828,39 @@ def get_payment_method_label(method):
 @extend_schema(
     tags=['System'],
     summary='Health Check',
-    description='Check the health status of all system services (database, Redis, Celery)'
+    description='Check the health status of all system services (database, Redis, Celery)',
+    responses={
+        200: inline_serializer(
+            name='HealthCheckResponse',
+            fields={
+                'status': serializers.CharField(),
+                'timestamp': serializers.CharField(),
+                'services': inline_serializer(
+                    name='HealthCheckServices',
+                    fields={
+                        'database': serializers.CharField(),
+                        'cache': serializers.CharField(),
+                        'celery': serializers.CharField(required=False)
+                    }
+                )
+            }
+        ),
+        503: inline_serializer(
+            name='HealthCheckUnhealthyResponse',
+            fields={
+                'status': serializers.CharField(),
+                'timestamp': serializers.CharField(),
+                'services': inline_serializer(
+                    name='HealthCheckUnhealthyServices',
+                    fields={
+                        'database': serializers.CharField(),
+                        'cache': serializers.CharField(),
+                        'celery': serializers.CharField(required=False)
+                    }
+                )
+            }
+        )
+    }
 )
 @api_view(['GET'])
 @permission_classes([AllowAny])
