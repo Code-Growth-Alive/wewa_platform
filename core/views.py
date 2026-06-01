@@ -11,7 +11,7 @@ from rest_framework import serializers
 from rides.models import Ride, Delivery
 from users.models import Driver, User
 from payments.models import Payment, Revenue
-from core.models import Rating
+from notifications.models import Rating
 from typing import Dict, List, Optional, Any
 from django.http import JsonResponse
 from rest_framework.request import Request

@@ -71,7 +71,6 @@ class CotationCreateView(APIView):
         rating = Rating.objects.create(
             rater=request.user,
             rated=driver.user,
-            rating_type='CUSTOMER_TO_DRIVER',
             score=score,
             comment=request.data.get('comment'),
             ride=ride,

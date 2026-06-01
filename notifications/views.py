@@ -450,7 +450,6 @@ class RatingViewSet(viewsets.ModelViewSet):
         
         # Déterminer le type d'évaluation
         rated_user = serializer.validated_data['rated']
-        rating_type = 'CUSTOMER_TO_DRIVER' if hasattr(rated_user, 'driver') else 'DRIVER_TO_CUSTOMER'
         
         rating = serializer.save(rater=request.user, rating_type=rating_type)
         
