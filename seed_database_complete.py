@@ -102,15 +102,15 @@ def create_users():
             user, created = User.objects.get_or_create(
                 phone=f'243901{i:06d}',
                 defaults={
-                    'username': f'customer_{i}',
-                    'email': f'customer{i}@wewa.com',
+                    'username': f'Customer{i}',
+                    'email': f'Customer{i}@wewa.com',
                     'role': 'CUSTOMER',
                     'is_active': True,
                     'is_verified': True,
                 }
             )
             if created:
-                user.set_password('testpass123')
+                user.set_password('test123')
                 user.save()
                 print(f"  ✓ Customer {i}: {user.phone}")
             created_users['customers'].append(user)
@@ -123,15 +123,15 @@ def create_users():
             user, created = User.objects.get_or_create(
                 phone=f'243902{i:06d}',
                 defaults={
-                    'username': f'driver_{i}',
-                    'email': f'driver{i}@wewa.com',
+                    'username': f'Driver{i}',
+                    'email': f'Driver{i}@wewa.com',
                     'role': 'DRIVER',
                     'is_active': True,
                     'is_verified': True,
                 }
             )
             if created:
-                user.set_password('testpass123')
+                user.set_password('test123')
                 user.save()
                 print(f"  ✓ Driver {i}: {user.phone}")
             created_users['drivers'].append(user)
@@ -144,15 +144,15 @@ def create_users():
             user, created = User.objects.get_or_create(
                 phone=f'243903{i:06d}',
                 defaults={
-                    'username': f'owner_{i}',
-                    'email': f'owner{i}@wewa.com',
+                    'username': f'Owner{i}',
+                    'email': f'Owner{i}@wewa.com',
                     'role': 'OWNER',
                     'is_active': True,
                     'is_verified': True,
                 }
             )
             if created:
-                user.set_password('testpass123')
+                user.set_password('test123')
                 user.save()
                 print(f"  ✓ Owner {i}: {user.phone}")
             created_users['owners'].append(user)
@@ -165,8 +165,8 @@ def create_users():
             user, created = User.objects.get_or_create(
                 phone=f'243904{i:06d}',
                 defaults={
-                    'username': f'admin_{i}',
-                    'email': f'admin{i}@wewa.com',
+                    'username': f'Admin{i}',
+                    'email': f'Admin{i}@wewa.com',
                     'role': 'ADMIN',
                     'is_active': True,
                     'is_verified': True,
@@ -176,7 +176,7 @@ def create_users():
                 }
             )
             if created:
-                user.set_password('admin123')
+                user.set_password('test123')
                 user.save()
                 print(f"  ✓ Admin {i}: {user.phone}")
             created_users['admins'].append(user)
@@ -490,10 +490,10 @@ def run_seeding():
         print(f"  • Deliveries: {Delivery.objects.count()}")
         
         print("\n🧪 Test Credentials:")
-        print("  Customer: 243901000001 / testpass123")
-        print("  Driver: 243902000001 / testpass123")
-        print("  Owner: 243903000001 / testpass123")
-        print("  Admin: 243904000001 / admin123")
+        print("  Customer: 243901000001 / test123")
+        print("  Driver: 243902000001 / test123")
+        print("  Owner: 243903000001 / test123")
+        print("  Admin: 243904000001 / test123")
         
         print("\n💡 Next Steps:")
         print("  1. Run: python manage.py runserver")
