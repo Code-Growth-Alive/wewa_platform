@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.utils import timezone
 from django_q.tasks import async_task
+from drf_spectacular.utils import extend_schema, OpenApiResponse
 
 from notifications.tasks import send_delivery_notifications
 from payments.models import Payment
@@ -15,6 +16,13 @@ from .serializers import DeliverySerializer
 
 class MobileDeliveryCreateView(APIView):
     permission_classes = [IsAuthenticated]
+    serializer_class = DeliverySerializer
+
+    @extend_schema(
+        tags=['Mobile Delivery'],
+        summary='Create delivery request',
+        responses={201: DeliverySerializer}
+    )
 
     def post(self, request):
         if request.user.role != 'CUSTOMER':
@@ -50,6 +58,13 @@ class MobileDeliveryCreateView(APIView):
 
 class MobileDeliveryDetailView(APIView):
     permission_classes = [IsAuthenticated]
+    serializer_class = DeliverySerializer
+
+    @extend_schema(
+        tags=['Mobile Delivery'],
+        summary='Get delivery details',
+        responses={200: DeliverySerializer}
+    )
 
     def get_delivery(self, request, delivery_id):
         try:
@@ -78,6 +93,13 @@ class MobileDeliveryDetailView(APIView):
 
 
 class MobileDeliveryAcceptView(MobileDeliveryDetailView):
+    serializer_class = DeliverySerializer
+
+    @extend_schema(
+        tags=['Mobile Delivery'],
+        summary='Accept a delivery request',
+        responses={200: OpenApiResponse(description='Delivery accepted')}
+    )
     def post(self, request, delivery_id):
         if request.user.role != 'DRIVER':
             return Response({'error': 'Only drivers can accept deliveries'}, status=status.HTTP_403_FORBIDDEN)
@@ -107,6 +129,13 @@ class MobileDeliveryAcceptView(MobileDeliveryDetailView):
 
 
 class MobileDeliveryConfirmPickupView(MobileDeliveryDetailView):
+    serializer_class = DeliverySerializer
+
+    @extend_schema(
+        tags=['Mobile Delivery'],
+        summary='Confirm pickup by customer',
+        responses={200: OpenApiResponse(description='Pickup confirmed')}
+    )
     def post(self, request, delivery_id):
         delivery, error = self.get_delivery(request, delivery_id)
         if error:
@@ -130,6 +159,13 @@ class MobileDeliveryConfirmPickupView(MobileDeliveryDetailView):
 
 
 class MobileDeliverySignalDepositView(MobileDeliveryDetailView):
+    serializer_class = DeliverySerializer
+
+    @extend_schema(
+        tags=['Mobile Delivery'],
+        summary='Signal deposit by driver',
+        responses={200: OpenApiResponse(description='Deposit signaled')}
+    )
     def post(self, request, delivery_id):
         delivery, error = self.get_delivery(request, delivery_id)
         if error:
@@ -152,6 +188,13 @@ class MobileDeliverySignalDepositView(MobileDeliveryDetailView):
 
 
 class MobileDeliveryConfirmDepositView(MobileDeliveryDetailView):
+    serializer_class = DeliverySerializer
+
+    @extend_schema(
+        tags=['Mobile Delivery'],
+        summary='Confirm deposit/delivery by customer',
+        responses={200: OpenApiResponse(description='Deposit confirmed')}
+    )
     def post(self, request, delivery_id):
         delivery, error = self.get_delivery(request, delivery_id)
         if error:
@@ -190,6 +233,13 @@ class MobileDeliveryConfirmDepositView(MobileDeliveryDetailView):
 
 
 class MobileDeliveryTrackingView(MobileDeliveryDetailView):
+    serializer_class = DeliverySerializer
+
+    @extend_schema(
+        tags=['Mobile Delivery'],
+        summary='Get tracking details for delivery',
+        responses={200: OpenApiResponse(description='Tracking info')}
+    )
     def get(self, request, delivery_id):
         delivery, error = self.get_delivery(request, delivery_id)
         if error:

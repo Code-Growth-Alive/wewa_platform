@@ -2,6 +2,7 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiResponse
 
 from notifications.tasks import calculate_distance
 from users.models import Driver
@@ -9,7 +10,18 @@ from users.models import Driver
 
 class NearbyDriversView(APIView):
     permission_classes = [IsAuthenticated]
+    serializer_class = None
 
+    @extend_schema(
+        tags=['Nearby'],
+        summary='Find nearby drivers',
+        parameters=[
+            OpenApiParameter(name='latitude', type=float, location=OpenApiParameter.QUERY, required=True, description='Latitude'),
+            OpenApiParameter(name='longitude', type=float, location=OpenApiParameter.QUERY, required=True, description='Longitude'),
+            OpenApiParameter(name='radius', type=float, location=OpenApiParameter.QUERY, required=False, description='Radius in meters (default: 500)')
+        ],
+        responses={200: OpenApiResponse(description='List of nearby drivers')}
+    )
     def get(self, request):
         latitude = request.query_params.get('latitude')
         longitude = request.query_params.get('longitude')

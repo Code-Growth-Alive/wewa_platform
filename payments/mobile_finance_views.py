@@ -6,13 +6,14 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
-from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiExample
+from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiExample, OpenApiParameter
 from django.utils import timezone
 from django.db.models import Sum, Count, Q
 from datetime import timedelta, date
 from decimal import Decimal
 
 from payments.models import Revenue, Payment
+from payments.serializers import RevenueSerializer
 from rides.models import Ride, Delivery
 from users.models import Driver, Owner
 import logging
@@ -22,7 +23,19 @@ logger = logging.getLogger(__name__)
 
 class MobileRoleRevenueSummaryView(APIView):
     permission_classes = [IsAuthenticated]
+    serializer_class = RevenueSerializer
 
+    @extend_schema(
+        tags=['Mobile Finance'],
+        summary='Get revenue summary by role',
+        parameters=[
+            OpenApiParameter(name='period', type=str, location=OpenApiParameter.QUERY, required=False, description='Period: daily or monthly (default: daily)'),
+            OpenApiParameter(name='date', type=str, location=OpenApiParameter.QUERY, required=False, description='Date for daily period: YYYY-MM-DD'),
+            OpenApiParameter(name='year', type=int, location=OpenApiParameter.QUERY, required=False, description='Year for monthly period'),
+            OpenApiParameter(name='month', type=int, location=OpenApiParameter.QUERY, required=False, description='Month for monthly period (1-12)')
+        ],
+        responses={200: OpenApiResponse(description='Revenue summary retrieved')}
+    )
     def get(self, request):
         period = request.query_params.get('period', 'daily')
         if period not in ['daily', 'monthly']:

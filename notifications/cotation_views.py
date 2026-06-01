@@ -2,15 +2,23 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from drf_spectacular.utils import extend_schema, OpenApiResponse
 
 from rides.models import Delivery, Ride
-
 from .models import Rating
+from .serializers import RatingSerializer
 
 
 class CotationCreateView(APIView):
     permission_classes = [IsAuthenticated]
+    serializer_class = RatingSerializer
 
+    @extend_schema(
+        tags=['Cotation'],
+        summary='Create cotation/rating',
+        request=RatingSerializer,
+        responses={201: RatingSerializer}
+    )
     def post(self, request):
         if request.user.role != 'CUSTOMER':
             return Response({'error': 'Only customers can rate drivers'}, status=status.HTTP_403_FORBIDDEN)
