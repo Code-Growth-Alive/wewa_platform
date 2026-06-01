@@ -22,7 +22,7 @@ Content-Type: application/json
 {
   "username": "testuser",
   "phone": "243901234567",
-  "password": "TestPassword123!",
+  "password": "test123",
   "role": "CUSTOMER"
 }
 
