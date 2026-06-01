@@ -75,22 +75,18 @@ class SOSAdmin(admin.ModelAdmin):
 
 @admin.register(Rating)
 class RatingAdmin(admin.ModelAdmin):
-    list_display = ['id', 'rater', 'rated', 'score', 'rating_type', 'created_at']
-    list_filter = ['score', 'rating_type', 'created_at']
+    list_display = ['id', 'rater', 'rated', 'score', 'created_at']
+    list_filter = ['score', 'created_at']
     search_fields = ['rater__email', 'rated__email', 'comment']
     readonly_fields = ['created_at', 'updated_at']
     date_hierarchy = 'created_at'
     
     fieldsets = (
         ('Évaluation', {
-            'fields': ('rater', 'rated', 'rating_type', 'score')
+            'fields': ('rater', 'rated', 'score')
         }),
         ('Commentaire', {
             'fields': ('comment',)
-        }),
-        ('Critères', {
-            'fields': ('punctuality', 'courtesy', 'safety', 'vehicle_condition'),
-            'classes': ('collapse',)
         }),
         ('Références', {
             'fields': ('ride', 'delivery'),
