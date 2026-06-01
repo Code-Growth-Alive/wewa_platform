@@ -4563,6 +4563,7 @@ paths:
   /api/mobile/payments/{payment_id}/confirm-cash:
     patch:
       operationId: mobile_payments_confirm_cash_partial_update
+      summary: Confirm a cash payment
       parameters:
       - in: path
         name: payment_id
@@ -4576,7 +4577,11 @@ paths:
       - BearerAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
   /api/mobile/payments/confirm:
     post:
       operationId: mobile_payments_confirm_create
@@ -4649,14 +4654,37 @@ paths:
   /api/mobile/payments/create:
     post:
       operationId: mobile_payments_create_create
+      summary: Create/Initiate a mobile payment
       tags:
       - Mobile Payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PaymentCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PaymentCreateRequest'
+        required: true
       security:
       - jwtAuth: []
       - BearerAuth: []
       responses:
-        '200':
-          description: No response body
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
   /api/mobile/pricing/estimate:
     post:
       operationId: mobile_pricing_estimate_create
@@ -5626,6 +5654,7 @@ paths:
   /api/payments/{payment_id}/confirm-cash:
     patch:
       operationId: payments_confirm_cash_partial_update
+      summary: Confirm a cash payment
       parameters:
       - in: path
         name: payment_id
@@ -5639,7 +5668,11 @@ paths:
       - BearerAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
   /api/payments/{id}/:
     get:
       operationId: payments_retrieve
@@ -5786,14 +5819,37 @@ paths:
   /api/payments/create:
     post:
       operationId: payments_create_create
+      summary: Create/Initiate a mobile payment
       tags:
       - Payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PaymentCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PaymentCreateRequest'
+        required: true
       security:
       - jwtAuth: []
       - BearerAuth: []
       responses:
-        '200':
-          description: No response body
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
   /api/payments/stats/:
     get:
       operationId: payments_stats_retrieve
@@ -6189,24 +6245,24 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                recipient_id:
-                  type: integer
-                content:
-                  type: string
-                ride_id:
-                  type: integer
-                  nullable: true
-              required:
-              - recipient_id
-              - content
+              $ref: '#/components/schemas/SendUserMessageRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SendUserMessageRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SendUserMessageRequestRequest'
+        required: true
       security:
       - jwtAuth: []
       - BearerAuth: []
       responses:
-        '200':
-          description: No response body
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendUserMessageResponse'
+          description: ''
   /api/profile/sos-alerts/:
     get:
       operationId: profile_sos_alerts_retrieve
@@ -8248,6 +8304,32 @@ components:
       required:
       - content
       - recipient
+    MessageData:
+      type: object
+      properties:
+        id:
+          type: integer
+        sender:
+          type: integer
+        recipient:
+          type: integer
+        content:
+          type: string
+        ride:
+          type: integer
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        is_read:
+          type: boolean
+      required:
+      - content
+      - created_at
+      - id
+      - is_read
+      - recipient
+      - sender
     MessageRequest:
       type: object
       properties:
@@ -11020,6 +11102,30 @@ components:
       properties:
         notes:
           type: string
+    SendUserMessageRequestRequest:
+      type: object
+      properties:
+        recipient_id:
+          type: integer
+        content:
+          type: string
+          minLength: 1
+        ride_id:
+          type: integer
+          nullable: true
+      required:
+      - content
+      - recipient_id
+    SendUserMessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/MessageData'
+      required:
+      - data
+      - message
     TokenRefresh:
       type: object
       properties:
