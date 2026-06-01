@@ -165,7 +165,6 @@ class RatingCreateSerializer(serializers.ModelSerializer):
         model = Rating
         fields = [
             'rated', 'score', 'comment',
-            'punctuality', 'courtesy', 'safety', 'vehicle_condition',
             'ride', 'delivery'
         ]
     

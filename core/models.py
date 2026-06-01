@@ -33,26 +33,6 @@ class Location(models.Model):
         return f"Location: ({self.latitude}, {self.longitude})"
 
 
-class Rating(models.Model):
-    rider = models.ForeignKey('users.Customer', on_delete=models.CASCADE, related_name='ratings_given')
-    driver = models.ForeignKey('users.Driver', on_delete=models.CASCADE, related_name='ratings_received')
-    ride = models.ForeignKey('rides.Ride', on_delete=models.CASCADE, related_name='rating', null=True)
-    score = models.DecimalField(
-        max_digits=3, 
-        decimal_places=2,
-        validators=[MinValueValidator(0), MaxValueValidator(5)]
-    )
-    comment = models.TextField(null=True, blank=True)
-    created_at = models.DateTimeField(default=timezone.now)
-
-    class Meta:
-        db_table = 'ratings'
-        unique_together = ['rider', 'ride']
-
-    def __str__(self):
-        return f"Rating: {self.score} by {self.rider.user.email}"
-
-
 class Promotion(models.Model):
     PROMO_TYPES = [
         ('DISCOUNT', 'Réduction'),
