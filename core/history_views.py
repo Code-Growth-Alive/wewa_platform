@@ -12,6 +12,10 @@ from users.models import User, Customer, Driver, Owner
 from rides.models import Ride, Delivery
 from motorcycles.models import Motorcycle, Maintenance
 from payments.models import Payment
+from users.serializers import UserSerializer
+from rides.serializers import RideSerializer
+from motorcycles.serializers import MotorcycleSerializer
+from payments.serializers import PaymentSerializer
 
 
 class HistoryPermission:
@@ -42,6 +46,8 @@ class HistoryPermission:
 class UserHistoryViewSet(viewsets.ViewSet):
     """Historique des modifications des utilisateurs"""
     permission_classes = [IsAuthenticated]
+    queryset = User.objects.none()
+    serializer_class = UserSerializer
     
     @action(detail=False, methods=['get'])
     def my_history(self, request):
@@ -119,6 +125,8 @@ class UserHistoryViewSet(viewsets.ViewSet):
 class RideHistoryViewSet(viewsets.ViewSet):
     """Historique des courses"""
     permission_classes = [IsAuthenticated]
+    queryset = Ride.objects.none()
+    serializer_class = RideSerializer
     
     @action(detail=True, methods=['get'])
     def ride_history(self, request, pk=None):
@@ -223,6 +231,8 @@ class RideHistoryViewSet(viewsets.ViewSet):
 class MotorcycleHistoryViewSet(viewsets.ViewSet):
     """Historique des motos"""
     permission_classes = [IsAuthenticated]
+    queryset = Motorcycle.objects.none()
+    serializer_class = MotorcycleSerializer
     
     @action(detail=True, methods=['get'])
     def motorcycle_history(self, request, pk=None):
@@ -331,6 +341,8 @@ class MotorcycleHistoryViewSet(viewsets.ViewSet):
 class PaymentHistoryViewSet(viewsets.ViewSet):
     """Historique des paiements (Admin only)"""
     permission_classes = [IsAuthenticated]
+    queryset = Payment.objects.none()
+    serializer_class = PaymentSerializer
     
     @action(detail=True, methods=['get'])
     def payment_history(self, request, pk=None):
@@ -386,6 +398,10 @@ class PaymentHistoryViewSet(viewsets.ViewSet):
         
         from simple_history.models import HistoricalRecords
         from payments.models import Payment
+from users.serializers import UserSerializer
+from rides.serializers import RideSerializer
+from motorcycles.serializers import MotorcycleSerializer
+from payments.serializers import PaymentSerializer
         
         # Récupérer les changements récents
         recent_payments = Payment.objects.filter(updated_at__gte=yesterday)
