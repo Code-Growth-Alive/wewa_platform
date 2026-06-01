@@ -14,6 +14,8 @@ from rides.models import Delivery, Ride
 
 from .flexpay_gateway import get_flexpay_gateway
 from .models import Payment
+from drf_spectacular.utils import extend_schema, OpenApiResponse
+from payments.serializers import PaymentCreateSerializer, PaymentSerializer
 
 
 def _payment_receipt(payment):
@@ -33,7 +35,14 @@ def _payment_receipt(payment):
 
 class MobilePaymentCreateView(APIView):
     permission_classes = [IsAuthenticated]
+    serializer_class = PaymentCreateSerializer
 
+    @extend_schema(
+        tags=['Payment'],
+        summary='Create/Initiate a mobile payment',
+        request=PaymentCreateSerializer,
+        responses={201: PaymentSerializer, 202: PaymentSerializer}
+    )
     def post(self, request):
         if request.user.role != 'CUSTOMER':
             return Response(
@@ -160,7 +169,14 @@ class MobilePaymentCreateView(APIView):
 
 class MobileCashPaymentConfirmView(APIView):
     permission_classes = [IsAuthenticated]
+    serializer_class = PaymentSerializer
 
+    @extend_schema(
+        tags=['Payment'],
+        summary='Confirm a cash payment',
+        request=None,
+        responses={200: PaymentSerializer}
+    )
     def patch(self, request, payment_id):
         if request.user.role != 'DRIVER':
             return Response(
