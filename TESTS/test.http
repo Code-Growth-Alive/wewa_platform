@@ -20,12 +20,12 @@ POST {{baseUrl}}/auth/register/
 Content-Type: application/json
 
 {
-  "username": "Johnson",
-  "phone": "243901234567",
+  "username": "Destin",
+  "phone": "243983728624",
   "password": "test1234",
   "role": "CUSTOMER",
   "password_confirm": "test1234",
-  "national_id": "1234567890"
+  "national_id": "1234587890"
 }
 
 ### 2. Login - Get OTP
@@ -33,8 +33,8 @@ POST {{mobileBaseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "phone": "243901234567",
-  "password": "TestPassword123!"
+  "login": "243901234567",
+  "password": "test1234"
 }
 
 ### 3. Verify OTP
