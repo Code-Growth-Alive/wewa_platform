@@ -5,7 +5,8 @@ from rest_framework.decorators import api_view, permission_classes, action
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.pagination import PageNumberPagination
 from rest_framework_simplejwt.tokens import RefreshToken
-from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiParameter, OpenApiExample
+from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiParameter, OpenApiExample, inline_serializer
+from rest_framework import serializers
 from django_filters.rest_framework import DjangoFilterBackend
 from django.db.models import Count, Avg, Sum, Q
 from django.utils import timezone
@@ -1738,16 +1739,33 @@ def my_messages(request):
     tags=['User Profile'],
     summary='Envoyer un message',
     description='Envoyer un message à un autre utilisateur',
-    request={
-        'application/json': {
-            'type': 'object',
-            'properties': {
-                'recipient_id': {'type': 'integer'},
-                'content': {'type': 'string'},
-                'ride_id': {'type': 'integer', 'nullable': True}
-            },
-            'required': ['recipient_id', 'content']
+    request=inline_serializer(
+        name='SendUserMessageRequest',
+        fields={
+            'recipient_id': serializers.IntegerField(),
+            'content': serializers.CharField(),
+            'ride_id': serializers.IntegerField(required=False, allow_null=True)
         }
+    ),
+    responses={
+        201: inline_serializer(
+            name='SendUserMessageResponse',
+            fields={
+                'message': serializers.CharField(),
+                'data': inline_serializer(
+                    name='MessageData',
+                    fields={
+                        'id': serializers.IntegerField(),
+                        'sender': serializers.IntegerField(),
+                        'recipient': serializers.IntegerField(),
+                        'content': serializers.CharField(),
+                        'ride': serializers.IntegerField(required=False, allow_null=True),
+                        'created_at': serializers.DateTimeField(),
+                        'is_read': serializers.BooleanField()
+                    }
+                )
+            }
+        )
     }
 )
 @api_view(['POST'])
