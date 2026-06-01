@@ -145,11 +145,10 @@ class RatingSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'rater', 'rater_email', 'rater_name',
             'rated', 'rated_email', 'rated_name',
-            'rating_type', 'score', 'comment',
-            'punctuality', 'courtesy', 'safety', 'vehicle_condition',
+            'score', 'comment',
             'ride_id', 'delivery_id', 'created_at', 'updated_at'
         ]
-        read_only_fields = ['id', 'rater', 'rating_type', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'rater', 'created_at', 'updated_at']
     
     @extend_schema_field(serializers.CharField())
     def get_rater_name(self, obj):
