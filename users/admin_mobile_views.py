@@ -6,7 +6,8 @@ from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
-from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiParameter
+from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiParameter, inline_serializer
+from rest_framework import serializers
 from django.db.models import Sum, Count, Q, Avg
 from decimal import Decimal
 from datetime import datetime, timedelta
@@ -199,13 +200,13 @@ class MobileAdminDriverSuspendView(APIView):
     @extend_schema(
         summary="Suspend/Unsuspend Driver",
         description="Suspend or unsuspend a driver account (admin only)",
-        request={
-            'type': 'object',
-            'properties': {
-                'suspend': {'type': 'boolean', 'description': 'True to suspend, False to unsuspend'},
-                'reason': {'type': 'string', 'description': 'Reason for suspension (optional)'},
+        request=inline_serializer(
+            name='DriverSuspendRequest',
+            fields={
+                'suspend': serializers.BooleanField(default=True, help_text='True to suspend, False to unsuspend'),
+                'reason': serializers.CharField(required=False, allow_blank=True, help_text='Reason for suspension (optional)')
             }
-        },
+        ),
         responses={
             200: OpenApiResponse(
                 description="Driver status updated successfully",
@@ -497,15 +498,15 @@ class MobileAdminSettingsPricingView(APIView):
     @extend_schema(
         summary="Update Pricing Settings",
         description="Update platform pricing configuration (admin only)",
-        request={
-            'type': 'object',
-            'properties': {
-                'base_fare': {'type': 'number', 'description': 'Base fare in CDF'},
-                'price_per_km': {'type': 'number', 'description': 'Price per km in CDF'},
-                'price_per_min': {'type': 'number', 'description': 'Price per minute in CDF'},
-                'surge_cap_multiplier': {'type': 'number', 'description': 'Maximum surge multiplier (e.g., 1.15)'},
+        request=inline_serializer(
+            name='PricingSettingsUpdateRequest',
+            fields={
+                'base_fare': serializers.DecimalField(max_digits=10, decimal_places=2, required=False, help_text='Base fare in CDF'),
+                'price_per_km': serializers.DecimalField(max_digits=10, decimal_places=2, required=False, help_text='Price per km in CDF'),
+                'price_per_min': serializers.DecimalField(max_digits=10, decimal_places=2, required=False, help_text='Price per minute in CDF'),
+                'surge_cap_multiplier': serializers.DecimalField(max_digits=5, decimal_places=2, required=False, help_text='Maximum surge multiplier (e.g., 1.15)'),
             }
-        },
+        ),
         responses={
             200: OpenApiResponse(
                 description="Pricing settings updated successfully",
@@ -577,14 +578,14 @@ class MobileAdminSettingsCommissionView(APIView):
     @extend_schema(
         summary="Update Commission Settings",
         description="Update revenue split percentages (admin only)",
-        request={
-            'type': 'object',
-            'properties': {
-                'driver_percentage': {'type': 'number', 'description': 'Driver revenue percentage (e.g., 75.00 for 75%)'},
-                'owner_percentage': {'type': 'number', 'description': 'Owner revenue percentage (e.g., 15.00 for 15%)'},
-                'platform_percentage': {'type': 'number', 'description': 'Platform revenue percentage (e.g., 10.00 for 10%)'},
+        request=inline_serializer(
+            name='CommissionSettingsUpdateRequest',
+            fields={
+                'driver_percentage': serializers.DecimalField(max_digits=5, decimal_places=2, required=False, help_text='Driver revenue percentage (e.g., 75.00 for 75%)'),
+                'owner_percentage': serializers.DecimalField(max_digits=5, decimal_places=2, required=False, help_text='Owner revenue percentage (e.g., 15.00 for 15%)'),
+                'platform_percentage': serializers.DecimalField(max_digits=5, decimal_places=2, required=False, help_text='Platform revenue percentage (e.g., 10.00 for 10%)'),
             }
-        },
+        ),
         responses={
             200: OpenApiResponse(
                 description="Commission settings updated successfully",
