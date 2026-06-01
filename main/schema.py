@@ -1,5 +1,3 @@
-"""Schema customization hooks for drf-spectacular."""
-
 from typing import Dict, Iterable, Tuple
 
 
