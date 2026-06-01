@@ -33,6 +33,8 @@ class NotificationViewSet(viewsets.ModelViewSet):
     
     def get_queryset(self):
         """Filtrer les notifications par utilisateur"""
+        if getattr(self, 'swagger_fake_view', False):
+            return Notification.objects.none()
         return Notification.objects.filter(user=self.request.user)
     
     @action(detail=True, methods=['post'])
@@ -104,6 +106,8 @@ class MessageViewSet(viewsets.ModelViewSet):
     
     def get_queryset(self):
         """Messages envoyés ou reçus par l'utilisateur"""
+        if getattr(self, 'swagger_fake_view', False):
+            return Message.objects.none()
         user = self.request.user
         return Message.objects.filter(
             Q(sender=user) | Q(recipient=user)
@@ -277,6 +281,8 @@ class SOSViewSet(viewsets.ModelViewSet):
     
     def get_queryset(self):
         """Filtrer selon l'utilisateur"""
+        if getattr(self, 'swagger_fake_view', False):
+            return SOS.objects.none()
         user = self.request.user
         
         # Admin voit tout
@@ -424,6 +430,8 @@ class RatingViewSet(viewsets.ModelViewSet):
     
     def get_queryset(self):
         """Filtrer les évaluations"""
+        if getattr(self, 'swagger_fake_view', False):
+            return Rating.objects.none()
         user = self.request.user
         
         # Admin voit tout

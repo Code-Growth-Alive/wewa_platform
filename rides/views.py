@@ -20,6 +20,9 @@ class RideViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        # Guard for drf-spectacular schema generation
+        if getattr(self, 'swagger_fake_view', False):
+            return Ride.objects.none()
         user = self.request.user
         
         # Allow all authenticated users to see rides
@@ -483,6 +486,9 @@ class DeliveryViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        # Guard for drf-spectacular schema generation
+        if getattr(self, 'swagger_fake_view', False):
+            return Delivery.objects.none()
         user = self.request.user
         
         if user.role == 'CUSTOMER':

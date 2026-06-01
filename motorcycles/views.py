@@ -168,6 +168,9 @@ class FleetManagementViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        # Guard for drf-spectacular schema generation
+        if getattr(self, 'swagger_fake_view', False):
+            return Motorcycle.objects.none()
         user = self.request.user
         
         if user.role == 'OWNER':
@@ -322,6 +325,9 @@ class MaintenanceViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        # Guard for drf-spectacular schema generation
+        if getattr(self, 'swagger_fake_view', False):
+            return Maintenance.objects.none()
         user = self.request.user
         
         if user.role == 'OWNER':
