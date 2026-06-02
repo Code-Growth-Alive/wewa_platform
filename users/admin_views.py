@@ -8,6 +8,8 @@ from django.conf import settings
 import random
 from django.core.cache import cache
 
+from rest_framework import serializers as drf_serializers
+
 from .serializers import (
     AdminOwnerLoginSerializer, UserSerializer,
     ChangePasswordSerializer, ForgotPasswordSerializer
@@ -17,26 +19,47 @@ from .password_reset_tokens import create_password_reset_token, invalidate_passw
 from .send_email_phone import send_email
 
 
+class AccountVerifySerializer(drf_serializers.Serializer):
+    user_id = drf_serializers.IntegerField()
+    is_verified = drf_serializers.BooleanField()
+
+    def validate_user_id(self, value):
+        try:
+            user = User.objects.get(id=value)
+            if user.role not in ['ADMIN', 'OWNER']:
+                raise drf_serializers.ValidationError('User is not an admin or owner')
+            return value
+        except User.DoesNotExist:
+            raise drf_serializers.ValidationError('User not found')
+
+
 class AdminLoginView(APIView):
     permission_classes = [AllowAny]
 
     @extend_schema(
         tags=['Admin Authentication'],
         summary='Login ADMIN/OWNER',
-        description='Authenticate an administrator or owner by email and receive JWT tokens.',
+        description='Authenticate an administrator or owner by email or phone and receive JWT tokens.',
         request=AdminOwnerLoginSerializer,
         examples=[
             OpenApiExample(
-                'Login Example',
+                'Login with Email',
                 value={
-                    "email": "admin@example.com",
+                    "login": "admin@example.com",
+                    "password": "SecurePass123!"
+                }
+            ),
+            OpenApiExample(
+                'Login with Phone',
+                value={
+                    "login": "+243983728624",
                     "password": "SecurePass123!"
                 }
             )
         ],
         responses={
             200: OpenApiResponse(description='Login successful'),
-            400: OpenApiResponse(description='Invalid email or password')
+            400: OpenApiResponse(description='Invalid credentials')
         }
     )
     def post(self, request):
@@ -204,3 +227,79 @@ class AdminChangePasswordView(APIView):
         return Response({
             'message': 'Password changed successfully'
         }, status=status.HTTP_200_OK)
+
+
+class AdminAccountVerifyView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=['Admin Management'],
+        summary='Verify/Unverify ADMIN/OWNER account',
+        description='Verify or unverify an admin or owner account. Only admins and owners can verify. Only superusers can unverify.',
+        request=AccountVerifySerializer,
+        examples=[
+            OpenApiExample(
+                'Verify Account',
+                value={
+                    "user_id": 2,
+                    "is_verified": True
+                }
+            )
+        ],
+        responses={
+            200: OpenApiResponse(description='Account verification status updated'),
+            400: OpenApiResponse(description='Validation error'),
+            403: OpenApiResponse(description='Permission denied')
+        }
+    )
+    def post(self, request):
+        if request.user.role not in ['ADMIN', 'OWNER']:
+            return Response(
+                {'error': 'Only administrators and owners can verify accounts'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        serializer = AccountVerifySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        target_id = serializer.validated_data['user_id']
+        is_verified = serializer.validated_data['is_verified']
+
+        try:
+            target_user = User.objects.get(id=target_id)
+        except User.DoesNotExist:
+            return Response(
+                {'error': 'User not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        if target_user.role not in ['ADMIN', 'OWNER']:
+            return Response(
+                {'error': 'Only admin and owner accounts can be verified through this endpoint'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if request.user.id == target_id:
+            return Response(
+                {'error': 'You cannot verify/unverify yourself'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        if not is_verified and not request.user.is_superuser:
+            return Response(
+                {'error': 'Only superusers can unverify accounts'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        target_user.is_admin_verified = is_verified
+        target_user.save()
+
+        action = 'verified' if is_verified else 'unverified'
+        return Response(
+            {
+                'message': f'{target_user.get_role_display()} {target_user.email} has been {action} successfully',
+                'user_id': target_id,
+                'is_verified': is_verified
+            },
+            status=status.HTTP_200_OK
+        )

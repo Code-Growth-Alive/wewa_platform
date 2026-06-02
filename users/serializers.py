@@ -434,19 +434,23 @@ class LoginSerializer(serializers.Serializer):
 
 
 class AdminOwnerLoginSerializer(serializers.Serializer):
-    """Login serializer for ADMIN and OWNER - email based authentication"""
-    email = serializers.EmailField()
+    """Login serializer for ADMIN and OWNER - email or phone based authentication"""
+    login = serializers.CharField(help_text="Email or phone number")
     password = serializers.CharField(write_only=True)
 
     def validate(self, data):
-        email = data.get('email')
+        login = data.get('login')
         password = data.get('password')
         
-        # Find user by email
+        # Find user by email or phone
+        user = None
         try:
-            user = User.objects.get(email=email)
+            user = User.objects.get(email=login)
         except User.DoesNotExist:
-            raise serializers.ValidationError("Invalid email or password")
+            try:
+                user = User.objects.get(phone=login)
+            except User.DoesNotExist:
+                raise serializers.ValidationError("Invalid credentials")
         
         # Verify user role is ADMIN or OWNER
         if user.role not in ['ADMIN', 'OWNER']:
@@ -454,7 +458,7 @@ class AdminOwnerLoginSerializer(serializers.Serializer):
         
         # Verify password
         if not user.check_password(password):
-            raise serializers.ValidationError("Invalid email or password")
+            raise serializers.ValidationError("Invalid credentials")
         
         # Verify account is active
         if not user.is_active:

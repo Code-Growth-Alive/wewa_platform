@@ -26,7 +26,8 @@ from users.views import (
 )
 from users.admin_views import (
     AdminLoginView, AdminLogoutView,
-    AdminForgotPasswordView, AdminChangePasswordView
+    AdminForgotPasswordView, AdminChangePasswordView,
+    AdminAccountVerifyView
 )
 from users.affiliation_views import (
     AffiliationAssignMotoView,
@@ -99,6 +100,7 @@ urlpatterns = [
     
     # Admin Management
     path('admin/verify/', AdminVerificationView.as_view(), name='web-admin-verify'),
+    path('admin/verify-account/', AdminAccountVerifyView.as_view(), name='web-admin-account-verify'),
     
     # Profile Management
     path('profile/', ProfileView.as_view(), name='web-profile'),
