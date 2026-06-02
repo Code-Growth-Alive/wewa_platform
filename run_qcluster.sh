@@ -11,7 +11,6 @@ set -e
 PROJECT_DIR="/home/destin/Projets/wewa_platform"
 VENV_ACTIVATE="${PROJECT_DIR}/env/bin/activate"
 LOCK_FILE="/tmp/wewa_qcluster.lock"
-LOCK_TIMEOUT=1800  # 30 minutes max lock duration
 LOG_DIR="${PROJECT_DIR}/logs"
 
 # Ensure log directory exists
@@ -31,7 +30,7 @@ run_qcluster() {
     
     # Export environment variables (ensure .env exists with REDIS_HOST, REDIS_PORT, etc.)
     if [ -f "${PROJECT_DIR}/.env" ]; then
-        export $(cat "${PROJECT_DIR}/.env" | grep -v '#' | xargs)
+        export $(cat "${PROJECT_DIR}/.env" | grep -v '^#' | xargs)
     fi
     
     # Run qcluster with logging
@@ -59,14 +58,18 @@ run_qcluster() {
     return 0
 }
 
+# Export the function so it is available to subshells invoked by flock via bash -c
+export -f run_qcluster
+
 # Use flock to prevent concurrent execution
 # flock: -n (non-blocking), -x (exclusive lock)
-flock -n -x "${LOCK_FILE}" -c "run_qcluster" || {
+# We invoke bash -c to execute the exported function
+flock -n -x "${LOCK_FILE}" -c "bash -c run_qcluster" || {
     EXIT_CODE=$?
     if [ $EXIT_CODE -eq 1 ]; then
         echo "[$(date '+%Y-%m-%d %H:%M:%S')] Another qcluster process is already running (lock held)"
     else
-        echo "[$(date '+%Y-%m-%d %H:%M:%S')] Error acquiring lock"
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] Error acquiring lock (Exit code: $EXIT_CODE)"
     fi
     exit 0  # Don't fail the cron job
 }
