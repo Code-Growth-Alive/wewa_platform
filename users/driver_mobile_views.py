@@ -568,12 +568,12 @@ class MobileDriverAcceptRideView(APIView):
             driver.save()
             
             # Send notification to customer (async task)
-            from notifications.tasks import send_ride_notification
-            send_ride_notification.delay(
-                user_id=ride.customer.user.id,
-                title="Driver Found!",
-                message=f"Driver {driver.user.username} has accepted your ride request.",
-                notification_type="RIDE_ACCEPTED",
+            from notifications.tasks import send_notification_async
+            send_notification_async.delay(
+                ride.customer.user.id,
+                'RIDE_ACCEPTED',
+                '✅ Course acceptée',
+                f'{driver.user.username} a accepté votre demande de course.',
                 ride_id=ride.id
             )
             
