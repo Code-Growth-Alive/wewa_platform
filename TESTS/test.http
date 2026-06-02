@@ -530,16 +530,18 @@ Authorization: Bearer {{token_owner}}
 
 ### 55. Create Ride
 POST {{mobileBaseUrl}}/rides/create
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_customer}}
 Content-Type: application/json
 
 {
-  "pickup_latitude": -4.3215,
-  "pickup_longitude": 15.3136,
-  "dropoff_latitude": -4.3400,
-  "dropoff_longitude": 15.3300,
-  "pickup_address": "Market Central",
-  "dropoff_address": "City Center"
+  "pickup_location": {
+    "latitude": -4.3215,
+    "longitude": 15.3136
+  },
+  "destination": {
+    "latitude": -4.3400,
+    "longitude": 15.3300
+  }
 }
 
 ### 56. Get Ride Detail
@@ -575,7 +577,7 @@ Content-Type: application/json
 
 ### 60. Ride History
 GET {{mobileBaseUrl}}/rides/history
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_customer}}
 
 ### 61. Active Ride
 GET {{mobileBaseUrl}}/rides/active
