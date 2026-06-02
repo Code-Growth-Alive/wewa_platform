@@ -7,6 +7,7 @@
 @token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxODExOTUzMDgwLCJpYXQiOjE3ODA0MTcwODEsImp0aSI6ImM4MWNhYzkwMzcyNTQzYmI4YWFiZTYwZmNjZmI4MmFjIiwidXNlcl9pZCI6IjMifQ.gOpGjOATVszaUk-9MC63rUotsr8f3nb27lDTA2WUdnw
 @customerId = 1
 @driverId = 1
+@AdminId = 3
 @rideId = 1
 @paymentId = 1
 
@@ -209,7 +210,7 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "user_id": 1,
+  "user_id": 3,
   "is_verified": true
 }
 
@@ -219,7 +220,7 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "user_id": 3,
+  "user_id": 1,
   "is_verified": true
 }
 
@@ -242,7 +243,7 @@ GET {{baseUrl}}/users/me/
 Authorization: Bearer {{token}}
 
 ### 13. Update User Profile
-PATCH {{baseUrl}}/users/{{userId}}/
+PATCH {{baseUrl}}/users/{{AdminId}}/
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
