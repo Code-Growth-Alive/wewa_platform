@@ -31,10 +31,10 @@ from users.admin_views import (
 )
 from users.affiliation_views import (
     AffiliationAssignMotoView,
-    AffiliationCreateView,
     AffiliationDeleteView,
     AffiliationRespondView,
     DriverProfilePatchView,
+    OwnerAffiliationListView,
     OwnerSearchView
 )
 from core.views import dashboard_view, analytics_view, health_check
@@ -124,6 +124,7 @@ urlpatterns = [
     path('affiliations/<int:affiliation_id>/respond', AffiliationRespondView.as_view(), name='web-affiliation-respond'),
     path('affiliations/<int:affiliation_id>/assign-moto', AffiliationAssignMotoView.as_view(), name='web-affiliation-assign-moto'),
     path('owner/profile/', owner_profile, name='web-owner-profile'),
+    path('owner/affiliations', OwnerAffiliationListView.as_view(), name='web-owner-affiliations'),
     
     # Dashboard & Analytics
     path('payments/create', MobilePaymentCreateView.as_view(), name='web-payment-create'),

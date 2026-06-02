@@ -374,6 +374,59 @@ class AffiliationDeleteView(APIView):
         return Response({'detail': 'Affiliation ended'}, status=status.HTTP_200_OK)
 
 
+class OwnerAffiliationListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=['Affiliation'],
+        summary='List affiliations for current owner',
+        description='Returns all affiliation requests for the authenticated owner. '
+                    'Filter by ?accepted=true or ?accepted=false.',
+        parameters=[
+            OpenApiParameter(
+                name='accepted',
+                type=OpenApiTypes.BOOL,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                description='Filter by accepted status (true/false)',
+            )
+        ],
+        responses={200: OwnerDriverRelationSerializer(many=True)}
+    )
+    def get(self, request):
+        if request.user.role != 'OWNER':
+            return Response(
+                {'detail': 'Only owners can view their affiliations.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        owner = getattr(request.user, 'owner_profile', None)
+        if owner is None:
+            return Response(
+                {'detail': 'Owner profile not found.'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        queryset = OwnerDriverRelation.objects.filter(owner=owner).select_related(
+            'owner__user', 'driver__user', 'moto_assigned'
+        )
+
+        accepted = request.query_params.get('accepted')
+        if accepted is not None:
+            if accepted.lower() in ('true', '1'):
+                queryset = queryset.filter(accepted=True)
+            elif accepted.lower() in ('false', '0'):
+                queryset = queryset.filter(accepted=False)
+            else:
+                return Response(
+                    {'detail': 'accepted must be true or false.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+        serializer = OwnerDriverRelationSerializer(queryset, many=True)
+        return Response(serializer.data)
+
+
 class DriverProfilePatchView(APIView):
     permission_classes = [IsAuthenticated]
     serializer_class = DriverProfileSerializer
