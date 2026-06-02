@@ -1,7 +1,3 @@
-"""
-Signals for automatic notifications in Wewa Platform
-Automatically creates notifications for important events
-"""
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from .models import Message, Notification

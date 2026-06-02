@@ -163,7 +163,7 @@ class MobileAdminDriverValidateView(APIView):
         },
         tags=["Mobile - Admin"]
     )
-    def put(self, request, driver_id):
+    def patch(self, request, driver_id):
         # Check if user is admin
         if request.user.role != 'ADMIN':
             return Response(
@@ -224,7 +224,7 @@ class MobileAdminDriverSuspendView(APIView):
         },
         tags=["Mobile - Admin"]
     )
-    def put(self, request, driver_id):
+    def patch(self, request, driver_id):
         # Check if user is admin
         if request.user.role != 'ADMIN':
             return Response(
@@ -530,7 +530,7 @@ class MobileAdminSettingsPricingView(APIView):
         },
         tags=["Mobile - Admin"]
     )
-    def put(self, request):
+    def patch(self, request):
         # Check if user is admin
         if request.user.role != 'ADMIN':
             return Response(
@@ -610,7 +610,7 @@ class MobileAdminSettingsCommissionView(APIView):
         },
         tags=["Mobile - Admin"]
     )
-    def put(self, request):
+    def patch(self, request):
         # Check if user is admin
         if request.user.role != 'ADMIN':
             return Response(

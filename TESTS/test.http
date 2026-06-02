@@ -398,23 +398,23 @@ Authorization: Bearer {{token_driver}}
 
 ### 37. Passenger Profile
 GET {{mobileBaseUrl}}/passengers/me
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_customer}}
 
 ### 38. Upload Photo
 POST {{mobileBaseUrl}}/passengers/upload-photo
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_customer}}
 
 ### 39. Passenger Activities
 GET {{mobileBaseUrl}}/passengers/activities
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_customer}}
 
 ### 40. Passenger Statistics
 GET {{mobileBaseUrl}}/passengers/statistics
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_customer}}
 
 ### 41. Emergency Alert
 POST {{mobileBaseUrl}}/passengers/emergency-alert
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_customer}}
 Content-Type: application/json
 
 {
@@ -424,11 +424,11 @@ Content-Type: application/json
 
 ### 42. Report Problem
 POST {{mobileBaseUrl}}/passengers/report-problem
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_customer}}
 Content-Type: application/json
 
 {
-  "description": "Issue with the app"
+  "message": "Issue with the app"
 }
 
 ###########################################
@@ -763,7 +763,7 @@ GET {{mobileBaseUrl}}/admin/drivers
 Authorization: Bearer {{token}}
 
 ### 88. Validate Driver
-POST {{mobileBaseUrl}}/admin/drivers/{{driverId}}/validate
+PATCH {{mobileBaseUrl}}/admin/drivers/{{driverId}}/validate
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -772,7 +772,7 @@ Content-Type: application/json
 }
 
 ### 89. Suspend Driver
-POST {{mobileBaseUrl}}/admin/drivers/{{driverId}}/suspend
+PATCH {{mobileBaseUrl}}/admin/drivers/{{driverId}}/suspend
 Authorization: Bearer {{token}}
 Content-Type: application/json
 

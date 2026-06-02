@@ -60,7 +60,7 @@ class PassengerProfileView(APIView):
             403: OpenApiResponse(description='Not a customer')
         }
     )
-    def put(self, request):
+    def patch(self, request):
         user = request.user
         
         if user.role != 'CUSTOMER':

@@ -440,7 +440,7 @@ class ProfileView(generics.RetrieveUpdateAPIView):
         description='Modifier les informations du profil utilisateur',
         responses={200: UserCompleteSerializer}
     )
-    def put(self, request, *args, **kwargs):
+    def patch(self, request, *args, **kwargs):
         serializer = self.get_serializer(request.user, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
