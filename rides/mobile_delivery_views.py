@@ -95,12 +95,7 @@ class MobileDeliveryDetailView(APIView):
 class MobileDeliveryAcceptView(MobileDeliveryDetailView):
     serializer_class = DeliverySerializer
 
-    @extend_schema(
-        tags=['Mobile Delivery'],
-        summary='Accept a delivery request',
-        responses={200: OpenApiResponse(description='Delivery accepted')}
-    )
-    def post(self, request, delivery_id):
+    def accept_delivery(self, request, delivery_id):
         if request.user.role != 'DRIVER':
             return Response({'error': 'Only drivers can accept deliveries'}, status=status.HTTP_403_FORBIDDEN)
 
@@ -127,16 +122,27 @@ class MobileDeliveryAcceptView(MobileDeliveryDetailView):
 
         return Response({'message': 'Delivery accepted', 'delivery': DeliverySerializer(delivery).data})
 
+    @extend_schema(
+        tags=['Mobile Delivery'],
+        summary='Accept a delivery request',
+        responses={200: OpenApiResponse(description='Delivery accepted')}
+    )
+    def post(self, request, delivery_id):
+        return self.accept_delivery(request, delivery_id)
+
+    @extend_schema(
+        tags=['Mobile Delivery'],
+        summary='Accept a delivery request',
+        responses={200: OpenApiResponse(description='Delivery accepted')}
+    )
+    def patch(self, request, delivery_id):
+        return self.accept_delivery(request, delivery_id)
+
 
 class MobileDeliveryConfirmPickupView(MobileDeliveryDetailView):
     serializer_class = DeliverySerializer
 
-    @extend_schema(
-        tags=['Mobile Delivery'],
-        summary='Confirm pickup by customer',
-        responses={200: OpenApiResponse(description='Pickup confirmed')}
-    )
-    def post(self, request, delivery_id):
+    def confirm_pickup(self, request, delivery_id):
         delivery, error = self.get_delivery(request, delivery_id)
         if error:
             return error
@@ -157,16 +163,27 @@ class MobileDeliveryConfirmPickupView(MobileDeliveryDetailView):
 
         return Response({'message': 'Pickup confirmed', 'delivery': DeliverySerializer(delivery).data})
 
+    @extend_schema(
+        tags=['Mobile Delivery'],
+        summary='Confirm pickup by customer',
+        responses={200: OpenApiResponse(description='Pickup confirmed')}
+    )
+    def post(self, request, delivery_id):
+        return self.confirm_pickup(request, delivery_id)
+
+    @extend_schema(
+        tags=['Mobile Delivery'],
+        summary='Confirm pickup by customer',
+        responses={200: OpenApiResponse(description='Pickup confirmed')}
+    )
+    def patch(self, request, delivery_id):
+        return self.confirm_pickup(request, delivery_id)
+
 
 class MobileDeliverySignalDepositView(MobileDeliveryDetailView):
     serializer_class = DeliverySerializer
 
-    @extend_schema(
-        tags=['Mobile Delivery'],
-        summary='Signal deposit by driver',
-        responses={200: OpenApiResponse(description='Deposit signaled')}
-    )
-    def post(self, request, delivery_id):
+    def signal_deposit(self, request, delivery_id):
         delivery, error = self.get_delivery(request, delivery_id)
         if error:
             return error
@@ -186,16 +203,27 @@ class MobileDeliverySignalDepositView(MobileDeliveryDetailView):
 
         return Response({'message': 'Deposit signaled', 'delivery': DeliverySerializer(delivery).data})
 
+    @extend_schema(
+        tags=['Mobile Delivery'],
+        summary='Signal deposit by driver',
+        responses={200: OpenApiResponse(description='Deposit signaled')}
+    )
+    def post(self, request, delivery_id):
+        return self.signal_deposit(request, delivery_id)
+
+    @extend_schema(
+        tags=['Mobile Delivery'],
+        summary='Signal deposit by driver',
+        responses={200: OpenApiResponse(description='Deposit signaled')}
+    )
+    def patch(self, request, delivery_id):
+        return self.signal_deposit(request, delivery_id)
+
 
 class MobileDeliveryConfirmDepositView(MobileDeliveryDetailView):
     serializer_class = DeliverySerializer
 
-    @extend_schema(
-        tags=['Mobile Delivery'],
-        summary='Confirm deposit/delivery by customer',
-        responses={200: OpenApiResponse(description='Deposit confirmed')}
-    )
-    def post(self, request, delivery_id):
+    def confirm_deposit(self, request, delivery_id):
         delivery, error = self.get_delivery(request, delivery_id)
         if error:
             return error
@@ -230,6 +258,22 @@ class MobileDeliveryConfirmDepositView(MobileDeliveryDetailView):
             'payment_id': payment.id,
             'amount': str(payment.amount)
         })
+
+    @extend_schema(
+        tags=['Mobile Delivery'],
+        summary='Confirm deposit/delivery by customer',
+        responses={200: OpenApiResponse(description='Deposit confirmed')}
+    )
+    def post(self, request, delivery_id):
+        return self.confirm_deposit(request, delivery_id)
+
+    @extend_schema(
+        tags=['Mobile Delivery'],
+        summary='Confirm deposit/delivery by customer',
+        responses={200: OpenApiResponse(description='Deposit confirmed')}
+    )
+    def patch(self, request, delivery_id):
+        return self.confirm_deposit(request, delivery_id)
 
 
 class MobileDeliveryTrackingView(MobileDeliveryDetailView):

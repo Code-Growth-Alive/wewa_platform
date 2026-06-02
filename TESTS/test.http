@@ -381,7 +381,8 @@ Content-Type: application/json
 
 {
   "ride_id": {{rideId}},
-  "code": "0000"
+  "code": "4444",
+  "action": "pickup"
 }
 
 ### 35. Driver Activities
@@ -406,6 +407,10 @@ Authorization: Bearer {{token_customer}}
 
 ### 39. Passenger Activities
 GET {{mobileBaseUrl}}/passengers/activities
+Authorization: Bearer {{token_customer}}
+
+###
+GET {{baseUrl}}/notifications/
 Authorization: Bearer {{token_customer}}
 
 ### 40. Passenger Statistics
@@ -496,10 +501,10 @@ Authorization: Bearer {{token_owner}}
 Content-Type: application/json
 
 {
-  "license_plate": "ABC123",
   "brand": "Honda",
   "color": "Red",
-  "model": "CB300"
+  "model": "CB300",
+  "plate_number": "ABC144423"
 }
 
 ### 51. List My Motorcycles
@@ -559,7 +564,7 @@ Content-Type: application/json
 
 ### 58. Start Ride
 POST {{mobileBaseUrl}}/rides/start
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_driver}}
 Content-Type: application/json
 
 {
@@ -568,7 +573,7 @@ Content-Type: application/json
 
 ### 59. Complete Ride
 POST {{mobileBaseUrl}}/rides/complete
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_driver}}
 Content-Type: application/json
 
 {
@@ -581,11 +586,11 @@ Authorization: Bearer {{token_customer}}
 
 ### 61. Active Ride
 GET {{mobileBaseUrl}}/rides/active
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_customer}}
 
 ### 62. Driver Arrived
 POST {{mobileBaseUrl}}/rides/driver-arrived
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_driver}}
 Content-Type: application/json
 
 {
@@ -598,37 +603,41 @@ Content-Type: application/json
 
 ### 63. Create Delivery
 POST {{mobileBaseUrl}}/deliveries/create
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_customer}}
 Content-Type: application/json
 
 {
-  "pickup_latitude": -4.3215,
-  "pickup_longitude": 15.3136,
-  "dropoff_latitude": -4.3400,
-  "dropoff_longitude": 15.3300,
-  "package_description": "Documents",
-  "estimated_weight": 1.5
+  "pickup_point": {
+    "latitude": -4.3215,
+    "longitude": 15.3136
+  },
+  "delivery_point": {
+    "latitude": -4.3400,
+    "longitude": 15.3300
+  },
+  "recipient_name": "John Doe",
+  "recipient_phone": "+243901234567"
 }
 
 ### 64. Get Delivery Detail
 GET {{mobileBaseUrl}}/deliveries/{{deliveryId}}
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_driver}}
 
 ### 65. Accept Delivery
 PATCH {{mobileBaseUrl}}/deliveries/{{deliveryId}}/accept
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_driver}}
 
 ### 66. Confirm Pickup
 PATCH {{mobileBaseUrl}}/deliveries/{{deliveryId}}/confirm-pickup
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_customer}}
 
 ### 67. Signal Deposit
 PATCH {{mobileBaseUrl}}/deliveries/{{deliveryId}}/signal-deposit
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_driver}}
 
 ### 68. Confirm Deposit
 PATCH {{mobileBaseUrl}}/deliveries/{{deliveryId}}/confirm-deposit
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_customer}}
 Content-Type: application/json
 
 {
@@ -637,7 +646,7 @@ Content-Type: application/json
 
 ### 69. Track Delivery
 GET {{mobileBaseUrl}}/deliveries/{{deliveryId}}/tracking
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_customer}}
 
 ###########################################
 # MOBILE PRICING
@@ -653,13 +662,13 @@ Authorization: Bearer {{token}}
 
 ### 71. Create Payment
 POST {{mobileBaseUrl}}/payments/create
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_customer}}
 Content-Type: application/json
 
 {
   "ride_id": {{rideId}},
   "amount": 5000,
-  "method": "CASH",
+  "method": "MOBILE_MONEY",
   "phone": "243901234567"
 }
 
@@ -674,11 +683,13 @@ Content-Type: application/json
 
 ### 73. Confirm Payment
 POST {{mobileBaseUrl}}/payments/confirm
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_customer}}
 Content-Type: application/json
 
 {
-  "payment_id": {{paymentId}}
+  "ride_id": {{rideId}},
+  "payment_method": "MOBILE_MONEY",
+  "amount": 5000
 }
 
 ###########################################
@@ -852,12 +863,13 @@ Authorization: Bearer {{token}}
 
 ### 105. Create Cotation
 POST {{baseUrl}}/cotations
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_customer}}
 Content-Type: application/json
 
 {
   "ride_id": {{rideId}},
-  "amount": 5000
+  "score": 4,
+  "comment": "Good ride, but driver was a bit late."
 }
 
 ### 106. Generate Archive
