@@ -121,11 +121,11 @@ urlpatterns = [
     path('drivers/activities', MobileDriverActivitiesView.as_view(), name='mobile-driver-activities'),
     path('drivers/revenues', MobileDriverRevenuesView.as_view(), name='mobile-driver-revenues'),
     path('drivers/<int:driver_id>/profile', DriverProfilePatchView.as_view(), name='mobile-driver-profile-patch'),
-    path('owners/search', OwnerSearchView.as_view(), name='mobile-owner-search'),
-    path('affiliations', AffiliationCreateView.as_view(), name='mobile-affiliation-create'),
-    path('affiliations/<int:affiliation_id>', AffiliationDeleteView.as_view(), name='mobile-affiliation-delete'),
-    path('affiliations/<int:affiliation_id>/respond', AffiliationRespondView.as_view(), name='mobile-affiliation-respond'),
-    path('affiliations/<int:affiliation_id>/assign-moto', AffiliationAssignMotoView.as_view(), name='mobile-affiliation-assign-moto'),
+    path('drivers/owners/search', OwnerSearchView.as_view(), name='mobile-owner-search'),
+    path('drivers/affiliations', AffiliationCreateView.as_view(), name='mobile-affiliation-create'),
+    path('drivers/affiliations/<int:affiliation_id>', AffiliationDeleteView.as_view(), name='mobile-affiliation-delete'),
+    path('drivers/affiliations/<int:affiliation_id>/respond', AffiliationRespondView.as_view(), name='mobile-affiliation-respond'),
+    path('drivers/affiliations/<int:affiliation_id>/assign-moto', AffiliationAssignMotoView.as_view(), name='mobile-affiliation-assign-moto'),
     
     # Mobile Rides Endpoints
     path('rides/create', MobileRideCreateView.as_view(), name='mobile-ride-create'),

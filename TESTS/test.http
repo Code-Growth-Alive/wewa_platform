@@ -20,10 +20,10 @@ POST {{baseUrl}}/auth/register/
 Content-Type: application/json
 
 {
-  "username": "Destin",
-  "phone": "+243983728624",
+  "username": "John",
+  "phone": "+243983528624",
   "password": "test1234",
-  "role": "CUSTOMER",
+  "role": "DRIVER",
   "password_confirm": "test1234",
   "national_id": "2234587890"
 }
@@ -273,8 +273,22 @@ Authorization: Bearer {{token}}
 # OWNER & DRIVER AFFILIATION
 ###########################################
 
+### 15.1 Register driver
+POST {{baseUrl}}/auth/register/
+Content-Type: application/json
+
+{
+  "username": "Owner",
+  "phone": "+243981234567",
+  "password": "test1234",
+  "password_confirm": "test1234",
+  "national_id": "9872543210",
+  "role": "OWNER",
+  "email": "biringaninedestin@gmail.com"
+}
+
 ### 16. Search Owners by Phone
-GET {{baseUrl}}/drivers/owners/search?phone=243901234567
+GET {{baseUrl}}/drivers/owners/search?phone=243981234567
 Authorization: Bearer {{token}}
 
 ### 17. Create Affiliation Request (Driver → Owner)
