@@ -20,7 +20,7 @@ POST {{baseUrl}}/auth/register/
 Content-Type: application/json
 
 {
-  "username": "Genesis",
+  "username": "Destin",
   "phone": "+243983728624",
   "password": "test1234",
   "role": "CUSTOMER",
