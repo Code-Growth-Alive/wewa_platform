@@ -4,7 +4,10 @@
 
 @baseUrl = http://localhost:8000/api
 @mobileBaseUrl = http://localhost:8000/api/mobile
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxODExOTc0MDk5LCJpYXQiOjE3ODA0MzgwOTksImp0aSI6IjVhMGMyYjZjZmU4OTQ2ZWRiZTA5MDY1YTFlNWZlNDAwIiwidXNlcl9pZCI6IjE1In0.BBBZoWkJiUasyrecvKl8Vz7UhlkNttEiPEPCkLXZNdc
+@token_driver = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxODExOTc0MDk5LCJpYXQiOjE3ODA0MzgwOTksImp0aSI6IjVhMGMyYjZjZmU4OTQ2ZWRiZTA5MDY1YTFlNWZlNDAwIiwidXNlcl9pZCI6IjE1In0.BBBZoWkJiUasyrecvKl8Vz7UhlkNttEiPEPCkLXZNdc
+@token_owner = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxODExOTc2MDg5LCJpYXQiOjE3ODA0NDAwODksImp0aSI6ImM2MThiNGQxMGQ1OTQ1ZDk4NjU4OWNlNjAyZDhmNGNiIiwidXNlcl9pZCI6IjUifQ.m3mh7FtGprF8Q6bcYdz-JpqCv3papk2XTesM9QS0NvU
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxODExOTc2MDg5LCJpYXQiOjE3ODA0NDAwODksImp0aSI6ImM2MThiNGQxMGQ1OTQ1ZDk4NjU4OWNlNjAyZDhmNGNiIiwidXNlcl9pZCI6IjUifQ.m3mh7FtGprF8Q6bcYdz-JpqCv3papk2XTesM9QS0NvU
+
 @customerId = 1
 @driverId = 1
 @AdminId = 3
@@ -96,8 +99,8 @@ POST {{baseUrl}}/auth/login/
 Content-Type: application/json
 
 {
-  "login": "+243983728624",
-  "password": "admin1234"
+  "login": "biringaninedestin@gmail.com",
+  "password": "test1234"
 }
 
 ### 7.2. Admin Login - Wrong password
@@ -304,7 +307,7 @@ Content-Type: application/json
 
 ### 18. List Affiliation Requests (for Owner)
 GET {{baseUrl}}/drivers/affiliations/?status=pending
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_owner}}
 
 ### 19. Respond to Affiliation (Accept/Reject)
 PATCH {{baseUrl}}/drivers/affiliations/1/respond/
