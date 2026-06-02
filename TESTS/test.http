@@ -372,11 +372,22 @@ Authorization: Bearer {{token}}
 
 ###########################################
 # RIDE MANAGEMENT
+
+POST {{mobileBaseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "login": "+243983728624",
+  "password": "test1234"
+}
+
+@token_customer = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxODExOTc3NDg5LCJpYXQiOjE3ODA0NDE0OTAsImp0aSI6ImI5ZGQ5MzNiZjM0ZjRmOTVhNWQ0OTlmZGVmNTJlMGJlIiwidXNlcl9pZCI6IjEifQ.pw1b_ZkBRROJA9ftP1XZc0oMzXRxalKsK7KqYNzs8Fc
+
 ###########################################
 
 ### 26. Create Ride Request (Customer)
 POST {{mobileBaseUrl}}/rides/
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_customer}}
 Content-Type: application/json
 
 {
