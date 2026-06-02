@@ -1,4 +1,4 @@
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -99,11 +99,21 @@ class AffiliationCreateView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        relation, created = OwnerDriverRelation.objects.get_or_create(
-            owner=owner,
-            driver=driver,
-            defaults={'accepted': False}
-        )
+        try:
+            with transaction.atomic():
+                relation, created = OwnerDriverRelation.objects.get_or_create(
+                    owner=owner,
+                    driver=driver,
+                    defaults={'accepted': False}
+                )
+        except IntegrityError:
+            relation = get_object_or_404(
+                OwnerDriverRelation,
+                owner=owner,
+                driver=driver
+            )
+            created = False
+
         if not created:
             message = 'Affiliation request already pending'
             if relation.accepted:

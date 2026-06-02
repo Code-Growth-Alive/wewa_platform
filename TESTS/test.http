@@ -294,7 +294,7 @@ GET {{mobileBaseUrl}}/owners/search?phone=+243981234567
 Authorization: Bearer {{token}}
 
 ### 17. Create Affiliation Request (Driver → Owner)
-POST {{baseUrl}}/drivers/affiliations/
+POST {{mobileBaseUrl}}/drivers/affiliations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
