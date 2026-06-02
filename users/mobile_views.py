@@ -150,7 +150,9 @@ class MobileLoginView(APIView):
         
         user = serializer.validated_data['user']
 
-        if getattr(settings, 'BYPASS_OTP', False):
+        bypass = getattr(settings, 'BYPASS_OTP', False)
+        print(f'[MobileLoginView] BYPASS_OTP = {bypass} (type: {type(bypass).__name__})')
+        if bypass:
             return Response(build_auth_payload(
                 user,
                 'Login successful. OTP bypass is enabled for this environment.'

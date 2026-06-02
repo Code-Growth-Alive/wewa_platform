@@ -4,8 +4,7 @@
 
 @baseUrl = http://localhost:8000/api
 @mobileBaseUrl = http://localhost:8000/api/mobile
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxODExOTQ5MDYyLCJpYXQiOjE3ODA0MTMwNjIsImp0aSI6ImNiYzIxNGQyNzg0OTQ3Yjk4YWU4YTNiMTY5YzA2ZTU0IiwidXNlcl9pZCI6IjEifQ.ToXlIe3C3V_lgMjEd-NjliJpueUKr67MgieLkAPYyaM
-@userId = 1
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoicmVmcmVzaCIsImV4cCI6MTgxMTk1MTUzOSwiaWF0IjoxNzgwNDE1NTM5LCJqdGkiOiJlNjZkNjM1NDYwNjA0ZGIxYTg5YjNiZThiNmJjOTEwMiIsInVzZXJfaWQiOiIxIn0.9-KgjzCr_xsevroiEE_v59rOw4PEaSDuQS_Ebb-ETU0
 @customerId = 1
 @driverId = 1
 @rideId = 1
@@ -30,6 +29,15 @@ Content-Type: application/json
 
 ### 2. Login - Get OTP
 POST {{mobileBaseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "login": "+243983728624",
+  "password": "test1234"
+}
+
+### 2.0 Login baseurl
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
