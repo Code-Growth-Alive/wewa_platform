@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -10,34 +11,54 @@ from .serializers import DriverProfileSerializer, OwnerDriverRelationSerializer,
 from motorcycles.models import Motorcycle
 from notifications.tasks import send_notification_async
 
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter
 
 class OwnerSearchView(APIView):
     permission_classes = [IsAuthenticated]
-    serializer_class = OwnerSearchSerializer
 
     @extend_schema(
-        tags=['Affiliation'],
-        summary='Search owner by phone',
-        responses={200: OwnerSearchSerializer(many=True)}
+        tags=["Affiliation"],
+        summary="Search owner by phone number",
+        parameters=[
+            OpenApiParameter(
+                name="phone",
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.QUERY,
+                required=True,
+                description="Owner phone number (with or without leading '+').",
+            )
+        ],
+        responses={200: OwnerSearchSerializer(many=True)},
     )
     def get(self, request):
-        phone = request.query_params.get('phone')
+        phone = request.query_params.get("phone")
+
         if not phone:
             return Response(
-                {'error': 'phone query parameter is required'},
-                status=status.HTTP_400_BAD_REQUEST
+                {"detail": "The 'phone' query parameter is required."},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
-        owners = Owner.objects.select_related('user').filter(user__phone=f'+{phone}')
-        if not owners.exists():
+        # Normalize phone number
+        phone = phone.strip()
+        if not phone.startswith("+"):
+            phone = f"+{phone}"
+
+        owner = get_object_or_404(
+            Owner.objects.select_related("user"),
+            user__phone=phone
+        )
+
+        if not owner:
             return Response(
-                {'error': f'No owner found for this phone number: {phone}'},
-                status=status.HTTP_404_NOT_FOUND
+                {"detail": f"No owner found with phone number {phone}."},
+                status=status.HTTP_404_NOT_FOUND,
             )
 
-        serializer = OwnerSearchSerializer(owners, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        serializer = OwnerSearchSerializer(owner)
 
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 class AffiliationCreateView(APIView):
     permission_classes = [IsAuthenticated]
