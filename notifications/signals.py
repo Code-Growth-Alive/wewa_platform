@@ -11,8 +11,8 @@ def create_notification_on_new_message(sender, instance, created, **kwargs):
     """
     # Only create notification for new messages
     if created:
-        # Get sender name/email for notification
-        sender_name = instance.sender.email.split('@')[0].title()
+        sender_user = instance.sender
+        sender_name = sender_user.username if sender_user.username else sender_user.email
         
         # Create preview of message (first 50 chars)
         message_preview = instance.content[:50]
