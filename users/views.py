@@ -280,6 +280,15 @@ class ForgotPasswordView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
         
+        if getattr(settings, 'BYPASS_OTP', False):
+            return Response({
+                'message': 'OTP bypassed for this environment.',
+                'user_id': user.id,
+                'expires_in': 600,
+                'reset_token': create_password_reset_token(user),
+                'token_expires_in': 900
+            }, status=status.HTTP_200_OK)
+
         # Generate 6-digit OTP
         otp = str(random.randint(100000, 999999))
         
@@ -334,14 +343,17 @@ class VerifyOTPView(APIView):
         user_id = serializer.validated_data['user_id']
         otp = serializer.validated_data['otp']
         
-        cache_key = f'password_reset_otp_{user_id}'
-        cached_otp = cache.get(cache_key)
-        
-        if not cached_otp or cached_otp != otp:
-            return Response(
-                {'error': 'Invalid or expired OTP'}, 
-                status=status.HTTP_400_BAD_REQUEST
-            )
+        if not getattr(settings, 'BYPASS_OTP', False):
+            cache_key = f'password_reset_otp_{user_id}'
+            cached_otp = cache.get(cache_key)
+            
+            if not cached_otp or cached_otp != otp:
+                return Response(
+                    {'error': 'Invalid or expired OTP'}, 
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            # Delete OTP after successful verification
+            cache.delete(cache_key)
         
         try:
             user = User.objects.get(id=user_id)
@@ -352,9 +364,6 @@ class VerifyOTPView(APIView):
             )
 
         reset_token = create_password_reset_token(user)
-        
-        # Delete OTP
-        cache.delete(cache_key)
         
         return Response({
             'message': 'OTP verified successfully',

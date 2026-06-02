@@ -262,6 +262,15 @@ class MobileForgotPasswordView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
         
+        if getattr(settings, 'BYPASS_OTP', False):
+            return Response({
+                'message': 'OTP bypassed for this environment.',
+                'user_id': user.id,
+                'expires_in': 600,
+                'reset_token': create_password_reset_token(user),
+                'token_expires_in': 900
+            }, status=status.HTTP_200_OK)
+
         # Generate OTP for password reset
         success, otp = send_password_reset_otp(user)
         reset_token = create_password_reset_token(user)
@@ -347,7 +356,7 @@ class MobileResetPasswordView(APIView):
                     {'error': 'Invalid or expired reset token'},
                     status=status.HTTP_400_BAD_REQUEST
                 )
-        elif not verify_otp(user_id, otp, purpose='password_reset'):
+        elif not getattr(settings, 'BYPASS_OTP', False) and not verify_otp(user_id, otp, purpose='password_reset'):
             return Response(
                 {'error': 'Invalid or expired OTP'},
                 status=status.HTTP_400_BAD_REQUEST
