@@ -124,7 +124,7 @@ urlpatterns = [
     path('owner/affiliations/<int:affiliation_id>/respond', AffiliationRespondView.as_view(), name='web-affiliation-respond'),
     path('owner/affiliations/<int:affiliation_id>/assign-moto', AffiliationAssignMotoView.as_view(), name='web-affiliation-assign-moto'),
     path('owner/profile/', owner_profile, name='web-owner-profile'),
-    path('owner/affiliations', OwnerAffiliationListView.as_view(), name='web-owner-affiliations'),
+    path('owner/affiliations/', OwnerAffiliationListView.as_view(), name='web-owner-affiliations'),
     
     # Dashboard & Analytics
     path('payments/create', MobilePaymentCreateView.as_view(), name='web-payment-create'),

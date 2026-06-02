@@ -306,12 +306,16 @@ Content-Type: application/json
 }
 
 ### 18. List Affiliation Requests (for Owner)
-GET {{baseUrl}}/drivers/affiliations/?status=pending
+GET {{baseUrl}}/owner/affiliations/
+Authorization: Bearer {{token_owner}}
+
+### 18b. List Pending Affiliation Requests (for Owner)
+GET {{baseUrl}}/owner/affiliations/?accepted=false
 Authorization: Bearer {{token_owner}}
 
 ### 19. Respond to Affiliation (Accept/Reject)
 PATCH {{baseUrl}}/drivers/affiliations/1/respond/
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_owner}}
 Content-Type: application/json
 
 {
@@ -319,17 +323,17 @@ Content-Type: application/json
 }
 
 ### 20. Assign Motorcycle to Driver
-PATCH {{baseUrl}}/drivers/affiliations/1/assign-motorcycle/
-Authorization: Bearer {{token}}
+PATCH {{baseUrl}}/drivers/affiliations/1/assign-moto/
+Authorization: Bearer {{token_owner}}
 Content-Type: application/json
 
 {
-  "motorcycle_id": 5
+  "moto_id": 5
 }
 
 ### 21. Remove Affiliation
 DELETE {{baseUrl}}/drivers/affiliations/1/
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_owner}}
 
 ###########################################
 # MOTORCYCLE MANAGEMENT
