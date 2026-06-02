@@ -4,7 +4,7 @@
 
 @baseUrl = http://localhost:8000/api
 @mobileBaseUrl = http://localhost:8000/api/mobile
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxODExOTUzMDgwLCJpYXQiOjE3ODA0MTcwODEsImp0aSI6ImM4MWNhYzkwMzcyNTQzYmI4YWFiZTYwZmNjZmI4MmFjIiwidXNlcl9pZCI6IjMifQ.gOpGjOATVszaUk-9MC63rUotsr8f3nb27lDTA2WUdnw
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxODExOTU3MzQ3LCJpYXQiOjE3ODA0MjEzNDcsImp0aSI6Ijg1ZmIyM2JjNDFjODQ4OGU4Y2E3ZTkzYmFlY2Q1ZDcyIiwidXNlcl9pZCI6IjIifQ.K1w6iPRniEdzHAfamI0NQZYQwFE-2yCn1byCmJugglg
 @customerId = 1
 @driverId = 1
 @AdminId = 3
@@ -104,7 +104,7 @@ Content-Type: application/json
 
 {
   "login": "admin@example.com",
-  "password": "wrongpassword"
+  "password": "test1234"
 }
 
 ### 7.3. Admin Login - Wrong role (CUSTOMER not allowed)
@@ -121,8 +121,8 @@ POST {{baseUrl}}/auth/login/
 Content-Type: application/json
 
 {
-  "email": "admin@example.com",
-  "password": "wrongpassword"
+  "login": "admin@example.com",
+  "password": "123456789"
 }
 
 ### 7.2. Admin Login - Wrong role (CUSTOMER not allowed)
@@ -130,7 +130,7 @@ POST {{baseUrl}}/auth/login/
 Content-Type: application/json
 
 {
-  "email": "customer@example.com",
+  "login": "customer@example.com",
   "password": "test1234"
 }
 
@@ -164,9 +164,9 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "old_password": "admin1234",
-  "new_password": "NewAdminPass123!",
-  "new_password_confirm": "NewAdminPass123!"
+  "old_password": "test1234",
+  "new_password": "123456789",
+  "new_password_confirm": "123456789"
 }
 
 ### 10.1. Admin Change Password - Wrong old password
@@ -239,11 +239,11 @@ Content-Type: application/json
 ###########################################
 
 ### 12. Get Current User Profile
-GET {{baseUrl}}/users/me/
+GET {{baseUrl}}/profile/
 Authorization: Bearer {{token}}
 
 ### 13. Update User Profile
-PATCH {{baseUrl}}/users/{{AdminId}}/
+PATCH {{baseUrl}}/profile/
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
