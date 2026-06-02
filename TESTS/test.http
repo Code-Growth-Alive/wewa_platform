@@ -4,7 +4,7 @@
 
 @baseUrl = http://localhost:8000/api
 @mobileBaseUrl = http://localhost:8000/api/mobile
-@token = 
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxODExOTQ5MDYyLCJpYXQiOjE3ODA0MTMwNjIsImp0aSI6ImNiYzIxNGQyNzg0OTQ3Yjk4YWU4YTNiMTY5YzA2ZTU0IiwidXNlcl9pZCI6IjEifQ.ToXlIe3C3V_lgMjEd-NjliJpueUKr67MgieLkAPYyaM
 @userId = 1
 @customerId = 1
 @driverId = 1
