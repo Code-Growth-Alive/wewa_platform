@@ -81,17 +81,18 @@ class MobileDriverMeView(APIView):
 
 class MobileDriverMeUpdateView(APIView):
     """
-    Update current driver profile
+    Partial update current driver profile
     """
     permission_classes = [IsAuthenticated]
     parser_classes = [JSONParser]
     
     @extend_schema(
         summary="Update Driver Profile",
-        description="Update current authenticated driver's profile information",
+        description="Partial update of the authenticated driver's profile information.",
         request=inline_serializer(
             name='DriverMeUpdateRequest',
             fields={
+                'email': serializers.EmailField(required=False),
                 'plate_number': serializers.CharField(required=False),
                 'is_self_managed': serializers.BooleanField(required=False),
                 'own_motorcycle_brand': serializers.CharField(required=False, allow_null=True),
@@ -104,8 +105,7 @@ class MobileDriverMeUpdateView(APIView):
         },
         tags=["Mobile - Drivers"]
     )
-    def put(self, request):
-        # Check if user is a driver
+    def patch(self, request):
         if request.user.role != 'DRIVER':
             return Response(
                 {"error": "Only drivers can access this endpoint"},
@@ -115,7 +115,10 @@ class MobileDriverMeUpdateView(APIView):
         try:
             driver = request.user.driver_profile
             
-            # Update allowed fields
+            if 'email' in request.data:
+                request.user.email = request.data['email']
+                request.user.save(update_fields=['email'])
+            
             allowed_fields = ['plate_number', 'is_self_managed', 'own_motorcycle_brand', 'own_motorcycle_color']
             for field in allowed_fields:
                 if field in request.data:

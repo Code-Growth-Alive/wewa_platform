@@ -324,8 +324,7 @@ Authorization: Bearer {{token_driver}}
 Content-Type: application/json
 
 {
-  "plate_number": "ABC123",
-  "driver_license": "DL173456"
+  "driver_license": "DL1730456"
 }
 
 ###########################################

@@ -1592,35 +1592,26 @@ def update_location(request):
 @extend_schema(
     tags=['Driver - Location & Availability'],
     summary='Changer la disponibilité',
-    description='Active ou désactive la disponibilité du chauffeur.',
-    request=DriverAvailabilitySerializer,
-    examples=[
-        OpenApiExample(
-            'Set Available',
-            value={"is_available": True}
-        )
-    ],
+    description='Bascule la disponibilité du chauffeur (disponible ↔ indisponible).',
+    request=None,
     responses={200: OpenApiResponse(description='Disponibilité mise à jour')}
 )
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def toggle_availability(request):
-    """Changer la disponibilité du chauffeur"""
+    """Basculer la disponibilité du chauffeur"""
     if request.user.role != 'DRIVER':
         return Response(
             {"error": "Seuls les chauffeurs peuvent changer leur disponibilité"},
             status=status.HTTP_403_FORBIDDEN
         )
-    
-    serializer = DriverAvailabilitySerializer(data=request.data)
-    serializer.is_valid(raise_exception=True)
-    
+
     driver = Driver.objects.get(user=request.user)
-    driver.is_available = serializer.validated_data['is_available']
+    driver.is_available = not driver.is_available
     driver.save()
-    
+
     status_text = "disponible" if driver.is_available else "indisponible"
-    
+
     return Response({
         "message": f"Vous êtes maintenant {status_text}",
         "is_available": driver.is_available
