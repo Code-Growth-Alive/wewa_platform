@@ -12,7 +12,7 @@ from motorcycles.models import Motorcycle
 from notifications.tasks import send_notification_async
 
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import OpenApiParameter
+from drf_spectacular.utils import OpenApiParameter, OpenApiExample
 
 class OwnerSearchView(APIView):
     permission_classes = [IsAuthenticated]
@@ -62,77 +62,97 @@ class OwnerSearchView(APIView):
 
 class AffiliationCreateView(APIView):
     permission_classes = [IsAuthenticated]
-    serializer_class = OwnerDriverRelationSerializer
 
     @extend_schema(
-        tags=['Affiliation'],
-        summary='Create affiliation request',
-        responses={201: OwnerDriverRelationSerializer}
+        tags=["Affiliation"],
+        summary="Create an affiliation request",
+        request={
+            "application/json": {
+                "type": "object",
+                "properties": {
+                    "owner_id": {"type": "integer"}
+                },
+                "required": ["owner_id"],
+            }
+        },
+        responses={
+            201: OwnerDriverRelationSerializer,
+        },
+        examples=[
+            OpenApiExample(
+                "Request Example",
+                value={"owner_id": 1},
+                request_only=True,
+            )
+        ],
     )
     def post(self, request):
-        if request.user.role != 'DRIVER':
+        if request.user.role != "DRIVER":
             return Response(
-                {'error': 'Only drivers can request an affiliation'},
-                status=status.HTTP_403_FORBIDDEN
+                {"detail": "Only drivers can request an affiliation."},
+                status=status.HTTP_403_FORBIDDEN,
             )
 
-        owner_id = request.data.get('owner_id')
+        owner_id = request.data.get("owner_id")
         if not owner_id:
             return Response(
-                {'error': 'owner_id is required'},
-                status=status.HTTP_400_BAD_REQUEST
+                {"detail": "owner_id is required."},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
-        try:
-            driver = request.user.driver_profile
-        except Exception:
+        driver = getattr(request.user, "driver_profile", None)
+        if driver is None:
             return Response(
-                {'error': 'Driver profile not found'},
-                status=status.HTTP_404_NOT_FOUND
+                {"detail": "Driver profile not found."},
+                status=status.HTTP_404_NOT_FOUND,
             )
 
-        try:
-            owner = Owner.objects.select_related('user').get(id=owner_id)
-        except Owner.DoesNotExist:
+        owner = Owner.objects.select_related("user").filter(
+            pk=owner_id
+        ).first()
+
+        if owner is None:
             return Response(
-                {'error': 'Owner not found'},
-                status=status.HTTP_404_NOT_FOUND
+                {"detail": "Owner not found."},
+                status=status.HTTP_404_NOT_FOUND,
             )
 
-        try:
-            with transaction.atomic():
-                relation, created = OwnerDriverRelation.objects.get_or_create(
-                    owner=owner,
-                    driver=driver,
-                    defaults={'accepted': False}
-                )
-        except IntegrityError:
-            relation = get_object_or_404(
-                OwnerDriverRelation,
+        with transaction.atomic():
+            relation, created = OwnerDriverRelation.objects.get_or_create(
                 owner=owner,
-                driver=driver
+                driver=driver,
+                defaults={"accepted": False},
             )
-            created = False
 
         if not created:
-            message = 'Affiliation request already pending'
-            if relation.accepted:
-                message = 'Driver is already affiliated with this owner'
-            return Response({'error': message}, status=status.HTTP_409_CONFLICT)
+            return Response(
+                {
+                    "detail": (
+                        "Driver is already affiliated with this owner."
+                        if relation.accepted
+                        else "Affiliation request already pending."
+                    )
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
 
         try:
             send_notification_async.delay(
                 owner.user.id,
-                'DRIVER_ASSIGNED',
-                'Nouvelle demande affiliation',
-                f'{driver.user.username} souhaite rejoindre votre flotte.'
+                "DRIVER_ASSIGNED",
+                "Nouvelle demande d'affiliation",
+                f"{driver.user.username} souhaite rejoindre votre flotte.",
             )
         except Exception:
+            # Optional: log the exception
             pass
 
         serializer = OwnerDriverRelationSerializer(relation)
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
+        return Response(
+            serializer.data,
+            status=status.HTTP_201_CREATED,
+        )
 
 class AffiliationRespondView(APIView):
     permission_classes = [IsAuthenticated]
