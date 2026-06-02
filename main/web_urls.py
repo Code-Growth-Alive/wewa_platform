@@ -24,6 +24,10 @@ from users.views import (
     update_location, toggle_availability, owner_profile,
     my_notifications, my_sos_alerts, my_messages, send_user_message, trigger_user_sos
 )
+from users.admin_views import (
+    AdminLoginView, AdminLogoutView,
+    AdminForgotPasswordView, AdminChangePasswordView
+)
 from users.affiliation_views import (
     AffiliationAssignMotoView,
     AffiliationCreateView,
@@ -83,13 +87,13 @@ router.register(r'history/motorcycles', MotorcycleHistoryViewSet, basename='moto
 router.register(r'history/payments', PaymentHistoryViewSet, basename='payment-history')
 
 urlpatterns = [
-    # Authentication
+    # Authentication (Admin/Owner)
     path('auth/register/', RegisterView.as_view(), name='web-register'),
-    path('auth/login/', LoginView.as_view(), name='web-login'),
-    path('auth/logout/', LogoutView.as_view(), name='web-logout'),
+    path('auth/login/', AdminLoginView.as_view(), name='web-login'),
+    path('auth/logout/', AdminLogoutView.as_view(), name='web-logout'),
     path('auth/token/refresh/', TokenRefreshView.as_view(), name='web-token-refresh'),
-    path('auth/change-password/', ChangePasswordView.as_view(), name='web-change-password'),
-    path('auth/forgot-password/', ForgotPasswordView.as_view(), name='web-forgot-password'),
+    path('auth/change-password/', AdminChangePasswordView.as_view(), name='web-change-password'),
+    path('auth/forgot-password/', AdminForgotPasswordView.as_view(), name='web-forgot-password'),
     path('auth/verify-otp/', VerifyOTPView.as_view(), name='web-verify-otp'),
     path('auth/reset-password/', ResetPasswordView.as_view(), name='web-reset-password'),
     

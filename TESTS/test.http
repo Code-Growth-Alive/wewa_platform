@@ -85,6 +85,83 @@ Content-Type: application/json
 }
 
 ###########################################
+# ADMIN/OWNER AUTHENTICATION
+###########################################
+
+### 7. Admin Login (ADMIN/OWNER only - email required)
+POST {{baseUrl}}/auth/login/
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "admin1234"
+}
+
+### 7.1. Admin Login - Wrong password
+POST {{baseUrl}}/auth/login/
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "wrongpassword"
+}
+
+### 7.2. Admin Login - Wrong role (CUSTOMER not allowed)
+POST {{baseUrl}}/auth/login/
+Content-Type: application/json
+
+{
+  "email": "customer@example.com",
+  "password": "test1234"
+}
+
+### 8. Admin Logout
+POST {{baseUrl}}/auth/logout/
+Content-Type: application/json
+
+{
+  "refresh": "your_refresh_token_here"
+}
+
+### 9. Admin Forgot Password (email required, ADMIN/OWNER only)
+POST {{baseUrl}}/auth/forgot-password/
+Content-Type: application/json
+
+{
+  "email": "admin@example.com"
+}
+
+### 9.1. Admin Forgot Password - Non-admin email (expect 403)
+POST {{baseUrl}}/auth/forgot-password/
+Content-Type: application/json
+
+{
+  "email": "customer@example.com"
+}
+
+### 10. Admin Change Password
+POST {{baseUrl}}/auth/change-password/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "old_password": "admin1234",
+  "new_password": "NewAdminPass123!",
+  "new_password_confirm": "NewAdminPass123!"
+}
+
+### 10.1. Admin Change Password - Wrong old password
+POST {{baseUrl}}/auth/change-password/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "old_password": "wrongpassword",
+  "new_password": "NewAdminPass123!",
+  "new_password_confirm": "NewAdminPass123!"
+}
+
+###########################################
 # USER & PROFILE MANAGEMENT
 ###########################################
 
