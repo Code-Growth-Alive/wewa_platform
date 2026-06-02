@@ -310,11 +310,11 @@ GET {{baseUrl}}/owner/affiliations/
 Authorization: Bearer {{token_owner}}
 
 ### 18b. List Pending Affiliation Requests (for Owner)
-GET {{baseUrl}}/owner/affiliations/?accepted=false
+GET {{baseUrl}}/owner/affiliations/?accepted=true
 Authorization: Bearer {{token_owner}}
 
 ### 19. Respond to Affiliation (Accept/Reject)
-PATCH {{baseUrl}}/drivers/affiliations/1/respond/
+PATCH {{baseUrl}}/owner/affiliations/1/respond
 Authorization: Bearer {{token_owner}}
 Content-Type: application/json
 
@@ -323,16 +323,16 @@ Content-Type: application/json
 }
 
 ### 20. Assign Motorcycle to Driver
-PATCH {{baseUrl}}/drivers/affiliations/1/assign-moto/
+PATCH {{baseUrl}}/owner/affiliations/1/assign-moto
 Authorization: Bearer {{token_owner}}
 Content-Type: application/json
 
 {
-  "moto_id": 5
+  "moto_id": 1
 }
 
 ### 21. Remove Affiliation
-DELETE {{baseUrl}}/drivers/affiliations/1/
+DELETE {{baseUrl}}/owner/affiliations/1/
 Authorization: Bearer {{token_owner}}
 
 ###########################################
@@ -341,14 +341,15 @@ Authorization: Bearer {{token_owner}}
 
 ### 22. Create Motorcycle (Owner)
 POST {{baseUrl}}/motorcycles/
-Authorization: Bearer {{token}}
+Authorization: Bearer {{token_owner}}
 Content-Type: application/json
 
 {
   "license_plate": "ABC123",
   "brand": "Honda",
   "color": "Red",
-  "model": "CB300"
+  "model": "CB300",
+  "plate_number": "123456"
 }
 
 ### 23. List My Motorcycles
@@ -356,7 +357,7 @@ GET {{baseUrl}}/motorcycles/?owner=me
 Authorization: Bearer {{token}}
 
 ### 24. Update Motorcycle
-PATCH {{baseUrl}}/motorcycles/5/
+PATCH {{baseUrl}}/motorcycles/1/
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
