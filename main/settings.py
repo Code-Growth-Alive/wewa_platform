@@ -307,7 +307,7 @@ CACHES = {
 TWILIO_ACCOUNT_SID = config('TWILIO_ACCOUNT_SID', default='')
 TWILIO_AUTH_TOKEN = config('TWILIO_AUTH_TOKEN', default='')
 TWILIO_PHONE_NUMBER = config('TWILIO_PHONE_NUMBER', default='')
-BYPASS_OTP = config('BYPASS_OTP', default=False, cast=bool)
+BYPASS_OTP = config('BYPASS_OTP', default=False, cast=lambda v: str(v).lower() in ('true', '1', 'yes'))
 SMS_NOTIFICATION_TYPES = config(
     'SMS_NOTIFICATION_TYPES',
     default='DRIVER_ARRIVED,RIDE_ACCEPTED,RIDE_CANCELLED',

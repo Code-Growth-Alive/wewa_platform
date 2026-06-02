@@ -342,7 +342,7 @@ class VerifyOTPView(APIView):
         
         user_id = serializer.validated_data['user_id']
         otp = serializer.validated_data['otp']
-        
+        print(settings.BYPASS_OTP)
         if not getattr(settings, 'BYPASS_OTP', False):
             cache_key = f'password_reset_otp_{user_id}'
             cached_otp = cache.get(cache_key)

@@ -37,6 +37,11 @@ Content-Type: application/json
   "password": "test1234"
 }
 
+
+### 2.1. Logout
+POST {{mobileBaseUrl}}/auth/logout
+
+
 ### 3. Verify OTP
 POST {{mobileBaseUrl}}/auth/verify-otp
 Content-Type: application/json
