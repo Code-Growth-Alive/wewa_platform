@@ -120,9 +120,9 @@ urlpatterns = [
     
     # Owner Management
     # NOTE: owners/search and affiliations creation are mobile-only (see mobile_urls.py)
-    path('affiliations/<int:affiliation_id>', AffiliationDeleteView.as_view(), name='web-affiliation-delete'),
-    path('affiliations/<int:affiliation_id>/respond', AffiliationRespondView.as_view(), name='web-affiliation-respond'),
-    path('affiliations/<int:affiliation_id>/assign-moto', AffiliationAssignMotoView.as_view(), name='web-affiliation-assign-moto'),
+    path('owner/affiliations/<int:affiliation_id>', AffiliationDeleteView.as_view(), name='web-affiliation-delete'),
+    path('owner/affiliations/<int:affiliation_id>/respond', AffiliationRespondView.as_view(), name='web-affiliation-respond'),
+    path('owner/affiliations/<int:affiliation_id>/assign-moto', AffiliationAssignMotoView.as_view(), name='web-affiliation-assign-moto'),
     path('owner/profile/', owner_profile, name='web-owner-profile'),
     path('owner/affiliations', OwnerAffiliationListView.as_view(), name='web-owner-affiliations'),
     
