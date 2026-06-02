@@ -2,6 +2,7 @@ from rest_framework import serializers
 from drf_spectacular.utils import extend_schema_field
 from django.contrib.auth import authenticate
 from django.db.models import Sum, Q, Count
+from django.db.utils import IntegrityError
 from .models import User, Customer, Driver, Owner, OwnerDriverRelation, Admin
 from motorcycles.models import Motorcycle
 from rides.models import Ride, Delivery
@@ -375,16 +376,22 @@ class RegisterSerializer(serializers.ModelSerializer):
             role=validated_data['role']
         )
         
-        if user.role == 'CUSTOMER':
-            Customer.objects.create(user=user, national_id=national_id, photo=photo)
-        elif user.role == 'DRIVER':
-            Driver.objects.create(user=user, national_id=national_id, 
-                                driver_license=driver_license, photo=photo)
-        elif user.role == 'OWNER':
-            Owner.objects.create(user=user, national_id=national_id, 
-                               photo=photo, company_name=company_name)
-        elif user.role == 'ADMIN':
-            Admin.objects.create(user=user)
+        try:
+            if user.role == 'CUSTOMER':
+                Customer.objects.create(user=user, national_id=national_id, photo=photo)
+            elif user.role == 'DRIVER':
+                Driver.objects.create(user=user, national_id=national_id, 
+                                    driver_license=driver_license, photo=photo)
+            elif user.role == 'OWNER':
+                Owner.objects.create(user=user, national_id=national_id, 
+                                   photo=photo, company_name=company_name)
+            elif user.role == 'ADMIN':
+                Admin.objects.create(user=user)
+        except IntegrityError:
+            user.delete()
+            raise serializers.ValidationError(
+                {'national_id': 'Ce numéro d\'identité nationale est déjà utilisé.'}
+            )
         
         return user
 
