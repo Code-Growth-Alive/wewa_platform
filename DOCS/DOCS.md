@@ -158,7 +158,6 @@ class User(AbstractBaseUser, PermissionsMixin):
     phone = CharField(unique=True)  # Phone number in format: +243... or 0...
     role = CharField(choices=ROLE_CHOICES)
     is_verified = BooleanField(default=False)
-    is_admin_verified = BooleanField(default=False)
     created_at = DateTimeField(auto_now_add=True)
 ```
 

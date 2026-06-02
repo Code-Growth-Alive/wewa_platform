@@ -13,10 +13,9 @@ class UserManager(BaseUserManager):
         if email:
             extra_fields['email'] = self.normalize_email(email)
         
-        # Set is_admin_verified to False for ADMIN role by default
         role = extra_fields.get('role')
-        if role == 'ADMIN' and 'is_admin_verified' not in extra_fields:
-            extra_fields['is_admin_verified'] = False
+        if role == 'CUSTOMER' and 'is_verified' not in extra_fields:
+            extra_fields['is_verified'] = True
         
         user = self.model(phone=phone, **extra_fields)
         user.set_password(password)
@@ -27,8 +26,7 @@ class UserManager(BaseUserManager):
         extra_fields.setdefault('is_staff', True)
         extra_fields.setdefault('is_superuser', True)
         extra_fields.setdefault('role', 'ADMIN')
-        extra_fields.setdefault('is_admin_verified', True)  # Superusers are always verified
-        # Username required for superuser
+        extra_fields.setdefault('is_verified', True)
         if 'username' not in extra_fields:
             extra_fields['username'] = f'admin_{phone}'
         return self.create_user(phone, password, **extra_fields)
@@ -47,7 +45,6 @@ class User(AbstractBaseUser, PermissionsMixin):
     phone = models.CharField(max_length=20, unique=True)
     role = models.CharField(max_length=10, choices=ROLE_CHOICES)
     is_verified = models.BooleanField(default=False)
-    is_admin_verified = models.BooleanField(default=False, help_text="For admin users, indicates if verified by another admin")
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     created_at = models.DateTimeField(default=timezone.now)

@@ -21,12 +21,6 @@ class OwnerSearchView(APIView):
         responses={200: OwnerSearchSerializer(many=True)}
     )
     def get(self, request):
-        if request.user.role != 'DRIVER':
-            return Response(
-                {'error': 'Only drivers can search owners for affiliation'},
-                status=status.HTTP_403_FORBIDDEN
-            )
-
         phone = request.query_params.get('phone')
         if not phone:
             return Response(
@@ -34,10 +28,10 @@ class OwnerSearchView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        owners = Owner.objects.select_related('user').filter(user__phone=phone)
+        owners = Owner.objects.select_related('user').filter(user__phone=f'+{phone}')
         if not owners.exists():
             return Response(
-                {'error': 'No owner found for this phone number'},
+                {'error': f'No owner found for this phone number: {phone}'},
                 status=status.HTTP_404_NOT_FOUND
             )
 

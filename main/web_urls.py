@@ -119,7 +119,7 @@ urlpatterns = [
     path('drivers/<int:driver_id>/profile', DriverProfilePatchView.as_view(), name='web-driver-profile-patch'),
     
     # Owner Management
-    path('drivers/owners/search', OwnerSearchView.as_view(), name='web-owner-search'),
+    # NOTE: owners/search is mobile-only (see mobile_urls.py)
     path('drivers/affiliations', AffiliationCreateView.as_view(), name='web-affiliation-create'),
     path('drivers/affiliations/<int:affiliation_id>', AffiliationDeleteView.as_view(), name='web-affiliation-delete'),
     path('drivers/affiliations/<int:affiliation_id>/respond', AffiliationRespondView.as_view(), name='web-affiliation-respond'),

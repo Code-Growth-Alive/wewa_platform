@@ -4,7 +4,7 @@
 
 @baseUrl = http://localhost:8000/api
 @mobileBaseUrl = http://localhost:8000/api/mobile
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxODExOTU3MzQ3LCJpYXQiOjE3ODA0MjEzNDcsImp0aSI6Ijg1ZmIyM2JjNDFjODQ4OGU4Y2E3ZTkzYmFlY2Q1ZDcyIiwidXNlcl9pZCI6IjIifQ.K1w6iPRniEdzHAfamI0NQZYQwFE-2yCn1byCmJugglg
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxODExOTc0MDk5LCJpYXQiOjE3ODA0MzgwOTksImp0aSI6IjVhMGMyYjZjZmU4OTQ2ZWRiZTA5MDY1YTFlNWZlNDAwIiwidXNlcl9pZCI6IjE1In0.BBBZoWkJiUasyrecvKl8Vz7UhlkNttEiPEPCkLXZNdc
 @customerId = 1
 @driverId = 1
 @AdminId = 3
@@ -20,12 +20,14 @@ POST {{baseUrl}}/auth/register/
 Content-Type: application/json
 
 {
-  "username": "John",
-  "phone": "+243983528624",
+  "username": "Johnson",
+  "phone": "+243983528124",
   "password": "test1234",
   "role": "DRIVER",
   "password_confirm": "test1234",
-  "national_id": "2234587890"
+  "national_id": "2555557490",
+  "driver_license": "DL173456",
+  "email": "john@example.com"
 }
 
 ### 2. Login - Get OTP
@@ -33,7 +35,7 @@ POST {{mobileBaseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "login": "+240152178198",
+  "login": "+243983528124",
   "password": "test1234"
 }
 
@@ -122,7 +124,7 @@ Content-Type: application/json
 
 {
   "login": "admin@example.com",
-  "password": "123456789"
+  "password": "test1234"
 }
 
 ### 7.2. Admin Login - Wrong role (CUSTOMER not allowed)
@@ -190,7 +192,7 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "user_id": 2,
+  "user_id": 5,
   "is_verified": true
 }
 
@@ -200,7 +202,7 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "user_id": 2,
+  "user_id": 5,
   "is_verified": false
 }
 
@@ -288,7 +290,7 @@ Content-Type: application/json
 }
 
 ### 16. Search Owners by Phone
-GET {{baseUrl}}/drivers/owners/search?phone=243981234567
+GET {{mobileBaseUrl}}/owners/search?phone=+243981234567
 Authorization: Bearer {{token}}
 
 ### 17. Create Affiliation Request (Driver → Owner)

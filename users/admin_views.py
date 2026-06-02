@@ -291,7 +291,7 @@ class AdminAccountVerifyView(APIView):
                 status=status.HTTP_403_FORBIDDEN
             )
 
-        target_user.is_admin_verified = is_verified
+        target_user.is_verified = is_verified
         target_user.save()
 
         action = 'verified' if is_verified else 'unverified'

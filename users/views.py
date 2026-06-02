@@ -237,7 +237,7 @@ class AdminVerificationView(APIView):
             )
         
         # Update verification status
-        admin_user.is_admin_verified = is_verified
+        admin_user.is_verified = is_verified
         admin_user.save()
         
         action = 'verified' if is_verified else 'unverified'

@@ -1,6 +1,3 @@
-"""
-Mobile API Views for Driver-specific endpoints
-"""
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.views import APIView

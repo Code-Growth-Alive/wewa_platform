@@ -171,7 +171,6 @@ def create_users():
                     'is_active': True,
                     'is_verified': True,
                     'is_staff': True,
-                    'is_admin_verified': True,
                     'is_superuser': i == 1,  # First admin is superuser
                 }
             )
