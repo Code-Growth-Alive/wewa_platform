@@ -828,7 +828,7 @@ def get_payment_method_label(method):
 @extend_schema(
     tags=['System'],
     summary='Health Check',
-    description='Check the health status of all system services (database, Redis, Celery)',
+    description='Check the health status of all system services (database, cache, task queue)',
     responses={
         200: inline_serializer(
             name='HealthCheckResponse',
@@ -840,7 +840,7 @@ def get_payment_method_label(method):
                     fields={
                         'database': serializers.CharField(),
                         'cache': serializers.CharField(),
-                        'celery': serializers.CharField(required=False)
+                        'queue': serializers.CharField(required=False)
                     }
                 )
             }
@@ -855,7 +855,7 @@ def get_payment_method_label(method):
                     fields={
                         'database': serializers.CharField(),
                         'cache': serializers.CharField(),
-                        'celery': serializers.CharField(required=False)
+                        'queue': serializers.CharField(required=False)
                     }
                 )
             }
@@ -880,7 +880,7 @@ def health_check(request):
         health_status['services']['database'] = f'error: {str(e)}'
         health_status['status'] = 'unhealthy'
     
-    # Check Redis/Celery broker
+    # Check cache
     try:
         from django.core.cache import cache
         cache.set('health_check', 'ok', 10)
@@ -893,17 +893,13 @@ def health_check(request):
         health_status['services']['cache'] = f'error: {str(e)}'
         health_status['status'] = 'unhealthy'
     
-    # Check Celery workers
+    # Check Django-Q cluster
     try:
-        from main.celery import app as celery_app
-        inspect = celery_app.control.inspect()
-        active = inspect.active()
-        if active:
-            health_status['services']['celery'] = f'ok ({len(active)} workers)'
-        else:
-            health_status['services']['celery'] = 'no workers'
+        from django_q.models import Success
+        count = Success.objects.count()
+        health_status['services']['queue'] = f'ok ({count} successful tasks)'
     except Exception as e:
-        health_status['services']['celery'] = f'error: {str(e)}'
+        health_status['services']['queue'] = f'error: {str(e)}'
     
     status_code = 200 if health_status['status'] == 'healthy' else 503
     return Response(health_status, status=status_code)
