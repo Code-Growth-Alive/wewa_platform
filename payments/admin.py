@@ -169,7 +169,7 @@ class PaymentAdmin(admin.ModelAdmin):
             )
         except Revenue.DoesNotExist:
             if obj.status == 'COMPLETED':
-                return format_html('<span style="color: red;">⚠️ Aucun revenu (devrait être créé)</span>')
+                return format_html('<span style="color: red;">Aucun revenu (devrait être créé)</span>')
             else:
                 return format_html('<span style="color: gray;">Aucun revenu (paiement non complété)</span>')
     get_revenue_link.short_description = "Revenu associé"

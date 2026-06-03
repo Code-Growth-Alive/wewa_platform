@@ -11,6 +11,8 @@ from django.utils import timezone
 from django.db.models import Q
 import logging
 
+from drf_spectacular.utils import extend_schema
+
 from .models import Payment
 from .flexpay_serializers import (
     FlexPayMobileMoneyPaymentSerializer,
@@ -55,6 +57,13 @@ class FlexPayPaymentViewSet(viewsets.ViewSet):
         
         return Payment.objects.none()
     
+    @extend_schema(
+        tags=['FlexPaie Payments'],
+        summary='Initiate Mobile Money payment',
+        description='Initiate a Mobile Money payment via FlexPaie gateway. Requires phone number and operator.',
+        request=InitiateFlexPayPaymentSerializer,
+        responses={201: None}
+    )
     @action(detail=False, methods=['post'])
     def initiate_mobile_money(self, request):
         """
@@ -131,6 +140,13 @@ class FlexPayPaymentViewSet(viewsets.ViewSet):
                 'details': response_data.get('message') if response_data else 'Unknown error'
             }, status=status.HTTP_400_BAD_REQUEST)
     
+    @extend_schema(
+        tags=['FlexPaie Payments'],
+        summary='Initiate Card payment',
+        description='Initiate a Card payment via FlexPaie gateway. Requires email address.',
+        request=InitiateFlexPayPaymentSerializer,
+        responses={201: None}
+    )
     @action(detail=False, methods=['post'])
     def initiate_card_payment(self, request):
         """
@@ -214,6 +230,13 @@ class FlexPayPaymentViewSet(viewsets.ViewSet):
                 'details': response_data.get('message') if response_data else 'Unknown error'
             }, status=status.HTTP_400_BAD_REQUEST)
     
+    @extend_schema(
+        tags=['FlexPaie Payments'],
+        summary='Verify FlexPaie payment status',
+        description='Verify the status of a payment with FlexPaie gateway using the payment ID.',
+        request=FlexPayTransactionVerificationSerializer,
+        responses={200: None}
+    )
     @action(detail=False, methods=['post'])
     def verify_payment(self, request):
         """
@@ -294,6 +317,13 @@ class FlexPayPaymentViewSet(viewsets.ViewSet):
                 'details': 'Could not reach FlexPaie API'
             }, status=status.HTTP_400_BAD_REQUEST)
     
+    @extend_schema(
+        tags=['FlexPaie Payments'],
+        summary='Refund a payment',
+        description='Process a refund for a completed FlexPaie payment. Requires payment_id and optional amount/reason.',
+        request=FlexPayRefundSerializer,
+        responses={200: None}
+    )
     @action(detail=False, methods=['post'])
     def refund(self, request):
         """
@@ -364,6 +394,12 @@ class FlexPayPaymentViewSet(viewsets.ViewSet):
                 'details': response_data.get('message') if response_data else 'Unknown error'
             }, status=status.HTTP_400_BAD_REQUEST)
     
+    @extend_schema(
+        tags=['FlexPaie Payments'],
+        summary='Get FlexPaie gateway info',
+        description='Returns merchant configuration info from the FlexPaie gateway.',
+        responses={200: None}
+    )
     @action(detail=False, methods=['get'])
     def gateway_info(self, request):
         """Get FlexPaie gateway configuration info"""

@@ -31,6 +31,12 @@ class PricingConfigViewSet(viewsets.ModelViewSet):
             return [IsAdminUser()]
         return [IsAuthenticated()]
     
+    @extend_schema(
+        tags=['Pricing & Estimates'],
+        summary='Get active pricing configuration',
+        description='Returns the currently active pricing configuration, creating a default one if none exists.',
+        responses={200: PricingConfigSerializer}
+    )
     @action(detail=False, methods=['get'])
     def active(self, request):
         """Récupère la configuration active"""
@@ -204,6 +210,13 @@ class PriceEstimateViewSet(viewsets.ViewSet):
             )
         return config
     
+    @extend_schema(
+        tags=['Pricing & Estimates'],
+        summary='Estimate ride price',
+        description='Simple price estimation for Flutter integration. Calculates price with traffic conditions and demand level.',
+        request=PriceEstimateRequestSerializer,
+        responses={200: PriceEstimateResponseSerializer}
+    )
     def create(self, request):
         """
         Estimation simple de prix pour Flutter.
@@ -320,6 +333,12 @@ class PaymentViewSet(viewsets.ModelViewSet):
         
         return Payment.objects.none()
     
+    @extend_schema(
+        tags=['Payments'],
+        summary='Process a payment',
+        description='Mark a pending payment as completed and trigger revenue creation and notifications.',
+        responses={200: PaymentSerializer}
+    )
     @action(detail=True, methods=['post'])
     def process(self, request, pk=None):
         """Traiter un paiement"""
@@ -351,6 +370,12 @@ class PaymentViewSet(viewsets.ModelViewSet):
             status=status.HTTP_400_BAD_REQUEST
         )
     
+    @extend_schema(
+        tags=['Payments'],
+        summary='Payment statistics',
+        description='Get daily, weekly, and monthly payment totals. Filtered by user role (admin, driver, customer).',
+        responses={200: None}
+    )
     @action(detail=False, methods=['get'])
     def stats(self, request):
         """Statistiques des paiements"""
@@ -423,6 +448,12 @@ class RevenueViewSet(viewsets.ModelViewSet):
         
         return Revenue.objects.none()
     
+    @extend_schema(
+        tags=['Payments'],
+        summary='Revenue statistics',
+        description='Get daily, weekly, and monthly revenue totals. Filtered by user role (admin, driver, owner).',
+        responses={200: None}
+    )
     @action(detail=False, methods=['get'])
     def stats(self, request):
         """Statistiques des revenus"""

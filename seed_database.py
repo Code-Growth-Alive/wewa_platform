@@ -24,13 +24,13 @@ from notifications.models import Message, SOS, Notification
 
 User = get_user_model()
 
-print("🚀 Starting Database Seeding...")
+print("Starting Database Seeding...")
 print("="*70)
 
 # ============================================================================
 # 1. CREATE USERS (20 customers, 15 drivers, 5 owners, 3 admins)
 # ============================================================================
-print("\n1️⃣ Creating Users...")
+print("\n1. Creating Users...")
 
 # Customers
 customers = []
@@ -56,10 +56,10 @@ for i in range(1, 21):
             }
         )
         customers.append(customer)
-        print(f"✅ Customer {i}: {user.email}")
+        print(f" Customer {i}: {user.email}")
     else:
         customers.append(Customer.objects.get(user=user))
-        print(f"ℹ️  Customer {i} exists: {user.email}")
+        print(f"Customer {i} exists: {user.email}")
 
 # Drivers
 drivers = []
@@ -89,10 +89,10 @@ for i in range(1, 16):
             }
         )
         drivers.append(driver)
-        print(f"✅ Driver {i}: {user.email}")
+        print(f" Driver {i}: {user.email}")
     else:
         drivers.append(Driver.objects.get(user=user))
-        print(f"ℹ️  Driver {i} exists: {user.email}")
+        print(f"Driver {i} exists: {user.email}")
 
 # Owners
 owners = []
@@ -118,10 +118,10 @@ for i in range(1, 6):
             }
         )
         owners.append(owner)
-        print(f"✅ Owner {i}: {user.email}")
+        print(f" Owner {i}: {user.email}")
     else:
         owners.append(Owner.objects.get(user=user))
-        print(f"ℹ️  Owner {i} exists: {user.email}")
+        print(f"Owner {i} exists: {user.email}")
 
 # Admins
 admins = []
@@ -145,15 +145,15 @@ for i in range(1, 4):
             defaults={'permissions': {}}
         )
         admins.append(admin)
-        print(f"✅ Admin {i}: {user.email}")
+        print(f" Admin {i}: {user.email}")
     else:
         admins.append(Admin.objects.get(user=user))
-        print(f"ℹ️  Admin {i} exists: {user.email}")
+        print(f"Admin {i} exists: {user.email}")
 
 # ============================================================================
 # 2. CREATE LOCATIONS (25 locations across Kinshasa)
 # ============================================================================
-print("\n2️⃣ Creating Locations...")
+print("\n2. Creating Locations...")
 
 locations_data = [
     {'lat': '-4.3217', 'lon': '15.3070', 'addr': 'Avenue de la Liberation, Gombe'},
@@ -192,14 +192,14 @@ for data in locations_data:
     )
     locations.append(loc)
     if created:
-        print(f"✅ Location: {data['addr'][:40]}")
+        print(f" Location: {data['addr'][:40]}")
     else:
-        print(f"ℹ️  Location exists: {data['addr'][:40]}")
+        print(f"Location exists: {data['addr'][:40]}")
 
 # ============================================================================
 # 3. CREATE MOTORCYCLES (15 motorcycles)
 # ============================================================================
-print("\n3️⃣ Creating Motorcycles...")
+print("\n3. Creating Motorcycles...")
 
 brands = ['Honda', 'Yamaha', 'Suzuki', 'Kawasaki', 'TVS', 'Bajaj']
 colors = ['Rouge', 'Noir', 'Bleu', 'Blanc', 'Vert', 'Gris', 'Jaune']
@@ -227,14 +227,14 @@ for i, data in enumerate(motorcycle_data):
     motorcycles.append(moto)
     if created:
         driver_info = f"→ {drivers[i].user.email}" if i < len(drivers) else "→ Unassigned"
-        print(f"✅ Motorcycle: {data['plate']} - {data['brand']} {driver_info}")
+        print(f" Motorcycle: {data['plate']} - {data['brand']} {driver_info}")
     else:
-        print(f"ℹ️  Motorcycle exists: {data['plate']}")
+        print(f"Motorcycle exists: {data['plate']}")
 
 # ============================================================================
 # 4. CREATE PRICING CONFIG (1 active)
 # ============================================================================
-print("\n4️⃣ Creating Pricing Configuration...")
+print("\n4. Creating Pricing Configuration...")
 
 pricing, created = PricingConfig.objects.get_or_create(
     name='Configuration Standard',
@@ -253,14 +253,14 @@ pricing, created = PricingConfig.objects.get_or_create(
     }
 )
 if created:
-    print(f"✅ Pricing Config: {pricing.name}")
+    print(f" Pricing Config: {pricing.name}")
 else:
-    print(f"ℹ️  Pricing Config exists: {pricing.name}")
+    print(f"Pricing Config exists: {pricing.name}")
 
 # ============================================================================
 # 5. CREATE RIDES (50 rides with different statuses)
 # ============================================================================
-print("\n5️⃣ Creating Rides...")
+print("\n5. Creating Rides...")
 
 ride_statuses = ['COMPLETED', 'IN_PROGRESS', 'ACCEPTED', 'PENDING', 'CANCELLED']
 rides = []
@@ -308,16 +308,16 @@ for i in range(50):
     if ride:
         rides.append(ride)
     if created and i < 10:
-        print(f"✅ Ride {i+1}: {status} - {ride.estimated_price} CDF")
+        print(f" Ride {i+1}: {status} - {ride.estimated_price} CDF")
     elif not created and i < 3:
-        print(f"ℹ️  Ride {i+1} exists: {status}")
+        print(f"Ride {i+1} exists: {status}")
     elif i == 10:
         print(f"   ... Creating {50 - i} more rides ...")
 
 # ============================================================================
 # 6. CREATE DELIVERIES (30 deliveries)
 # ============================================================================
-print("\n6️⃣ Creating Deliveries...")
+print("\n6. Creating Deliveries...")
 
 delivery_statuses = ['DELIVERED', 'IN_TRANSIT', 'PICKED_UP', 'PENDING', 'CANCELLED']
 deliveries = []
@@ -358,16 +358,16 @@ for i in range(30):
     if delivery:
         deliveries.append(delivery)
     if created and i < 8:
-        print(f"✅ Delivery {i+1}: {status} - {delivery.cost} CDF")
+        print(f" Delivery {i+1}: {status} - {delivery.cost} CDF")
     elif not created and i < 3:
-        print(f"ℹ️  Delivery {i+1} exists: {status}")
+        print(f"Delivery {i+1} exists: {status}")
     elif i == 8:
         print(f"   ... Creating {30 - i} more deliveries ...")
 
 # ============================================================================
 # 7. CREATE PAYMENTS (for completed rides)
 # ============================================================================
-print("\n7️⃣ Creating Payments...")
+print("\n7. Creating Payments...")
 
 payment_methods = ['CASH', 'MOBILE_MONEY', 'CARD', 'WALLET']
 completed_rides = [r for r in rides if r.status == 'COMPLETED']
@@ -383,14 +383,14 @@ for i, ride in enumerate(completed_rides):
         }
     )
     if created:
-        print(f"✅ Payment {i+1}: {payment.amount} CDF - {payment.method}")
+        print(f" Payment {i+1}: {payment.amount} CDF - {payment.method}")
     else:
-        print(f"ℹ️  Payment {i+1} exists")
+        print(f"Payment {i+1} exists")
 
 # ============================================================================
 # 8. CREATE MESSAGES (25 messages - will auto-create notifications)
 # ============================================================================
-print("\n8️⃣ Creating Messages (auto-creates notifications)...")
+print("\n8. Creating Messages (auto-creates notifications)...")
 
 message_contents = [
     "Bonjour, je suis devant le bâtiment rouge.",
@@ -444,14 +444,14 @@ for i in range(25):
         if message:
             messages.append(message)
         if created:
-            print(f"✅ Message {i+1}: {sender.email[:20]} → {recipient.email[:20]}")
+            print(f" Message {i+1}: {sender.email[:20]} → {recipient.email[:20]}")
         elif not created and i < 5:
-            print(f"ℹ️  Message {i+1} exists")
+            print(f"Message {i+1} exists")
 
 # ============================================================================
 # 9. CREATE RATINGS (for completed rides)
 # ============================================================================
-print("\n9️⃣ Creating Ratings...")
+print("\n9. Creating Ratings...")
 
 for i, ride in enumerate(completed_rides):
     # Customer rates driver
@@ -471,14 +471,14 @@ for i, ride in enumerate(completed_rides):
         }
     )
     if created:
-        print(f"✅ Rating {i+1}: Customer → Driver ({rating1.score}⭐)")
+        print(f" Rating {i+1}: Customer → Driver ({rating1.score})")
     else:
-        print(f"ℹ️  Rating {i+1} exists")
+        print(f"Rating {i+1} exists")
 
 # ============================================================================
 # 10. CREATE MAINTENANCE RECORDS (for motorcycles)
 # ============================================================================
-print("\n🔟 Creating Maintenance Records...")
+print("\n10. Creating Maintenance Records...")
 
 maintenance_types = ['ROUTINE', 'REPAIR', 'INSPECTION', 'EMERGENCY', 'UPGRADE']
 garages = ['Garage Central Kinshasa', 'Atelier Moto Plus', 'Service Rapide', 'Garage Moderne', 'Réparation Express']
@@ -497,14 +497,14 @@ for i in range(20):
         }
     )
     if created and maint:
-        print(f"✅ Maintenance {i+1}: {moto.plate_number} - {maint_type}")
+        print(f" Maintenance {i+1}: {moto.plate_number} - {maint_type}")
     elif not created and i < 5:
-        print(f"ℹ️  Maintenance {i+1} exists")
+        print(f"Maintenance {i+1} exists")
 
 # ============================================================================
 # 11. CREATE SOS ALERTS (8 alerts)
 # ============================================================================
-print("\n1️⃣1️⃣ Creating SOS Alerts...")
+print("\n11. Creating SOS Alerts...")
 
 sos_statuses = ['RESOLVED', 'ACTIVE', 'RESOLVED', 'ACTIVE']
 sos_descriptions = [
@@ -533,58 +533,58 @@ for i in range(8):
         }
     )
     if created and sos:
-        print(f"✅ SOS {i+1}: {sos.status} - {user.email}")
+        print(f" SOS {i+1}: {sos.status} - {user.email}")
     elif not created and i < 3:
-        print(f"ℹ️  SOS {i+1} exists")
+        print(f"SOS {i+1} exists")
 
 # ============================================================================
 # SUMMARY
 # ============================================================================
 print("\n" + "="*70)
-print("✅ DATABASE SEEDING COMPLETE!")
+print(" DATABASE SEEDING COMPLETE!")
 print("="*70)
 
-print("\n📊 DATABASE SUMMARY:")
-print(f"  👥 Users:          {User.objects.count()}")
-print(f"  🛵 Customers:      {Customer.objects.count()}")
-print(f"  🏍️  Drivers:        {Driver.objects.count()}")
-print(f"  🏢 Owners:         {Owner.objects.count()}")
-print(f"  👑 Admins:         {Admin.objects.count()}")
-print(f"  📍 Locations:      {Location.objects.count()}")
-print(f"  🏍️  Motorcycles:    {Motorcycle.objects.count()}")
-print(f"  🚗 Rides:          {Ride.objects.count()}")
-print(f"  📦 Deliveries:     {Delivery.objects.count()}")
-print(f"  💳 Payments:       {Payment.objects.count()}")
-print(f"  💬 Messages:       {Message.objects.count()}")
-print(f"  🔔 Notifications:  {Notification.objects.count()} (auto-created)")
-print(f"  ⭐ Ratings:        {Rating.objects.count()}")
-print(f"  🔧 Maintenance:    {Maintenance.objects.count()}")
-print(f"  🚨 SOS Alerts:     {SOS.objects.count()}")
+print("\n DATABASE SUMMARY:")
+print(f"   Users:          {User.objects.count()}")
+print(f"   Customers:      {Customer.objects.count()}")
+print(f"    Drivers:        {Driver.objects.count()}")
+print(f"   Owners:         {Owner.objects.count()}")
+print(f"   Admins:         {Admin.objects.count()}")
+print(f"   Locations:      {Location.objects.count()}")
+print(f"    Motorcycles:    {Motorcycle.objects.count()}")
+print(f"   Rides:          {Ride.objects.count()}")
+print(f"   Deliveries:     {Delivery.objects.count()}")
+print(f"   Payments:       {Payment.objects.count()}")
+print(f"   Messages:       {Message.objects.count()}")
+print(f"   Notifications:  {Notification.objects.count()} (auto-created)")
+print(f"   Ratings:        {Rating.objects.count()}")
+print(f"   Maintenance:    {Maintenance.objects.count()}")
+print(f"   SOS Alerts:     {SOS.objects.count()}")
 
-print("\n🔑 TEST ACCOUNTS (password: test1234):")
+print("\n TEST ACCOUNTS (password: test1234):")
 print("  Customers: customer1-20@wewa.com")
 print("  Drivers:   driver1-15@wewa.com")
 print("  Owners:    owner1-5@wewa.com")
 print("  Admins:    admin1-3@wewa.com")
 
-print("\n💡 FEATURES DEMONSTRATED:")
-print("  ✅ 43 users created (20 customers, 15 drivers, 5 owners, 3 admins)")
-print("  ✅ 25 locations across Kinshasa")
-print("  ✅ 15 motorcycles assigned to drivers")
-print("  ✅ 50 rides in various statuses (PENDING → COMPLETED)")
-print("  ✅ 30 deliveries with tracking")
-print("  ✅ Payments for completed rides")
-print("  ✅ 25 messages with AUTOMATIC notifications")
-print("  ✅ Driver-Customer ratings")
-print("  ✅ 20 maintenance records")
-print("  ✅ 8 SOS emergency alerts")
+print("\n FEATURES DEMONSTRATED:")
+print("   43 users created (20 customers, 15 drivers, 5 owners, 3 admins)")
+print("   25 locations across Kinshasa")
+print("   15 motorcycles assigned to drivers")
+print("   50 rides in various statuses (PENDING → COMPLETED)")
+print("   30 deliveries with tracking")
+print("   Payments for completed rides")
+print("   25 messages with AUTOMATIC notifications")
+print("   Driver-Customer ratings")
+print("   20 maintenance records")
+print("   8 SOS emergency alerts")
 
-print("\n🔔 NOTIFICATION FEATURE:")
-print("  ✨ When messages are created, notifications are AUTOMATICALLY generated")
-print("  ✨ No manual notification creation needed!")
-print("  ✨ Check notifications via: GET /api/notifications/")
+print("\n NOTIFICATION FEATURE:")
+print("   When messages are created, notifications are AUTOMATICALLY generated")
+print("   No manual notification creation needed!")
+print("   Check notifications via: GET /api/notifications/")
 
-print("\n🚀 READY TO TEST!")
+print("\n READY TO TEST!")
 print("  - Login with any account: email / test1234")
 print("  - API Base: http://localhost:8000/api/")
 print("  - Admin Panel: http://localhost:8000/admin/")

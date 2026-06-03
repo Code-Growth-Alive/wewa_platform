@@ -60,12 +60,6 @@ class MobileDeliveryDetailView(APIView):
     permission_classes = [IsAuthenticated]
     serializer_class = DeliverySerializer
 
-    @extend_schema(
-        tags=['Mobile Delivery'],
-        summary='Get delivery details',
-        responses={200: DeliverySerializer}
-    )
-
     def get_delivery(self, request, delivery_id):
         try:
             delivery = Delivery.objects.select_related(
@@ -85,6 +79,11 @@ class MobileDeliveryDetailView(APIView):
             return None, Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
         return delivery, None
 
+    @extend_schema(
+        tags=['Mobile Delivery'],
+        summary='Get delivery details',
+        responses={200: DeliverySerializer}
+    )
     def get(self, request, delivery_id):
         delivery, error = self.get_delivery(request, delivery_id)
         if error:

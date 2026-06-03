@@ -572,7 +572,7 @@ class MobileDriverAcceptRideView(APIView):
             send_notification_async.delay(
                 ride.customer.user.id,
                 'RIDE_ACCEPTED',
-                '✅ Course acceptée',
+                'Course acceptée',
                 f'{driver.user.username} a accepté votre demande de course.',
                 ride_id=ride.id
             )

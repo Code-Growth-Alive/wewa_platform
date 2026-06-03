@@ -93,7 +93,7 @@ def create_revenue_on_payment(sender, instance, created, **kwargs):
         )
         
         logger.info(
-            f"✅ Revenue {revenue.id} created for payment {instance.id}: "
+            f"Revenue {revenue.id} created for payment {instance.id}: "
             f"Driver={driver_amount}FC ({driver_percentage}%), "
             f"Owner={owner_amount}FC ({owner_percentage}%), "
             f"Platform={platform_amount}FC ({platform_percentage}%)"
@@ -103,7 +103,7 @@ def create_revenue_on_payment(sender, instance, created, **kwargs):
         async_task('notifications.tasks.notify_revenue_created', revenue.id)
         
     except Exception as e:
-        logger.error(f"❌ Error creating revenue for payment {instance.id}: {str(e)}", exc_info=True)
+        logger.error(f"Error creating revenue for payment {instance.id}: {str(e)}", exc_info=True)
         # Consider sending alert to admins
 
 @receiver(post_save, sender=Payment)

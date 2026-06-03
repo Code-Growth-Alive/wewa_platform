@@ -71,6 +71,6 @@ for model in sorted(models.keys()):
 with open('../database_export.md', 'w', encoding='utf-8') as f:
     f.write(md_content)
 
-print("✓ Fichier database_export.md créé avec succès!")
-print(f"✓ {len(models)} modèles exportés")
-print(f"✓ {len(data)} enregistrements au total")
+print("Fichier database_export.md créé avec succès!")
+print(f"{len(models)} modèles exportés")
+print(f"{len(data)} enregistrements au total")

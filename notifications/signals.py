@@ -23,9 +23,9 @@ def create_notification_on_new_message(sender, instance, created, **kwargs):
         Notification.objects.create(
             user=instance.recipient,
             type='NEW_MESSAGE',
-            title=f'💬 Nouveau message de {sender_name}',
+            title=f'Nouveau message de {sender_name}',
             message=f'{sender_name} vous a envoyé un message: "{message_preview}"',
             ride=instance.ride if instance.ride else None
         )
         
-        print(f"✅ Notification created: New message from {instance.sender.email} to {instance.recipient.email}")
+        print(f"Notification created: New message from {instance.sender.email} to {instance.recipient.email}")

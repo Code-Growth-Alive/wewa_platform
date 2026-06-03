@@ -33,7 +33,7 @@ class Command(BaseCommand):
             ).select_related('user', 'location')
             
             if stale_alerts.exists():
-                self.stdout.write(self.style.WARNING(f'⚠️  Found {stale_alerts.count()} stale SOS alert(s)'))
+                self.stdout.write(self.style.WARNING(f'Found {stale_alerts.count()} stale SOS alert(s)'))
                 
                 # Send reminder to admins
                 admins = Admin.objects.select_related('user').all()
@@ -46,22 +46,20 @@ class Command(BaseCommand):
                             'notifications.tasks.send_notification_async',
                             admin.user.id,
                             'SOS',
-                            '⚠️ SOS Non Résolue',
+                            'SOS Non Résolue',
                             f'L\'alerte SOS de {alert.user.email} est toujours active depuis {alert.triggered_at.strftime("%H:%M:%S")}. '
                             f'Localisation: {alert.location.address}'
                         )
                         notifications_created += 1
                 
-                self.stdout.write(
-                    self.style.SUCCESS(f'✓ Sent {notifications_created} reminder notification(s) for {stale_alerts.count()} SOS alert(s)')
-                )
+                self.stdout.write(self.style.SUCCESS(f'Sent {notifications_created} reminder notification(s) for {stale_alerts.count()} SOS alert(s)'))
                 logger.warning(f"SOS Check: {stale_alerts.count()} stale alerts found, {notifications_created} reminders sent")
             else:
-                self.stdout.write(self.style.SUCCESS('✓ No stale SOS alerts to remind about'))
+                self.stdout.write(self.style.SUCCESS('No stale SOS alerts to remind about'))
                 logger.debug("SOS Check: No stale alerts")
             
         except Exception as e:
             logger.error(f"Error running check_active_sos_alerts: {e}", exc_info=True)
             self.stdout.write(
-                self.style.ERROR(f'✗ Error: {e}')
+                self.style.ERROR(f'Error: {e}')
             )

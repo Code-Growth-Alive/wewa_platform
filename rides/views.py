@@ -6,6 +6,7 @@ from django.utils import timezone
 from django.db.models import Q
 from decimal import Decimal
 from django_q.tasks import async_task
+from drf_spectacular.utils import extend_schema, OpenApiResponse
 from .models import Ride, Delivery
 from .serializers import RideSerializer, DeliverySerializer
 from users.models import Customer, Driver
@@ -50,6 +51,13 @@ class RideViewSet(viewsets.ModelViewSet):
         except Customer.DoesNotExist:
             return Ride.objects.none()
 
+    @extend_schema(
+        tags=['Rides'],
+        summary='Create a ride request',
+        description='Any authenticated user can request a ride. Creates a customer profile automatically if needed.',
+        request=RideSerializer,
+        responses={201: RideSerializer, 400: OpenApiResponse(description='Customer already has an active ride')}
+    )
     def create(self, request, *args, **kwargs):
         """Demander une course - Available to ALL authenticated users without restrictions"""
         # Any authenticated user can request a ride
@@ -97,6 +105,12 @@ class RideViewSet(viewsets.ModelViewSet):
             status=status.HTTP_201_CREATED
         )
 
+    @extend_schema(
+        tags=['Rides'],
+        summary='Accept a ride (Driver)',
+        description='Driver accepts a pending ride request and becomes the assigned driver.',
+        responses={200: OpenApiResponse(description='Ride accepted'), 400: OpenApiResponse(description='Ride not available or driver unavailable')}
+    )
     @action(detail=True, methods=['post'])
     def accept(self, request, pk=None):
         """Accepter une course (US-02 - Driver)"""
@@ -137,6 +151,12 @@ class RideViewSet(viewsets.ModelViewSet):
             "ride": RideSerializer(ride).data
         })
 
+    @extend_schema(
+        tags=['Rides'],
+        summary='Start a ride (Driver)',
+        description='Driver starts an accepted ride, transitioning status to IN_PROGRESS.',
+        responses={200: OpenApiResponse(description='Ride started')}
+    )
     @action(detail=True, methods=['post'])
     def start(self, request, pk=None):
         """Démarrer une course (US-03 - Driver)"""
@@ -166,6 +186,12 @@ class RideViewSet(viewsets.ModelViewSet):
             "ride": RideSerializer(ride).data
         })
 
+    @extend_schema(
+        tags=['Rides'],
+        summary='Complete a ride (Driver)',
+        description='Driver completes an in-progress ride. Calculates final price and creates payment record.',
+        responses={200: OpenApiResponse(description='Ride completed with payment created')}
+    )
     @action(detail=True, methods=['post'])
     def complete(self, request, pk=None):
         """Terminer une course (US-04 - Driver)"""
@@ -218,6 +244,12 @@ class RideViewSet(viewsets.ModelViewSet):
             "amount": str(payment.amount)
         })
     
+    @extend_schema(
+        tags=['Rides'],
+        summary='List available rides (Driver)',
+        description='Returns all pending rides available for drivers to accept. Only accessible to DRIVER role users.',
+        responses={200: OpenApiResponse(description='List of available pending rides')}
+    )
     @action(detail=False, methods=['get'])
     def available(self, request):
         """
@@ -257,6 +289,12 @@ class RideViewSet(viewsets.ModelViewSet):
             "results": serializer.data
         })
 
+    @extend_schema(
+        tags=['Rides'],
+        summary='Cancel a ride',
+        description='Cancel a ride by its ID. Allowed for the customer, assigned driver, or admin.',
+        responses={200: OpenApiResponse(description='Ride cancelled')}
+    )
     @action(detail=True, methods=['post'])
     def cancel(self, request, pk=None):
         """Annuler une course"""
@@ -287,6 +325,12 @@ class RideViewSet(viewsets.ModelViewSet):
             "ride": RideSerializer(ride).data
         })
     
+    @extend_schema(
+        tags=['Rides'],
+        summary='Cancel all pending rides (Admin)',
+        description='Admin-only action to cancel all pending rides with a reason.',
+        responses={200: OpenApiResponse(description='All pending rides cancelled')}
+    )
     @action(detail=False, methods=['post'])
     def cancel_all_pending(self, request):
         """
@@ -340,6 +384,12 @@ class RideViewSet(viewsets.ModelViewSet):
             "cancelled_rides": RideSerializer(updated_rides, many=True).data
         }, status=status.HTTP_200_OK)
     
+    @extend_schema(
+        tags=['Rides'],
+        summary='Cancel my pending rides (Customer)',
+        description='Customer cancels all their own pending rides with an optional reason.',
+        responses={200: OpenApiResponse(description='Customer pending rides cancelled')}
+    )
     @action(detail=False, methods=['post'])
     def cancel_my_pending(self, request):
         """
@@ -406,6 +456,12 @@ class RideViewSet(viewsets.ModelViewSet):
             "cancelled_rides": RideSerializer(updated_rides, many=True).data
         }, status=status.HTTP_200_OK)
     
+    @extend_schema(
+        tags=['Rides'],
+        summary='Estimate ride price',
+        description='Calculate an estimated price for a ride based on pickup/destination coordinates.',
+        responses={200: OpenApiResponse(description='Price estimation with distance and duration')}
+    )
     @action(detail=False, methods=['post'])
     def estimate_price(self, request):
         """
@@ -502,6 +558,13 @@ class DeliveryViewSet(viewsets.ModelViewSet):
         
         return Delivery.objects.none()
 
+    @extend_schema(
+        tags=['Deliveries'],
+        summary='Create a delivery request',
+        description='Customer creates a new delivery request. Driver must be DRIVER role.',
+        request=DeliverySerializer,
+        responses={201: DeliverySerializer, 400: OpenApiResponse(description='Customer already has active delivery')}
+    )
     def create(self, request, *args, **kwargs):
         """Commander une livraison (US-09)"""
         if request.user.role != 'CUSTOMER':
@@ -539,6 +602,12 @@ class DeliveryViewSet(viewsets.ModelViewSet):
             status=status.HTTP_201_CREATED
         )
 
+    @extend_schema(
+        tags=['Deliveries'],
+        summary='Accept a delivery (Driver)',
+        description='Driver accepts a pending delivery assignment.',
+        responses={200: OpenApiResponse(description='Delivery accepted')}
+    )
     @action(detail=True, methods=['post'])
     def accept(self, request, pk=None):
         """Accepter une livraison"""
@@ -570,6 +639,12 @@ class DeliveryViewSet(viewsets.ModelViewSet):
             "delivery": DeliverySerializer(delivery).data
         })
 
+    @extend_schema(
+        tags=['Deliveries'],
+        summary='Mark delivery as picked up (Driver)',
+        description='Driver marks the delivery as picked up from the sender.',
+        responses={200: OpenApiResponse(description='Delivery marked as picked up')}
+    )
     @action(detail=True, methods=['post'])
     def pickup(self, request, pk=None):
         """Marquer comme récupérée"""
@@ -593,6 +668,12 @@ class DeliveryViewSet(viewsets.ModelViewSet):
             "delivery": DeliverySerializer(delivery).data
         })
 
+    @extend_schema(
+        tags=['Deliveries'],
+        summary='Mark delivery as delivered (Driver)',
+        description='Driver marks the delivery as completed/delivered to the recipient.',
+        responses={200: OpenApiResponse(description='Delivery completed')}
+    )
     @action(detail=True, methods=['post'])
     def deliver(self, request, pk=None):
         """Marquer comme livrée"""

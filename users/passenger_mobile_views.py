@@ -474,8 +474,8 @@ class PassengerReportProblemView(APIView):
         
         # Build detailed problem report
         problem_details = []
-        problem_details.append(f"📢 Problem Report from {user.username} ({user.phone})")
-        problem_details.append(f"\n💬 Message: {message_content}\n")
+        problem_details.append(f"Problem Report from {user.username} ({user.phone})")
+        problem_details.append(f"\nMessage: {message_content}\n")
         
         ride = None
         delivery = None
@@ -490,26 +490,26 @@ class PassengerReportProblemView(APIView):
             ).first()
             
             if ride:
-                problem_details.append(f"🚗 Ride ID: {ride.id}")
+                problem_details.append(f"Ride ID: {ride.id}")
                 problem_details.append(f"   Status: {ride.status}")
                 problem_details.append(f"   Cost: {ride.final_price or ride.estimated_price}")
                 problem_details.append(f"   Created: {ride.created_at.strftime('%Y-%m-%d %H:%M')}")
                 
                 if ride.driver:
                     driver = ride.driver
-                    problem_details.append(f"\n👤 Driver: {driver.user.username} ({driver.user.phone})")
+                    problem_details.append(f"\nDriver: {driver.user.username} ({driver.user.phone})")
                     problem_details.append(f"   License: {driver.driver_license}")
                     problem_details.append(f"   Rating: {driver.rating}/5.0")
                     
                     if driver.motorcycle:
                         motorcycle = driver.motorcycle
-                        problem_details.append(f"\n🏍️ Motorcycle: {motorcycle.brand} {motorcycle.color}")
+                        problem_details.append(f"\nMotorcycle: {motorcycle.brand} {motorcycle.color}")
                         problem_details.append(f"   Plate: {motorcycle.plate_number}")
                         problem_details.append(f"   Self-owned: {motorcycle.is_self_owned}")
                         
                         if motorcycle.owner:
                             owner = motorcycle.owner
-                            problem_details.append(f"\n🏢 Owner: {owner.user.username} ({owner.user.phone})")
+                            problem_details.append(f"\nOwner: {owner.user.username} ({owner.user.phone})")
                             if owner.company_name:
                                 problem_details.append(f"   Company: {owner.company_name}")
         
@@ -520,7 +520,7 @@ class PassengerReportProblemView(APIView):
             ).first()
             
             if delivery:
-                problem_details.append(f"📦 Delivery ID: {delivery.id}")
+                problem_details.append(f"Delivery ID: {delivery.id}")
                 problem_details.append(f"   Status: {delivery.status}")
                 problem_details.append(f"   Cost: {delivery.cost}")
                 problem_details.append(f"   Recipient: {delivery.recipient_name}")
@@ -528,19 +528,19 @@ class PassengerReportProblemView(APIView):
                 
                 if delivery.driver:
                     driver = delivery.driver
-                    problem_details.append(f"\n👤 Driver: {driver.user.username} ({driver.user.phone})")
+                    problem_details.append(f"\nDriver: {driver.user.username} ({driver.user.phone})")
                     problem_details.append(f"   License: {driver.driver_license}")
                     problem_details.append(f"   Rating: {driver.rating}/5.0")
                     
                     if driver.motorcycle:
                         motorcycle = driver.motorcycle
-                        problem_details.append(f"\n🏍️ Motorcycle: {motorcycle.brand} {motorcycle.color}")
+                        problem_details.append(f"\nMotorcycle: {motorcycle.brand} {motorcycle.color}")
                         problem_details.append(f"   Plate: {motorcycle.plate_number}")
                         problem_details.append(f"   Self-owned: {motorcycle.is_self_owned}")
                         
                         if motorcycle.owner:
                             owner = motorcycle.owner
-                            problem_details.append(f"\n🏢 Owner: {owner.user.username} ({owner.user.phone})")
+                            problem_details.append(f"\nOwner: {owner.user.username} ({owner.user.phone})")
                             if owner.company_name:
                                 problem_details.append(f"   Company: {owner.company_name}")
         
@@ -566,7 +566,7 @@ class PassengerReportProblemView(APIView):
             Notification.objects.create(
                 user=admin.user,
                 type='REPORT_SUBMITTED',
-                title='⚠️ New Problem Report',
+                title='New Problem Report',
                 message=f'Problem reported by {user.username}: {message_content[:50]}...',
                 ride=ride
             )

@@ -1592,7 +1592,7 @@ def update_location(request):
 @extend_schema(
     tags=['Driver - Location & Availability'],
     summary='Changer la disponibilité',
-    description='Bascule la disponibilité du chauffeur (disponible ↔ indisponible).',
+    description='Bascule la disponibilité du chauffeur (disponible <-> indisponible).',
     request=None,
     responses={200: OpenApiResponse(description='Disponibilité mise à jour')}
 )

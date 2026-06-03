@@ -94,7 +94,7 @@ class Command(BaseCommand):
         )
         
         self.stdout.write(
-            self.style.SUCCESS(f'✓ Pricing configuration created successfully: {config.name}')
+            self.style.SUCCESS(f'Pricing configuration created successfully: {config.name}')
         )
         
         # Display configuration summary
@@ -122,7 +122,7 @@ class Command(BaseCommand):
         
         self.stdout.write('\n' + '=' * 70)
         self.stdout.write(
-            self.style.SUCCESS('\n✓ Pricing system is ready to use!')
+            self.style.SUCCESS('\nPricing system is ready to use!')
         )
         self.stdout.write(
             self.style.NOTICE('\nNote: You can modify these values via Django Admin.')

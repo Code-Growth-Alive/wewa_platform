@@ -55,7 +55,7 @@ PAYMENT_METHODS = ['CASH', 'MOBILE_MONEY', 'CARD']
 PAYMENT_STATUSES = ['PENDING', 'COMPLETED', 'FAILED', 'REFUNDED']
 
 print("\n" + "="*80)
-print("🚀 WEWA PLATFORM - DATABASE SEEDER")
+print("\nWEWA PLATFORM - DATABASE SEEDER")
 print("="*80)
 
 # ============================================================================
@@ -64,7 +64,7 @@ print("="*80)
 
 def clear_data():
     """Clear existing data - CAUTION: This deletes all data!"""
-    print("\n⚠️  Clearing existing data...")
+    print("\n  Clearing existing data...")
     # Uncomment the lines below to clear data
     # Ride.objects.all().delete()
     # Payment.objects.all().delete()
@@ -72,7 +72,7 @@ def clear_data():
     # Driver.objects.all().delete()
     # Customer.objects.all().delete()
     # User.objects.filter(role__in=['CUSTOMER', 'DRIVER', 'OWNER']).delete()
-    print("✅ Data cleared (if enabled)")
+    print(" Data cleared (if enabled)")
 
 # ============================================================================
 # 2. CREATE USERS
@@ -80,7 +80,7 @@ def clear_data():
 
 def create_users():
     """Create test users with different roles"""
-    print("\n👤 Creating Users...")
+    print("\n Creating Users...")
     
     users_data = {
         'customers': 15,
@@ -112,10 +112,10 @@ def create_users():
             if created:
                 user.set_password('test123')
                 user.save()
-                print(f"  ✓ Customer {i}: {user.phone}")
+                print(f"   Customer {i}: {user.phone}")
             created_users['customers'].append(user)
         except Exception as e:
-            print(f"  ✗ Error creating customer {i}: {e}")
+            print(f"   Error creating customer {i}: {e}")
     
     # Create Drivers
     for i in range(1, users_data['drivers'] + 1):
@@ -133,10 +133,10 @@ def create_users():
             if created:
                 user.set_password('test123')
                 user.save()
-                print(f"  ✓ Driver {i}: {user.phone}")
+                print(f"   Driver {i}: {user.phone}")
             created_users['drivers'].append(user)
         except Exception as e:
-            print(f"  ✗ Error creating driver {i}: {e}")
+            print(f"   Error creating driver {i}: {e}")
     
     # Create Owners
     for i in range(1, users_data['owners'] + 1):
@@ -154,10 +154,10 @@ def create_users():
             if created:
                 user.set_password('test123')
                 user.save()
-                print(f"  ✓ Owner {i}: {user.phone}")
+                print(f"   Owner {i}: {user.phone}")
             created_users['owners'].append(user)
         except Exception as e:
-            print(f"  ✗ Error creating owner {i}: {e}")
+            print(f"   Error creating owner {i}: {e}")
     
     # Create Admins
     for i in range(1, users_data['admins'] + 1):
@@ -177,12 +177,12 @@ def create_users():
             if created:
                 user.set_password('test123')
                 user.save()
-                print(f"  ✓ Admin {i}: {user.phone}")
+                print(f"   Admin {i}: {user.phone}")
             created_users['admins'].append(user)
         except Exception as e:
-            print(f"  ✗ Error creating admin {i}: {e}")
+            print(f"   Error creating admin {i}: {e}")
     
-    print(f"\n✅ Users Created: {sum(len(v) for v in created_users.values())} total")
+    print(f"\n Users Created: {sum(len(v) for v in created_users.values())} total")
     return created_users
 
 # ============================================================================
@@ -191,7 +191,7 @@ def create_users():
 
 def create_customer_profiles(customer_users):
     """Create customer profile data"""
-    print("\n👨‍💼 Creating Customer Profiles...")
+    print("\n Creating Customer Profiles...")
     
     count = 0
     for user in customer_users:
@@ -208,9 +208,9 @@ def create_customer_profiles(customer_users):
             if created:
                 count += 1
         except Exception as e:
-            print(f"  ✗ Error creating profile for {user.phone}: {e}")
+            print(f"   Error creating profile for {user.phone}: {e}")
     
-    print(f"✅ Customer Profiles Created: {count}")
+    print(f" Customer Profiles Created: {count}")
 
 # ============================================================================
 # 4. CREATE DRIVER PROFILES
@@ -218,7 +218,7 @@ def create_customer_profiles(customer_users):
 
 def create_driver_profiles(driver_users):
     """Create driver profile data"""
-    print("\n🏍️  Creating Driver Profiles...")
+    print("\n  Creating Driver Profiles...")
     
     count = 0
     for user in driver_users:
@@ -238,11 +238,11 @@ def create_driver_profiles(driver_users):
             )
             if created:
                 count += 1
-                print(f"  ✓ Driver {user.phone}: {profile.license_number}")
+                print(f"   Driver {user.phone}: {profile.license_number}")
         except Exception as e:
-            print(f"  ✗ Error creating driver profile for {user.phone}: {e}")
+            print(f"   Error creating driver profile for {user.phone}: {e}")
     
-    print(f"✅ Driver Profiles Created: {count}")
+    print(f" Driver Profiles Created: {count}")
     return [Driver.objects.get(user=u) for u in driver_users if Driver.objects.filter(user=u).exists()]
 
 # ============================================================================
@@ -251,7 +251,7 @@ def create_driver_profiles(driver_users):
 
 def create_motorcycles(owner_users):
     """Create motorcycle records"""
-    print("\n🏍️  Creating Motorcycles...")
+    print("\n  Creating Motorcycles...")
     
     brands = ['Honda', 'Yamaha', 'Bajaj', 'Suzuki', 'KTM']
     colors = ['Red', 'Blue', 'Black', 'White', 'Green', 'Yellow']
@@ -276,11 +276,11 @@ def create_motorcycles(owner_users):
                 if created:
                     count += 1
                     motorcycles.append(moto)
-                    print(f"  ✓ {moto.brand} {moto.license_plate} (Owner: {owner.phone})")
+                    print(f"   {moto.brand} {moto.license_plate} (Owner: {owner.phone})")
         except Exception as e:
-            print(f"  ✗ Error creating motorcycles for {owner.phone}: {e}")
+            print(f"   Error creating motorcycles for {owner.phone}: {e}")
     
-    print(f"✅ Motorcycles Created: {count}")
+    print(f" Motorcycles Created: {count}")
     return motorcycles
 
 # ============================================================================
@@ -289,7 +289,7 @@ def create_motorcycles(owner_users):
 
 def create_rides(customer_users, driver_users):
     """Create ride records"""
-    print("\n🚗 Creating Rides...")
+    print("\n Creating Rides...")
     
     count = 0
     rides = []
@@ -330,9 +330,9 @@ def create_rides(customer_users, driver_users):
                     count += 1
                     rides.append(ride)
         except Exception as e:
-            print(f"  ✗ Error creating rides for {customer.phone}: {e}")
+            print(f"   Error creating rides for {customer.phone}: {e}")
     
-    print(f"✅ Rides Created: {count}")
+    print(f" Rides Created: {count}")
     return rides
 
 # ============================================================================
@@ -341,7 +341,7 @@ def create_rides(customer_users, driver_users):
 
 def create_payments(rides):
     """Create payment records"""
-    print("\n💳 Creating Payments...")
+    print("\n Creating Payments...")
     
     count = 0
     payments = []
@@ -363,9 +363,9 @@ def create_payments(rides):
                     count += 1
                     payments.append(payment)
         except Exception as e:
-            print(f"  ✗ Error creating payment for ride {ride.id}: {e}")
+            print(f"   Error creating payment for ride {ride.id}: {e}")
     
-    print(f"✅ Payments Created: {count}")
+    print(f" Payments Created: {count}")
     return payments
 
 # ============================================================================
@@ -374,7 +374,7 @@ def create_payments(rides):
 
 def create_deliveries(customer_users, driver_users):
     """Create delivery records"""
-    print("\n📦 Creating Deliveries...")
+    print("\n Creating Deliveries...")
     
     count = 0
     delivery_statuses = ['PENDING', 'ACCEPTED', 'IN_TRANSIT', 'DEPOSITED', 'CONFIRMED', 'COMPLETED']
@@ -413,9 +413,9 @@ def create_deliveries(customer_users, driver_users):
                 if created:
                     count += 1
         except Exception as e:
-            print(f"  ✗ Error creating delivery for {customer.phone}: {e}")
+            print(f"   Error creating delivery for {customer.phone}: {e}")
     
-    print(f"✅ Deliveries Created: {count}")
+    print(f" Deliveries Created: {count}")
 
 # ============================================================================
 # 9. CREATE NOTIFICATIONS
@@ -423,7 +423,7 @@ def create_deliveries(customer_users, driver_users):
 
 def create_notifications(users_dict):
     """Create notification records"""
-    print("\n🔔 Creating Notifications...")
+    print("\n Creating Notifications...")
     
     count = 0
     all_users = (users_dict['customers'] + users_dict['drivers'] + 
@@ -452,9 +452,9 @@ def create_notifications(users_dict):
                 if created:
                     count += 1
         except Exception as e:
-            print(f"  ✗ Error creating notification for {user.phone}: {e}")
+            print(f"   Error creating notification for {user.phone}: {e}")
     
-    print(f"✅ Notifications Created: {count}")
+    print(f" Notifications Created: {count}")
 
 # ============================================================================
 # MAIN EXECUTION
@@ -475,10 +475,10 @@ def run_seeding():
         create_notifications(users)
         
         print("\n" + "="*80)
-        print("✅ DATABASE SEEDING COMPLETED SUCCESSFULLY!")
+        print(" DATABASE SEEDING COMPLETED SUCCESSFULLY!")
         print("="*80)
         
-        print("\n📊 Summary:")
+        print("\n Summary:")
         print(f"  • Customers: {len(users['customers'])}")
         print(f"  • Drivers: {len(users['drivers'])}")
         print(f"  • Owners: {len(users['owners'])}")
@@ -488,20 +488,20 @@ def run_seeding():
         print(f"  • Payments: {Payment.objects.count()}")
         print(f"  • Deliveries: {Delivery.objects.count()}")
         
-        print("\n🧪 Test Credentials:")
+        print("\n Test Credentials:")
         print("  Customer: 243901000001 / test123")
         print("  Driver: 243902000001 / test123")
         print("  Owner: 243903000001 / test123")
         print("  Admin: 243904000001 / test123")
         
-        print("\n💡 Next Steps:")
+        print("\n Next Steps:")
         print("  1. Run: python manage.py runserver")
         print("  2. Navigate to: http://localhost:8000/admin/")
         print("  3. Login with admin credentials")
         print("  4. Use test.http to test API endpoints")
         
     except Exception as e:
-        print(f"\n❌ Error during seeding: {e}")
+        print(f"\n Error during seeding: {e}")
         import traceback
         traceback.print_exc()
 

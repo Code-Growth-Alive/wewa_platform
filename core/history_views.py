@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.utils import timezone
 from datetime import timedelta
+from drf_spectacular.utils import extend_schema
 
 from users.models import User, Customer, Driver, Owner
 from rides.models import Ride, Delivery
@@ -49,6 +50,12 @@ class UserHistoryViewSet(viewsets.ViewSet):
     queryset = User.objects.none()
     serializer_class = UserSerializer
     
+    @extend_schema(
+        tags=['History'],
+        summary='Get my user history',
+        description='Get the last 20 changes to the current user\'s profile.',
+        responses={200: None}
+    )
     @action(detail=False, methods=['get'])
     def my_history(self, request):
         """Récupérer l'historique de l'utilisateur connecté"""
@@ -72,6 +79,12 @@ class UserHistoryViewSet(viewsets.ViewSet):
             'history': history_data
         })
     
+    @extend_schema(
+        tags=['History'],
+        summary='Get user history by ID (Admin)',
+        description='Admin-only endpoint to get the last 50 changes for any user.',
+        responses={200: None}
+    )
     @action(detail=True, methods=['get'])
     def user_history(self, request, pk=None):
         """Récupérer l'historique d'un utilisateur spécifique (Admin only)"""
@@ -128,6 +141,12 @@ class RideHistoryViewSet(viewsets.ViewSet):
     queryset = Ride.objects.none()
     serializer_class = RideSerializer
     
+    @extend_schema(
+        tags=['History'],
+        summary='Get ride history',
+        description='Get the full history of changes for a specific ride.',
+        responses={200: None}
+    )
     @action(detail=True, methods=['get'])
     def ride_history(self, request, pk=None):
         """Récupérer l'historique d'une course"""
@@ -175,6 +194,12 @@ class RideHistoryViewSet(viewsets.ViewSet):
             'history': history_data
         })
     
+    @extend_schema(
+        tags=['History'],
+        summary='Get ride status changes',
+        description='Get status change history for all rides accessible to the current user.',
+        responses={200: None}
+    )
     @action(detail=False, methods=['get'])
     def status_changes(self, request):
         """Historique des changements de statut pour les courses de l'utilisateur"""
@@ -234,6 +259,12 @@ class MotorcycleHistoryViewSet(viewsets.ViewSet):
     queryset = Motorcycle.objects.none()
     serializer_class = MotorcycleSerializer
     
+    @extend_schema(
+        tags=['History'],
+        summary='Get motorcycle history',
+        description='Get the full history of changes for a specific motorcycle.',
+        responses={200: None}
+    )
     @action(detail=True, methods=['get'])
     def motorcycle_history(self, request, pk=None):
         """Récupérer l'historique d'une moto"""
@@ -281,6 +312,12 @@ class MotorcycleHistoryViewSet(viewsets.ViewSet):
             'history': history_data
         })
     
+    @extend_schema(
+        tags=['History'],
+        summary='Get driver assignment history',
+        description='Get the history of driver assignments for motorcycles. Owner or Admin only.',
+        responses={200: None}
+    )
     @action(detail=False, methods=['get'])
     def driver_assignments(self, request):
         """Historique des assignations de chauffeurs (Owner only)"""
@@ -344,6 +381,12 @@ class PaymentHistoryViewSet(viewsets.ViewSet):
     queryset = Payment.objects.none()
     serializer_class = PaymentSerializer
     
+    @extend_schema(
+        tags=['History'],
+        summary='Get payment history (Admin)',
+        description='Admin-only endpoint to get the full history of changes for a specific payment.',
+        responses={200: None}
+    )
     @action(detail=True, methods=['get'])
     def payment_history(self, request, pk=None):
         """Récupérer l'historique d'un paiement"""
@@ -384,6 +427,12 @@ class PaymentHistoryViewSet(viewsets.ViewSet):
             'history': history_data
         })
     
+    @extend_schema(
+        tags=['History'],
+        summary='Get recent payment changes (Admin)',
+        description='Admin-only endpoint to get all payment changes from the last 24 hours.',
+        responses={200: None}
+    )
     @action(detail=False, methods=['get'])
     def recent_changes(self, request):
         """Changements récents de paiements (dernières 24h)"""

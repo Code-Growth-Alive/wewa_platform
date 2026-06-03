@@ -3,6 +3,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
 from .models import Motorcycle, Maintenance
 from .serializers import (
     MotorcycleSerializer, 
@@ -45,6 +46,13 @@ class MotorcycleViewSet(viewsets.ModelViewSet):
             return MotorcycleCreateSerializer
         return MotorcycleSerializer
 
+    @extend_schema(
+        tags=['Motorcycles'],
+        summary='Create a motorcycle',
+        description='Owner registers a new motorcycle. Only USER role OWNER can create.',
+        request=MotorcycleCreateSerializer,
+        responses={201: MotorcycleSerializer}
+    )
     def create(self, request, *args, **kwargs):
         """Créer une moto (Owner uniquement)"""
         if request.user.role != 'OWNER':
@@ -71,6 +79,13 @@ class MotorcycleViewSet(viewsets.ModelViewSet):
             status=status.HTTP_201_CREATED
         )
 
+    @extend_schema(
+        tags=['Motorcycles'],
+        summary='Assign driver to motorcycle',
+        description='Owner assigns a driver to their motorcycle.',
+        request=MotorcycleAssignDriverSerializer,
+        responses={200: MotorcycleSerializer}
+    )
     @action(detail=True, methods=['post'])
     def assign_driver(self, request, pk=None):
         """Assigner un chauffeur à une moto (US-07)"""
@@ -114,6 +129,12 @@ class MotorcycleViewSet(viewsets.ModelViewSet):
             "motorcycle": MotorcycleSerializer(motorcycle).data
         })
 
+    @extend_schema(
+        tags=['Motorcycles'],
+        summary='Unassign driver from motorcycle',
+        description='Owner removes the driver assignment from their motorcycle.',
+        responses={200: None}
+    )
     @action(detail=True, methods=['post'])
     def unassign_driver(self, request, pk=None):
         """Désassigner un chauffeur"""
@@ -143,6 +164,12 @@ class MotorcycleViewSet(viewsets.ModelViewSet):
         
         return Response({"message": "Chauffeur désassigné avec succès"})
 
+    @extend_schema(
+        tags=['Motorcycles'],
+        summary='List available motorcycles',
+        description='Owner views their motorcycles that have no driver assigned and are active.',
+        responses={200: MotorcycleSerializer(many=True)}
+    )
     @action(detail=False, methods=['get'])
     def available(self, request):
         """Motos disponibles (sans chauffeur)"""
@@ -182,6 +209,13 @@ class FleetManagementViewSet(viewsets.ModelViewSet):
         
         return Motorcycle.objects.none()
 
+    @extend_schema(
+        tags=['Fleet Management'],
+        summary='Register a new motorcycle',
+        description='Owner registers a new motorcycle in their fleet.',
+        request=MotorcycleSerializer,
+        responses={201: MotorcycleSerializer}
+    )
     def create(self, request, *args, **kwargs):
         """Enregistrer une nouvelle moto"""
         if request.user.role != 'OWNER':
@@ -209,6 +243,12 @@ class FleetManagementViewSet(viewsets.ModelViewSet):
             status=status.HTTP_201_CREATED
         )
 
+    @extend_schema(
+        tags=['Fleet Management'],
+        summary='Assign driver to motorcycle',
+        description='Assign a driver to a fleet motorcycle by driver_id.',
+        responses={200: MotorcycleSerializer}
+    )
     @action(detail=True, methods=['post'])
     def assign_driver(self, request, pk=None):
         """Assigner un chauffeur à une moto"""
@@ -243,6 +283,12 @@ class FleetManagementViewSet(viewsets.ModelViewSet):
             "motorcycle": MotorcycleSerializer(motorcycle).data
         })
 
+    @extend_schema(
+        tags=['Fleet Management'],
+        summary='Unassign driver from motorcycle',
+        description='Remove the assigned driver from a fleet motorcycle.',
+        responses={200: None}
+    )
     @action(detail=True, methods=['post'])
     def unassign_driver(self, request, pk=None):
         """Retirer le chauffeur assigné"""
@@ -263,6 +309,12 @@ class FleetManagementViewSet(viewsets.ModelViewSet):
         
         return Response({"message": "Chauffeur retiré avec succès"})
 
+    @extend_schema(
+        tags=['Fleet Management'],
+        summary='Fleet statistics',
+        description='Get fleet statistics including total, active, assigned, and available motorcycle counts.',
+        responses={200: FleetStatsSerializer}
+    )
     @action(detail=False, methods=['get'])
     def stats(self, request):
         """Statistiques de la flotte (US-20)"""
@@ -292,6 +344,12 @@ class FleetManagementViewSet(viewsets.ModelViewSet):
         serializer = FleetStatsSerializer(stats)
         return Response(serializer.data)
 
+    @extend_schema(
+        tags=['Fleet Management'],
+        summary='Fleet performance',
+        description='Get fleet performance data including driver ratings and ride counts.',
+        responses={200: None}
+    )
     @action(detail=False, methods=['get'])
     def performance(self, request):
         """Performance de la flotte"""
@@ -340,6 +398,13 @@ class MaintenanceViewSet(viewsets.ModelViewSet):
         
         return Maintenance.objects.none()
 
+    @extend_schema(
+        tags=['Maintenance'],
+        summary='Schedule maintenance',
+        description='Owner or admin schedules maintenance for a motorcycle.',
+        request=MaintenanceSerializer,
+        responses={201: MaintenanceSerializer}
+    )
     def create(self, request, *args, **kwargs):
         """Planifier une maintenance"""
         if request.user.role not in ['OWNER', 'ADMIN']:
@@ -371,6 +436,12 @@ class MaintenanceViewSet(viewsets.ModelViewSet):
             status=status.HTTP_201_CREATED
         )
 
+    @extend_schema(
+        tags=['Maintenance'],
+        summary='Complete maintenance',
+        description='Mark a scheduled or in-progress maintenance as completed.',
+        responses={200: MaintenanceSerializer}
+    )
     @action(detail=True, methods=['post'])
     def complete(self, request, pk=None):
         """Marquer la maintenance comme terminée"""
@@ -392,6 +463,12 @@ class MaintenanceViewSet(viewsets.ModelViewSet):
             "maintenance": MaintenanceSerializer(maintenance).data
         })
 
+    @extend_schema(
+        tags=['Maintenance'],
+        summary='List pending maintenance',
+        description='List all scheduled or in-progress maintenance tasks.',
+        responses={200: MaintenanceSerializer(many=True)}
+    )
     @action(detail=False, methods=['get'])
     def pending(self, request):
         """Liste des maintenances en attente"""

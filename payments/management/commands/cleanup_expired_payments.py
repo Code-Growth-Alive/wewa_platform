@@ -34,12 +34,12 @@ class Command(BaseCommand):
         dry_run = options.get('dry_run', False)
         
         self.stdout.write(
-            self.style.WARNING('🧹 Starting cleanup of expired FlexPay payments...')
+            self.style.WARNING('Starting cleanup of expired FlexPay payments...')
         )
         self.stdout.write(f'Timestamp: {timezone.now()}')
         
         if dry_run:
-            self.stdout.write(self.style.WARNING('⚠️  DRY RUN MODE - No changes will be made'))
+            self.stdout.write(self.style.WARNING('DRY RUN MODE - No changes will be made'))
             
             threshold_time = timezone.now() - timedelta(hours=24)
             expired_count = Payment.objects.filter(
@@ -57,7 +57,7 @@ class Command(BaseCommand):
             cleanup_expired_flespay_payments()
             
             self.stdout.write(
-                self.style.SUCCESS('✅ Cleanup completed successfully')
+                self.style.SUCCESS('Cleanup completed successfully')
             )
             
             if verbose:
@@ -65,7 +65,7 @@ class Command(BaseCommand):
             
         except Exception as e:
             self.stdout.write(
-                self.style.ERROR(f'❌ Error during cleanup: {str(e)}')
+                self.style.ERROR(f'Error during cleanup: {str(e)}')
             )
             logger.error(f"Cleanup error: {str(e)}", exc_info=True)
             

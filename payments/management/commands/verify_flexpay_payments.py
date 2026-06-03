@@ -25,7 +25,7 @@ class Command(BaseCommand):
         verbose = options.get('verbose', False)
         
         self.stdout.write(
-            self.style.WARNING('🔄 Starting FlexPay payment verification...')
+            self.style.WARNING('Starting FlexPay payment verification...')
         )
         self.stdout.write(f'Timestamp: {timezone.now()}')
         
@@ -33,7 +33,7 @@ class Command(BaseCommand):
             result = verify_pending_flexpay_payments()
             
             self.stdout.write(
-                self.style.SUCCESS('✅ FlexPay verification completed successfully')
+                self.style.SUCCESS('FlexPay verification completed successfully')
             )
             
             if verbose:
@@ -42,7 +42,7 @@ class Command(BaseCommand):
             
         except Exception as e:
             self.stdout.write(
-                self.style.ERROR(f'❌ Error during FlexPay verification: {str(e)}')
+                self.style.ERROR(f'Error during FlexPay verification: {str(e)}')
             )
             logger.error(f"FlexPay verification error: {str(e)}", exc_info=True)
             

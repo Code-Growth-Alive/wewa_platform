@@ -48,7 +48,7 @@ class Command(BaseCommand):
             
             if dry_run:
                 self.stdout.write(
-                    self.style.WARNING(f'🔍 DRY RUN: Would archive {rides_count} old ride(s) and {payments_count} old payment(s)')
+                    self.style.WARNING(f'DRY RUN: Would archive {rides_count} old ride(s) and {payments_count} old payment(s)')
                 )
                 logger.info(f"Archive DRY RUN: {rides_count} rides, {payments_count} payments would be archived")
                 return
@@ -58,12 +58,12 @@ class Command(BaseCommand):
             payments_archived = old_payments.update(is_archived=True)
             
             self.stdout.write(
-                self.style.SUCCESS(f'✓ Successfully archived {rides_archived} ride(s) and {payments_archived} payment(s)')
+                self.style.SUCCESS(f'Successfully archived {rides_archived} ride(s) and {payments_archived} payment(s)')
             )
             logger.info(f"Archive: Archived {rides_archived} rides and {payments_archived} payments (older than {days} days)")
             
         except Exception as e:
             logger.error(f"Error running archive_important_data: {e}", exc_info=True)
             self.stdout.write(
-                self.style.ERROR(f'✗ Error: {e}')
+                self.style.ERROR(f'Error: {e}')
             )

@@ -37,6 +37,12 @@ class NotificationViewSet(viewsets.ModelViewSet):
             return Notification.objects.none()
         return Notification.objects.filter(user=self.request.user)
     
+    @extend_schema(
+        tags=['Notifications'],
+        summary='Mark notification as read',
+        description='Mark a single notification as read by its ID.',
+        responses={200: NotificationSerializer}
+    )
     @action(detail=True, methods=['post'])
     def mark_read(self, request, pk=None):
         """Marquer une notification comme lue"""
@@ -48,6 +54,12 @@ class NotificationViewSet(viewsets.ModelViewSet):
             'notification': NotificationSerializer(notification).data
         })
     
+    @extend_schema(
+        tags=['Notifications'],
+        summary='Mark all notifications as read',
+        description='Mark all unread notifications for the current user as read.',
+        responses={200: None}
+    )
     @action(detail=False, methods=['post'])
     def mark_all_read(self, request):
         """Marquer toutes les notifications comme lues"""
@@ -64,6 +76,12 @@ class NotificationViewSet(viewsets.ModelViewSet):
             'count': count
         })
     
+    @extend_schema(
+        tags=['Notifications'],
+        summary='List unread notifications',
+        description='Get all unread notifications for the current user.',
+        responses={200: NotificationSerializer(many=True)}
+    )
     @action(detail=False, methods=['get'])
     def unread(self, request):
         """Obtenir les notifications non lues"""
@@ -78,6 +96,12 @@ class NotificationViewSet(viewsets.ModelViewSet):
             'notifications': serializer.data
         })
     
+    @extend_schema(
+        tags=['Notifications'],
+        summary='Notification statistics',
+        description='Get total, unread, and per-type notification counts for the current user.',
+        responses={200: None}
+    )
     @action(detail=False, methods=['get'])
     def stats(self, request):
         """Statistiques des notifications"""
@@ -229,6 +253,13 @@ class MessageViewSet(viewsets.ModelViewSet):
         serializer = ConversationSerializer(conversations, many=True)
         return Response(serializer.data)
     
+    @extend_schema(
+        tags=['Notifications - Messaging'],
+        summary='Get conversation with user',
+        description='Get full message history with a specific user. Also marks received messages as read.',
+        parameters=[OpenApiParameter('user_id', description='ID of the other user', required=True, type=int)],
+        responses={200: MessageSerializer(many=True)}
+    )
     @action(detail=False, methods=['get'])
     def conversation_with(self, request):
         """Obtenir la conversation avec un utilisateur spécifique"""
@@ -327,7 +358,7 @@ class SOSViewSet(viewsets.ModelViewSet):
             expires=60  # Expire après 60 secondes si non traité
         )
         
-        logger.warning(f"🚨 SOS ALERT triggered by user {request.user.id} - Task dispatched")
+        logger.warning(f"SOS ALERT triggered by user {request.user.id} - Task dispatched")
         
         return Response(
             {
@@ -443,6 +474,13 @@ class RatingViewSet(viewsets.ModelViewSet):
             Q(rater=user) | Q(rated=user)
         ).select_related('rater', 'rated', 'ride', 'delivery')
     
+    @extend_schema(
+        tags=['Notifications - Ratings'],
+        summary='Create a rating',
+        description='Create a rating for another user after a ride or delivery.',
+        request=RatingCreateSerializer,
+        responses={201: RatingSerializer}
+    )
     def create(self, request, *args, **kwargs):
         """Créer une évaluation"""
         serializer = self.get_serializer(data=request.data)
@@ -466,6 +504,12 @@ class RatingViewSet(viewsets.ModelViewSet):
             status=status.HTTP_201_CREATED
         )
     
+    @extend_schema(
+        tags=['Notifications - Ratings'],
+        summary='Get my received ratings',
+        description='Get all ratings received by the current user.',
+        responses={200: RatingSerializer(many=True)}
+    )
     @action(detail=False, methods=['get'])
     def my_ratings(self, request):
         """Obtenir mes évaluations reçues"""
@@ -474,6 +518,13 @@ class RatingViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(ratings, many=True)
         return Response(serializer.data)
     
+    @extend_schema(
+        tags=['Notifications - Ratings'],
+        summary='Rating statistics',
+        description='Get rating statistics (average, total, distribution) for a user. Defaults to current user if no user_id provided.',
+        parameters=[OpenApiParameter('user_id', description='ID of the user to get stats for (optional)', required=False, type=int)],
+        responses={200: RatingStatsSerializer}
+    )
     @action(detail=False, methods=['get'])
     def stats(self, request):
         """Statistiques d'évaluation de l'utilisateur"""

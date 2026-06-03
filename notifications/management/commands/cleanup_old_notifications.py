@@ -31,12 +31,12 @@ class Command(BaseCommand):
             ).delete()
             
             self.stdout.write(
-                self.style.SUCCESS(f'✓ Successfully cleaned up {deleted_count} old notifications (older than {days} days)')
+                self.style.SUCCESS(f'Successfully cleaned up {deleted_count} old notifications (older than {days} days)')
             )
             logger.info(f"Cleanup: Deleted {deleted_count} old notifications")
             
         except Exception as e:
             logger.error(f"Error running cleanup_old_notifications: {e}", exc_info=True)
             self.stdout.write(
-                self.style.ERROR(f'✗ Error: {e}')
+                self.style.ERROR(f'Error: {e}')
             )
