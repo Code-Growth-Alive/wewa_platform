@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.utils import timezone
 from django_q.tasks import async_task
-from drf_spectacular.utils import extend_schema, OpenApiResponse
+from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiExample
 
 from notifications.tasks import send_delivery_notifications
 from payments.models import Payment
@@ -123,16 +123,20 @@ class MobileDeliveryAcceptView(MobileDeliveryDetailView):
         return Response({'message': 'Delivery accepted', 'delivery': DeliverySerializer(delivery).data})
 
     @extend_schema(
+        operation_id='accept_delivery_create',
         tags=['Mobile Delivery'],
         summary='Accept a delivery request',
+        description='Driver accepts a pending delivery request and becomes the assigned driver.',
         responses={200: OpenApiResponse(description='Delivery accepted')}
     )
     def post(self, request, delivery_id):
         return self.accept_delivery(request, delivery_id)
 
     @extend_schema(
+        operation_id='accept_delivery_update',
         tags=['Mobile Delivery'],
         summary='Accept a delivery request',
+        description='Driver accepts a pending delivery request and becomes the assigned driver.',
         responses={200: OpenApiResponse(description='Delivery accepted')}
     )
     def patch(self, request, delivery_id):
@@ -164,16 +168,20 @@ class MobileDeliveryConfirmPickupView(MobileDeliveryDetailView):
         return Response({'message': 'Pickup confirmed', 'delivery': DeliverySerializer(delivery).data})
 
     @extend_schema(
+        operation_id='confirm_pickup_create',
         tags=['Mobile Delivery'],
         summary='Confirm pickup by customer',
+        description='Customer confirms the driver has picked up the package.',
         responses={200: OpenApiResponse(description='Pickup confirmed')}
     )
     def post(self, request, delivery_id):
         return self.confirm_pickup(request, delivery_id)
 
     @extend_schema(
+        operation_id='confirm_pickup_update',
         tags=['Mobile Delivery'],
         summary='Confirm pickup by customer',
+        description='Customer confirms the driver has picked up the package.',
         responses={200: OpenApiResponse(description='Pickup confirmed')}
     )
     def patch(self, request, delivery_id):
@@ -204,16 +212,20 @@ class MobileDeliverySignalDepositView(MobileDeliveryDetailView):
         return Response({'message': 'Deposit signaled', 'delivery': DeliverySerializer(delivery).data})
 
     @extend_schema(
+        operation_id='signal_deposit_create',
         tags=['Mobile Delivery'],
         summary='Signal deposit by driver',
+        description='Driver signals that the deposit/payment has been received. Transitions delivery to IN_TRANSIT.',
         responses={200: OpenApiResponse(description='Deposit signaled')}
     )
     def post(self, request, delivery_id):
         return self.signal_deposit(request, delivery_id)
 
     @extend_schema(
+        operation_id='signal_deposit_update',
         tags=['Mobile Delivery'],
         summary='Signal deposit by driver',
+        description='Driver signals that the deposit/payment has been received. Transitions delivery to IN_TRANSIT.',
         responses={200: OpenApiResponse(description='Deposit signaled')}
     )
     def patch(self, request, delivery_id):
@@ -260,16 +272,48 @@ class MobileDeliveryConfirmDepositView(MobileDeliveryDetailView):
         })
 
     @extend_schema(
+        operation_id='confirm_deposit_create',
         tags=['Mobile Delivery'],
         summary='Confirm deposit/delivery by customer',
+        description='Customer confirms the deposit/payment and completes the delivery. Creates a payment record.',
+        request={
+            'application/json': {
+                'schema': {
+                    'type': 'object',
+                    'properties': {
+                        'payment_id': {'type': 'integer', 'description': 'ID of the payment to confirm'}
+                    }
+                },
+                'example': {'payment_id': 1}
+            }
+        },
+        examples=[
+            OpenApiExample('Confirm Deposit', value={'payment_id': 1}, request_only=True)
+        ],
         responses={200: OpenApiResponse(description='Deposit confirmed')}
     )
     def post(self, request, delivery_id):
         return self.confirm_deposit(request, delivery_id)
 
     @extend_schema(
+        operation_id='confirm_deposit_update',
         tags=['Mobile Delivery'],
         summary='Confirm deposit/delivery by customer',
+        description='Customer confirms the deposit/payment and completes the delivery. Creates a payment record.',
+        request={
+            'application/json': {
+                'schema': {
+                    'type': 'object',
+                    'properties': {
+                        'payment_id': {'type': 'integer', 'description': 'ID of the payment to confirm'}
+                    }
+                },
+                'example': {'payment_id': 1}
+            }
+        },
+        examples=[
+            OpenApiExample('Confirm Deposit', value={'payment_id': 1}, request_only=True)
+        ],
         responses={200: OpenApiResponse(description='Deposit confirmed')}
     )
     def patch(self, request, delivery_id):
