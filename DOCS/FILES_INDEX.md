@@ -1,6 +1,6 @@
 # WEWA Platform - Documentation & Testing Files Index
 
-**Generated:** 2024-05-29  
+**Made:** 2024-05-29  
 **Project:** wewa_platform (Django + Django-REST + Django-Q)
 
 ---
