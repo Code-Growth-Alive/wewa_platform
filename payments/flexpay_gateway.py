@@ -1,8 +1,3 @@
-"""
-FlexPaie Payment Gateway Integration
-Handles integration with FlexPaie payment service for Mobile Money and Card payments
-"""
-
 import requests
 import logging
 from django.utils import timezone

@@ -1,10 +1,10 @@
 ### WEWA Platform - API Testing File
 ### Auto-generated from Django URL configs
 
-@baseUrl = http://localhost:8000/api
-@mobileBaseUrl = http://localhost:8000/api/mobile
-@token_driver = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxODExOTc0MDk5LCJpYXQiOjE3ODA0MzgwOTksImp0aSI6IjVhMGMyYjZjZmU4OTQ2ZWRiZTA5MDY1YTFlNWZlNDAwIiwidXNlcl9pZCI6IjE1In0.BBBZoWkJiUasyrecvKl8Vz7UhlkNttEiPEPCkLXZNdc
-@token_owner = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxODExOTc2MDg5LCJpYXQiOjE3ODA0NDAwODksImp0aSI6ImM2MThiNGQxMGQ1OTQ1ZDk4NjU4OWNlNjAyZDhmNGNiIiwidXNlcl9pZCI6IjUifQ.m3mh7FtGprF8Q6bcYdz-JpqCv3papk2XTesM9QS0NvU
+@baseUrl = https://api.wewa-go.com/api
+@mobileBaseUrl = https://api.wewa-go.com/api/mobile
+@token_driver = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxODEyODkxNTc1LCJpYXQiOjE3ODEzNTU1NzUsImp0aSI6ImQzNWU3MjdjMzE5MDQyODc4YjQ2ZWUxZGRmOWU3ZTEyIiwidXNlcl9pZCI6IjIxIn0.9xTAt0JBlVYn4qycSlvGJ0SrKGyZiYZz2AyZdZSikps
+@token_owner = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxODEyODk3MDU2LCJpYXQiOjE3ODEzNjEwNTYsImp0aSI6ImVhNzQwZTY3Nzk1NTRlODM5NmE4NjgxMjc2MjliMWYwIiwidXNlcl9pZCI6IjUifQ.5aqQh0z83tpqtfRT2Kn15kw0KK3GuKGYqTnFnodxSxQ
 @token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxODExOTc2MDg5LCJpYXQiOjE3ODA0NDAwODksImp0aSI6ImM2MThiNGQxMGQ1OTQ1ZDk4NjU4OWNlNjAyZDhmNGNiIiwidXNlcl9pZCI6IjUifQ.m3mh7FtGprF8Q6bcYdz-JpqCv3papk2XTesM9QS0NvU
 @customerId = 1
 @driverId = 1
@@ -14,6 +14,7 @@
 @motoId = 1
 @affiliationId = 1
 @deliveryId = 1
+@token_admin = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxODEyODkyMTExLCJpYXQiOjE3ODEzNTYxMTEsImp0aSI6Ijg5ZmY0NTIzYTBhZDRjMDk4NTJkOGFlN2VhYWYwNjQwIiwidXNlcl9pZCI6IjEifQ.dRWb8Sd5PfdmIHtdh9xu4h4-O4N0We6Re6ZzdZx_caU
 @token_customer = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxODExOTc3NDg5LCJpYXQiOjE3ODA0NDE0OTAsImp0aSI6ImI5ZGQ5MzNiZjM0ZjRmOTVhNWQ0OTlmZGVmNTJlMGJlIiwidXNlcl9pZCI6IjEifQ.pw1b_ZkBRROJA9ftP1XZc0oMzXRxalKsK7KqYNzs8Fc
 
 ###########################################
@@ -40,8 +41,8 @@ POST {{mobileBaseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "login": "+243983528124",
-  "password": "test1234"
+  "login": "Tite",
+  "password": "Tite@2026"
 }
 
 ### 2.1. Mobile Logout
@@ -96,7 +97,7 @@ POST {{baseUrl}}/auth/login/
 Content-Type: application/json
 
 {
-  "login": "owner@example.com",
+  "login": "Owner3@wwewa.com",
   "password": "test1234"
 }
 
@@ -441,7 +442,7 @@ Content-Type: application/json
 ###########################################
 
 ### 43. Search Owners by Phone (Mobile)
-GET {{mobileBaseUrl}}/owners/search?phone=+243981234567
+GET {{mobileBaseUrl}}/owners/search?phone=+24390010003
 Authorization: Bearer {{token_driver}}
 
 ### 44. Create Affiliation Request (Mobile - Driver)
@@ -462,7 +463,7 @@ GET {{baseUrl}}/owner/affiliations/?accepted=false
 Authorization: Bearer {{token_owner}}
 
 ### 46. Respond to Affiliation (Web - Owner)
-PATCH {{baseUrl}}/owner/affiliations/{{affiliationId}}/respond
+PATCH {{baseUrl}}/owner/affiliations/6/respond
 Authorization: Bearer {{token_owner}}
 Content-Type: application/json
 
@@ -471,12 +472,12 @@ Content-Type: application/json
 }
 
 ### 47. Assign Motorcycle (Web - Owner)
-PATCH {{baseUrl}}/owner/affiliations/{{affiliationId}}/assign-moto
+PATCH {{baseUrl}}/owner/affiliations/6/assign-moto
 Authorization: Bearer {{token_owner}}
 Content-Type: application/json
 
 {
-  "moto_id": {{motoId}}
+  "moto_id": 6
 }
 
 ### 48. Delete/End Affiliation (Web - Owner)
@@ -897,6 +898,10 @@ Authorization: Bearer {{token}}
 ### 109. Analytics
 GET {{baseUrl}}/analytics/
 Authorization: Bearer {{token}}
+
+### 109.1 list all users
+GET {{baseUrl}}/users/
+Authorization: Bearer {{token_admin}}
 
 ###########################################
 # HEALTH

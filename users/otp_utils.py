@@ -1,7 +1,3 @@
-"""
-OTP Utility Functions for WEWA Platform
-Handles OTP generation, storage, and verification
-"""
 import random
 import string
 from django.core.cache import cache

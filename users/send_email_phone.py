@@ -1,6 +1,3 @@
-"""
-Email and SMS utility functions for WEWA Platform
-"""
 import smtplib
 import logging
 from email.mime.text import MIMEText
