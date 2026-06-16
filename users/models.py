@@ -65,6 +65,12 @@ class User(AbstractBaseUser, PermissionsMixin):
         db_table = 'users'
         ordering = ['-created_at']
 
+    def get_full_name(self):
+        return self.username
+
+    def get_short_name(self):
+        return self.username
+
     def __str__(self):
         return f"{self.email} - {self.role}"
 

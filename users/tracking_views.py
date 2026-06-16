@@ -1,7 +1,3 @@
-"""
-Mobile Location Tracking API Views for WEWA Platform
-Real-time location tracking for drivers and rides
-"""
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -179,7 +175,7 @@ class MobileLocationUpdateView(APIView):
         if validated_data.get('speed'):
             log_message += f", speed: {validated_data.get('speed')}km/h"
         if validated_data.get('heading'):
-            log_message += f", heading: {validated_data.get('heading')}°"
+            log_message += f", heading: {validated_data.get('heading')} deg"
         
         logger.info(log_message)
         
@@ -270,7 +266,6 @@ class MobileDriverLocationView(APIView):
         if user.role == 'ADMIN':
             can_view = True
         elif user.role == 'CUSTOMER':
-            # Customer can view driver location if they have an active ride with this driver
             try:
                 customer = user.customer_profile
                 has_active_ride = Ride.objects.filter(
@@ -282,7 +277,6 @@ class MobileDriverLocationView(APIView):
             except Customer.DoesNotExist:
                 can_view = False
         elif user.role == 'DRIVER' and driver.user == user:
-            # Driver can view their own location
             can_view = True
         
         if not can_view:
@@ -293,15 +287,22 @@ class MobileDriverLocationView(APIView):
         
         # Try to get from cache first (fast)
         cache_key = f'driver_location_{driver.id}'
-        cached_location = cache.get(cache_key)
+        try:
+            cached_location = cache.get(cache_key)
+        except Exception:
+            cached_location = None
         
         if cached_location:
             logger.debug(f"Driver {driver.id} location retrieved from cache")
             return Response({
-                **cached_location,
+                'driver_id': driver.id,
+                'latitude': cached_location.get('latitude'),
+                'longitude': cached_location.get('longitude'),
+                'is_available': cached_location.get('is_available'),
                 'driver_name': driver.user.get_full_name() or driver.user.phone,
                 'driver_phone': driver.user.phone,
-                'source': 'cache'
+                'source': 'cache',
+                'last_updated': cached_location.get('timestamp'),
             }, status=status.HTTP_200_OK)
         
         # Fallback to database
@@ -311,26 +312,23 @@ class MobileDriverLocationView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
         
-        location_data = {
+        last_updated = None
+        try:
+            if driver.user.updated_at:
+                last_updated = driver.user.updated_at.isoformat()
+        except Exception:
+            pass
+        
+        return Response({
             'driver_id': driver.id,
-            'location': {
-                'latitude': str(driver.current_latitude),
-                'longitude': str(driver.current_longitude),
-                'altitude': None,
-                'heading': None,
-                'speed': None,
-                'accuracy': None
-            },
+            'latitude': str(driver.current_latitude),
+            'longitude': str(driver.current_longitude),
             'is_available': driver.is_available,
             'driver_name': driver.user.get_full_name() or driver.user.phone,
             'driver_phone': driver.user.phone,
-            'last_updated': driver.user.updated_at.isoformat() if driver.user.updated_at else None,
+            'last_updated': last_updated,
             'source': 'database'
-        }
-        
-        logger.debug(f"Driver {driver.id} location retrieved from database")
-        
-        return Response(location_data, status=status.HTTP_200_OK)
+        }, status=status.HTTP_200_OK)
 
 
 class MobileRideLocationView(APIView):

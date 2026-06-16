@@ -147,7 +147,7 @@ class MobilePaymentCreateView(APIView):
                 payment.flexpay_response = response_data
                 payment.payment_date = timezone.now()
                 payment.save()
-                message = 'Mobile Money payment completed in sandbox.'
+                message = 'Mobile Money payment completed successfully.'
                 response_status = status.HTTP_201_CREATED
 
         try:
@@ -240,3 +240,46 @@ class MobileCashPaymentConfirmView(APIView):
             {'message': 'Cash payment confirmed', 'receipt': _payment_receipt(payment)},
             status=status.HTTP_200_OK
         )
+
+
+class MobileRidePaymentDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, ride_id):
+        user = request.user
+
+        try:
+            ride = Ride.objects.select_related(
+                'customer__user', 'driver__user'
+            ).get(id=ride_id)
+        except Ride.DoesNotExist:
+            return Response(
+                {'error': 'Course non trouvée'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        has_permission = False
+        if user.role == 'ADMIN':
+            has_permission = True
+        elif user.role == 'CUSTOMER':
+            has_permission = ride.customer and ride.customer.user == user
+        elif user.role == 'DRIVER':
+            has_permission = ride.driver is not None and ride.driver.user == user
+
+        if not has_permission:
+            return Response(
+                {'error': 'Vous n\'avez pas accès aux paiements de cette course'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        payments = Payment.objects.filter(ride=ride)
+        if payments.exists():
+            payment = payments.first()
+            return Response({
+                'is_paid': payment.status == 'COMPLETED',
+                'payment': _payment_receipt(payment)
+            })
+        return Response({
+            'is_paid': False,
+            'payment': None
+        })

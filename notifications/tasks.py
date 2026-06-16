@@ -5,6 +5,7 @@ from datetime import timedelta
 import logging
 import math
 from decimal import Decimal
+from django_q.tasks import async_task
 
 logger = logging.getLogger(__name__)
 
@@ -94,8 +95,7 @@ def notify_all_admins(notification_type, title, message, **kwargs):
     """
     try:
         from users.models import User
-        from django_q.tasks import async_task
-        
+
         # Get all admin users
         admin_users = User.objects.filter(
             Q(role='ADMIN') | Q(is_staff=True) | Q(is_superuser=True)
@@ -135,8 +135,7 @@ def send_notification_async(user_id, notification_type, title, message, **kwargs
     try:
         from .models import Notification
         from users.models import User
-        from django_q.tasks import async_task
-        
+
         user = User.objects.get(id=user_id)
         
         # Create notification
@@ -175,8 +174,7 @@ def trigger_sos_alert_async(sos_id):
     try:
         from .models import SOS, Notification
         from users.models import Admin
-        from django_q.tasks import async_task
-        
+
         sos = SOS.objects.select_related('user', 'location').get(id=sos_id)
         
         # Get all admins
@@ -292,8 +290,6 @@ def send_bulk_notifications(user_ids, notification_type, title, message):
         title: Notification title
         message: Notification message
     """
-    from django_q.tasks import async_task
-    
     results = []
     for user_id in user_ids:
         task_id = async_task('notifications.tasks.send_notification_async', user_id, notification_type, title, message)
@@ -349,7 +345,7 @@ def check_active_sos_alerts():
             
             for alert in stale_alerts:
                 for admin in admins:
-                    send_notification_async.delay(
+                    async_task('notifications.tasks.send_notification_async', 
                         admin.user.id,
                         'SOS',
                         'SOS Non Résolue',
@@ -411,7 +407,7 @@ def send_ride_notifications(ride_id, event_type, radius_meters=500):
                 
                 for driver, distance in nearest_drivers:
                     distance_text = f"{distance:.1f}km" if distance < 1 else f"{int(distance)}km"
-                    send_notification_async.delay(
+                    async_task('notifications.tasks.send_notification_async', 
                         driver.user.id,
                         'RIDE_REQUEST',
                         f'Nouvelle course à {distance_text}',
@@ -432,7 +428,7 @@ def send_ride_notifications(ride_id, event_type, radius_meters=500):
                 )[:5]
                 
                 for driver in fallback_drivers:
-                    send_notification_async.delay(
+                    async_task('notifications.tasks.send_notification_async', 
                         driver.user.id,
                         'RIDE_REQUEST',
                         'Nouvelle demande de course',
@@ -444,7 +440,7 @@ def send_ride_notifications(ride_id, event_type, radius_meters=500):
                     )
             
             # Notify admins
-            notify_all_admins.delay(
+            async_task('notifications.tasks.notify_all_admins', 
                 'RIDE_REQUEST',
                 'Nouvelle demande de course',
                 f'Course #{ride_id} demandée par {ride.customer.user.phone}. '
@@ -455,7 +451,7 @@ def send_ride_notifications(ride_id, event_type, radius_meters=500):
         elif event_type == 'accepted':
             # CAS 2: Notifier le client qu'un chauffeur a accepté
             driver_name = ride.driver.user.get_full_name() or ride.driver.user.phone
-            send_notification_async.delay(
+            async_task('notifications.tasks.send_notification_async', 
                 ride.customer.user.id,
                 'RIDE_ACCEPTED',
                 'Course acceptée',
@@ -467,7 +463,7 @@ def send_ride_notifications(ride_id, event_type, radius_meters=500):
             )
             
             # Notify admins
-            notify_all_admins.delay(
+            async_task('notifications.tasks.notify_all_admins', 
                 'RIDE_ACCEPTED',
                 'Course acceptée',
                 f'Course #{ride_id} acceptée par {ride.driver.user.phone}',
@@ -477,7 +473,7 @@ def send_ride_notifications(ride_id, event_type, radius_meters=500):
         elif event_type == 'driver_arrived':
             # CAS 3: Notifier le client que le chauffeur est arrivé au point de départ
             driver_name = ride.driver.user.get_full_name() or ride.driver.user.phone
-            send_notification_async.delay(
+            async_task('notifications.tasks.send_notification_async', 
                 ride.customer.user.id,
                 'DRIVER_ARRIVED',
                 'Chauffeur arrivé',
@@ -491,7 +487,7 @@ def send_ride_notifications(ride_id, event_type, radius_meters=500):
             
         elif event_type == 'started':
             # Notify customer
-            send_notification_async.delay(
+            async_task('notifications.tasks.send_notification_async', 
                 ride.customer.user.id,
                 'RIDE_STARTED',
                 'Course démarrée',
@@ -502,7 +498,7 @@ def send_ride_notifications(ride_id, event_type, radius_meters=500):
             )
             
             # Notify admins
-            notify_all_admins.delay(
+            async_task('notifications.tasks.notify_all_admins', 
                 'RIDE_STARTED',
                 'Course en cours',
                 f'Course #{ride_id} démarrée. '
@@ -512,7 +508,7 @@ def send_ride_notifications(ride_id, event_type, radius_meters=500):
             
         elif event_type == 'completed':
             # Notify customer
-            send_notification_async.delay(
+            async_task('notifications.tasks.send_notification_async', 
                 ride.customer.user.id,
                 'RIDE_COMPLETED',
                 'Course terminée',
@@ -524,7 +520,7 @@ def send_ride_notifications(ride_id, event_type, radius_meters=500):
             
             # Notify driver
             if ride.driver:
-                send_notification_async.delay(
+                async_task('notifications.tasks.send_notification_async', 
                     ride.driver.user.id,
                     'RIDE_COMPLETED',
                     'Course terminée',
@@ -534,7 +530,7 @@ def send_ride_notifications(ride_id, event_type, radius_meters=500):
                 )
             
             # Notify admins
-            notify_all_admins.delay(
+            async_task('notifications.tasks.notify_all_admins', 
                 'RIDE_COMPLETED',
                 'Course terminée',
                 f'Course #{ride_id} terminée. Montant: {ride.final_price} CDF',
@@ -545,7 +541,7 @@ def send_ride_notifications(ride_id, event_type, radius_meters=500):
             # CAS 4: Notifier le chauffeur que le paiement a été confirmé
             if ride.driver:
                 customer_name = ride.customer.user.get_full_name() or ride.customer.user.phone
-                send_notification_async.delay(
+                async_task('notifications.tasks.send_notification_async', 
                     ride.driver.user.id,
                     'PAYMENT_CONFIRMED',
                     'Paiement confirmé',
@@ -560,7 +556,7 @@ def send_ride_notifications(ride_id, event_type, radius_meters=500):
         elif event_type == 'cancelled':
             # Notify both parties
             if ride.driver:
-                send_notification_async.delay(
+                async_task('notifications.tasks.send_notification_async', 
                     ride.driver.user.id,
                     'RIDE_CANCELLED',
                     'Course annulée',
@@ -568,7 +564,7 @@ def send_ride_notifications(ride_id, event_type, radius_meters=500):
                     ride_id=ride_id
                 )
             
-            send_notification_async.delay(
+            async_task('notifications.tasks.send_notification_async', 
                 ride.customer.user.id,
                 'RIDE_CANCELLED',
                 'Course annulée',
@@ -577,7 +573,7 @@ def send_ride_notifications(ride_id, event_type, radius_meters=500):
             )
             
             # Notify admins
-            notify_all_admins.delay(
+            async_task('notifications.tasks.notify_all_admins', 
                 'RIDE_CANCELLED',
                 'Course annulée',
                 f'Course #{ride_id} annulée. Client: {ride.customer.user.phone}',
@@ -609,7 +605,7 @@ def send_delivery_notifications(delivery_id, event_type):
             available_drivers = Driver.objects.filter(is_available=True, user__is_active=True)
             
             for driver in available_drivers[:10]:
-                send_notification_async.delay(
+                async_task('notifications.tasks.send_notification_async', 
                     driver.user.id,
                     'DELIVERY_REQUEST',
                     'Nouvelle demande de livraison',
@@ -619,14 +615,14 @@ def send_delivery_notifications(delivery_id, event_type):
                 
         elif event_type == 'accepted':
             # Notify customer
-            send_notification_async.delay(
+            async_task('notifications.tasks.send_notification_async', 
                 delivery.customer.user.id,
                 'DELIVERY_ACCEPTED',
                 'Livraison acceptée',
                 f'Votre livraison a été acceptée par {delivery.driver.user.email}',
                 delivery_id=delivery_id
             )            # Notify admins
-            notify_all_admins.delay(
+            async_task('notifications.tasks.notify_all_admins', 
                 'DELIVERY_ACCEPTED',
                 'Livraison acceptée',
                 f'Livraison #{delivery_id} acceptée par {delivery.driver.user.email}',
@@ -634,7 +630,7 @@ def send_delivery_notifications(delivery_id, event_type):
             )            
         elif event_type == 'picked_up':
             # Notify customer
-            send_notification_async.delay(
+            async_task('notifications.tasks.send_notification_async', 
                 delivery.customer.user.id,
                 'DELIVERY_PICKED_UP',
                 'Colis récupéré',
@@ -642,7 +638,7 @@ def send_delivery_notifications(delivery_id, event_type):
                 delivery_id=delivery_id
             )
             # Notify admins
-            notify_all_admins.delay(
+            async_task('notifications.tasks.notify_all_admins', 
                 'DELIVERY_PICKED_UP',
                 'Colis récupéré',
                 f'Livrais on #{delivery_id} - Colis récupéré',
@@ -651,7 +647,7 @@ def send_delivery_notifications(delivery_id, event_type):
             
         elif event_type == 'delivered':
             # Notify customer
-            send_notification_async.delay(
+            async_task('notifications.tasks.send_notification_async', 
                 delivery.customer.user.id,
                 'DELIVERY_DELIVERED',
                 'Colis livré',
@@ -659,7 +655,7 @@ def send_delivery_notifications(delivery_id, event_type):
                 delivery_id=delivery_id
             )
             # Notify admins
-            notify_all_admins.delay(
+            async_task('notifications.tasks.notify_all_admins', 
                 'DELIVERY_DELIVERED',
                 'Livraison terminée',
                 f'Livraison #{delivery_id} terminée avec succès. Coût: {delivery.cost} CDF',
@@ -689,14 +685,14 @@ def notify_driver_assignment(driver_id, motorcycle_id, action='assigned'):
         motorcycle = Motorcycle.objects.get(id=motorcycle_id)
         
         if action == 'assigned':
-            send_notification_async.delay(
+            async_task('notifications.tasks.send_notification_async', 
                 driver.user.id,
                 'MOTORCYCLE_ASSIGNED',
                 'Moto assignée',
                 f'La moto {motorcycle.brand} ({motorcycle.plate_number}) vous a été assignée',
             )
         else:
-            send_notification_async.delay(
+            async_task('notifications.tasks.send_notification_async', 
                 driver.user.id,
                 'MOTORCYCLE_UNASSIGNED',
                 'Moto désassignée',
@@ -725,7 +721,7 @@ def notify_maintenance_scheduled(maintenance_id):
         
         if maintenance.motorcycle.assigned_driver:
             driver = maintenance.motorcycle.assigned_driver
-            send_notification_async.delay(
+            async_task('notifications.tasks.send_notification_async', 
                 driver.user.id,
                 'MAINTENANCE_SCHEDULED',
                 'Maintenance planifiée',
@@ -755,7 +751,7 @@ def notify_maintenance_completed(maintenance_id):
         if maintenance.motorcycle.assigned_driver:
             driver = maintenance.motorcycle.assigned_driver
             cost_info = f"Coût: {maintenance.cost} CDF" if maintenance.cost else ""
-            send_notification_async.delay(
+            async_task('notifications.tasks.send_notification_async', 
                 driver.user.id,
                 'MAINTENANCE_COMPLETED',
                 'Maintenance terminée',
@@ -781,7 +777,7 @@ def notify_payment_received(payment_id):
         payment = Payment.objects.select_related('ride__customer__user', 'ride__driver__user').get(id=payment_id)
         
         # Notify customer
-        send_notification_async.delay(
+        async_task('notifications.tasks.send_notification_async', 
             payment.ride.customer.user.id,
             'PAYMENT_RECEIVED',
             'Paiement confirmé',
@@ -791,7 +787,7 @@ def notify_payment_received(payment_id):
         
         # Notify driver
         if payment.ride.driver:
-            send_notification_async.delay(
+            async_task('notifications.tasks.send_notification_async', 
                 payment.ride.driver.user.id,
                 'PAYMENT_RECEIVED',
                 'Paiement reçu',
@@ -800,7 +796,7 @@ def notify_payment_received(payment_id):
             )
         
         # Notify admins about payment
-        notify_all_admins.delay(
+        async_task('notifications.tasks.notify_all_admins', 
             'PAYMENT_RECEIVED',
             'Paiement reçu',
             f'Paiement de {payment.amount} CDF confirmé pour la course #{payment.ride.id}. Méthode: {payment.get_method_display()}',
@@ -844,7 +840,7 @@ def notify_user_registration(user_id, user_role):
         title = role_titles.get(user_role, 'Nouvel utilisateur')
         
         # Notify all admins
-        notify_all_admins.delay(
+        async_task('notifications.tasks.notify_all_admins', 
             f'USER_REGISTERED',
             f'{icon} {title}',
             f'Nouvel utilisateur inscrit: {user.email} (Téléphone: {user.phone})',
@@ -889,7 +885,7 @@ def notify_motorcycle_action(motorcycle_id, action, user_email=None):
                 message += f' par {user_email}'
         
         # Notify all admins
-        notify_all_admins.delay(
+        async_task('notifications.tasks.notify_all_admins', 
             notif_type,
             title,
             message
@@ -922,7 +918,7 @@ def notify_revenue_created(revenue_id):
         message = ' | '.join([p for p in message_parts if p])
         
         # Notify all admins
-        notify_all_admins.delay(
+        async_task('notifications.tasks.notify_all_admins', 
             'REVENUE_CREATED',
             'Nouveau revenu',
             message,

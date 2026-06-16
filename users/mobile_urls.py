@@ -39,6 +39,12 @@ from rides.mobile_notification_views import (
     MobilePaymentConfirmView
 )
 from notifications.cotation_views import CotationCreateView
+from notifications.mobile_views import (
+    MobileNotificationListView,
+    MobileUnreadCountView,
+    MobileNotificationMarkReadView,
+    MobileNotificationMarkAllReadView
+)
 from .tracking_views import (
     MobileLocationUpdateView,
     MobileDriverLocationView,
@@ -58,7 +64,8 @@ from payments.mobile_pricing_views import (
 )
 from payments.mobile_payment_views import (
     MobileCashPaymentConfirmView,
-    MobilePaymentCreateView
+    MobilePaymentCreateView,
+    MobileRidePaymentDetailView
 )
 from .driver_mobile_views import (
     MobileDriverMeView,
@@ -149,7 +156,14 @@ urlpatterns = [
     path('payments/create', MobilePaymentCreateView.as_view(), name='mobile-payment-create'),
     path('payments/<int:payment_id>/confirm-cash', MobileCashPaymentConfirmView.as_view(), name='mobile-payment-confirm-cash'),
     path('payments/confirm', MobilePaymentConfirmView.as_view(), name='mobile-payment-confirm'),
+    path('payments/ride/<int:ride_id>', MobileRidePaymentDetailView.as_view(), name='mobile-ride-payment-detail'),
     path('cotations', CotationCreateView.as_view(), name='mobile-cotation-create'),
+
+    # Mobile Notification Endpoints
+    path('notifications', MobileNotificationListView.as_view(), name='mobile-notification-list'),
+    path('notifications/unread-count', MobileUnreadCountView.as_view(), name='mobile-notification-unread-count'),
+    path('notifications/<int:notification_id>/mark-read', MobileNotificationMarkReadView.as_view(), name='mobile-notification-mark-read'),
+    path('notifications/mark-all-read', MobileNotificationMarkAllReadView.as_view(), name='mobile-notification-mark-all-read'),
     
     # Mobile Location Tracking Endpoints
     path('location/update', MobileLocationUpdateView.as_view(), name='mobile-location-update'),

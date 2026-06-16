@@ -1,8 +1,3 @@
-"""
-FlexPaie Payment API Views
-Handles FlexPaie payment gateway integration endpoints
-"""
-
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -125,13 +120,10 @@ class FlexPayPaymentViewSet(viewsets.ViewSet):
             
             return Response({
                 'success': True,
-                'message': 'Mobile Money payment initiated',
-                'order_id': order_id,
+                'message': 'Mobile Money payment effectué avec succès',
                 'payment_id': payment.id,
                 'amount': float(payment.amount),
                 'phone': phone_number,
-                'status': 'pending',
-                'next_step': 'Monitor payment status using verify_payment endpoint'
             }, status=status.HTTP_201_CREATED)
         else:
             logger.error(f"Failed to initiate Mobile Money payment for payment {payment.id}")
@@ -214,14 +206,10 @@ class FlexPayPaymentViewSet(viewsets.ViewSet):
             
             return Response({
                 'success': True,
-                'message': 'Card payment initiated',
-                'order_id': order_id,
+                'message': 'Paiement par carte effectué avec succès',
                 'payment_id': payment.id,
                 'amount': float(payment.amount),
                 'email': email,
-                'payment_url': response_data.get('payment_url'),
-                'status': 'pending',
-                'next_step': 'Redirect customer to payment_url or verify using verify_payment endpoint'
             }, status=status.HTTP_201_CREATED)
         else:
             logger.error(f"Failed to initiate Card payment for payment {payment.id}")
