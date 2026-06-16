@@ -283,3 +283,69 @@ class MobileRidePaymentDetailView(APIView):
             'is_paid': False,
             'payment': None
         })
+
+
+class MobilePaymentListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=['Payment'],
+        summary='List payments for current user',
+        description='Returns paginated payment history for the authenticated user (customer, driver, or admin).',
+    )
+    def get(self, request):
+        user = request.user
+        if user.role == 'CUSTOMER':
+            payments = Payment.objects.filter(ride__customer__user=user).select_related('ride')
+        elif user.role == 'DRIVER':
+            payments = Payment.objects.filter(
+                ride__driver__user=user
+            ).select_related('ride')
+        elif user.role == 'ADMIN':
+            payments = Payment.objects.all().select_related('ride')
+        else:
+            payments = Payment.objects.none()
+
+        payments = payments.order_by('-created_at')
+
+        page = int(request.query_params.get('page', 1))
+        page_size = int(request.query_params.get('page_size', 20))
+        start = (page - 1) * page_size
+        end = start + page_size
+        total = payments.count()
+
+        return Response({
+            'count': total,
+            'page': page,
+            'page_size': page_size,
+            'results': [_payment_receipt(p) for p in payments[start:end]],
+        })
+
+
+class MobilePaymentDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=['Payment'],
+        summary='Get payment details',
+        description='Returns payment details for a given payment ID.',
+    )
+    def get(self, request, payment_id):
+        user = request.user
+        try:
+            payment = Payment.objects.select_related('ride__customer__user', 'ride__driver__user').get(id=payment_id)
+        except Payment.DoesNotExist:
+            return Response({'error': 'Paiement non trouvé'}, status=status.HTTP_404_NOT_FOUND)
+
+        has_permission = False
+        if user.role == 'ADMIN':
+            has_permission = True
+        elif user.role == 'CUSTOMER' and payment.ride and payment.ride.customer.user == user:
+            has_permission = True
+        elif user.role == 'DRIVER' and payment.ride and payment.ride.driver and payment.ride.driver.user == user:
+            has_permission = True
+
+        if not has_permission:
+            return Response({'error': 'Accès non autorisé'}, status=status.HTTP_403_FORBIDDEN)
+
+        return Response(_payment_receipt(payment))

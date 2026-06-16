@@ -1,7 +1,3 @@
-"""
-Mobile Notification Views for WEWA Platform
-Driver arrival and payment confirmation notifications
-"""
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -146,7 +142,7 @@ class MobilePaymentConfirmView(APIView):
     permission_classes = [IsAuthenticated]
     
     @extend_schema(
-        tags=['Mobile Payments'],
+        tags=['Payment'],
         summary='Confirm payment for completed ride',
         description='''
         Customer confirms that payment has been made for a completed ride.

@@ -65,6 +65,8 @@ from payments.mobile_pricing_views import (
 from payments.mobile_payment_views import (
     MobileCashPaymentConfirmView,
     MobilePaymentCreateView,
+    MobilePaymentListView,
+    MobilePaymentDetailView,
     MobileRidePaymentDetailView
 )
 from .driver_mobile_views import (
@@ -153,10 +155,12 @@ urlpatterns = [
     path('pricing/estimate', MobilePriceEstimateView.as_view(), name='mobile-price-estimate'),
     
     # Mobile Payment Endpoints
+    path('payments', MobilePaymentListView.as_view(), name='mobile-payment-list'),
     path('payments/create', MobilePaymentCreateView.as_view(), name='mobile-payment-create'),
-    path('payments/<int:payment_id>/confirm-cash', MobileCashPaymentConfirmView.as_view(), name='mobile-payment-confirm-cash'),
     path('payments/confirm', MobilePaymentConfirmView.as_view(), name='mobile-payment-confirm'),
     path('payments/ride/<int:ride_id>', MobileRidePaymentDetailView.as_view(), name='mobile-ride-payment-detail'),
+    path('payments/<int:payment_id>', MobilePaymentDetailView.as_view(), name='mobile-payment-detail'),
+    path('payments/<int:payment_id>/confirm-cash', MobileCashPaymentConfirmView.as_view(), name='mobile-payment-confirm-cash'),
     path('cotations', CotationCreateView.as_view(), name='mobile-cotation-create'),
 
     # Mobile Notification Endpoints
