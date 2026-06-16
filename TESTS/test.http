@@ -342,7 +342,7 @@ Authorization: Bearer {{token_driver}}
 Content-Type: application/json
 
 {
-  "email": "driver@example.com"
+  "is_verified": true
 }
 
 ### 29. Upload Documents
