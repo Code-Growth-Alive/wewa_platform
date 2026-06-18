@@ -467,6 +467,12 @@ FLEXPAY_MERCHANT_KEY = config('FLEXPAY_MERCHANT_KEY', default='')
 FLEXPAY_ENVIRONMENT = config('FLEXPAY_ENVIRONMENT', default='sandbox')
 FLEXPAY_SANDBOX_AUTO_SUCCESS = config('FLEXPAY_SANDBOX_AUTO_SUCCESS', default=True, cast=bool)
 
+# FlexPay Remote Server Configuration (for pyflexpay SDK)
+FLEXPAY_REMOTE_HOST = config('FLEXPAY_REMOTE_HOST', default='backend.flexpay.cd')
+FLEXPAY_REMOTE_PORT = config('FLEXPAY_REMOTE_PORT', default=443, cast=int)
+FLEXPAY_USE_SSL = config('FLEXPAY_USE_SSL', default=True, cast=bool)
+FLEXPAY_CALLBACK_URL = config('FLEXPAY_CALLBACK_URL', default='')
+
 # Base URL for callback/redirect after payment
 SITE_URL = config('SITE_URL', default='http://localhost:8000')
 
