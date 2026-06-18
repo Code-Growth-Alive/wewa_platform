@@ -65,6 +65,7 @@ from payments.mobile_pricing_views import (
 from payments.mobile_payment_views import (
     MobileCashPaymentConfirmView,
     MobilePaymentCreateView,
+    MobilePayWithFlexPayView,
     MobilePaymentListView,
     MobilePaymentDetailView,
     MobileRidePaymentDetailView
@@ -157,6 +158,7 @@ urlpatterns = [
     # Mobile Payment Endpoints
     path('payments', MobilePaymentListView.as_view(), name='mobile-payment-list'),
     path('payments/create', MobilePaymentCreateView.as_view(), name='mobile-payment-create'),
+    path('payments/pay', MobilePayWithFlexPayView.as_view(), name='mobile-payment-pay'),
     path('payments/confirm', MobilePaymentConfirmView.as_view(), name='mobile-payment-confirm'),
     path('payments/ride/<int:ride_id>', MobileRidePaymentDetailView.as_view(), name='mobile-ride-payment-detail'),
     path('payments/<int:payment_id>', MobilePaymentDetailView.as_view(), name='mobile-payment-detail'),
