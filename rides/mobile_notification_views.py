@@ -163,7 +163,7 @@ class MobilePaymentConfirmView(APIView):
                     },
                     'payment_method': {
                         'type': 'string',
-                        'enum': ['CASH', 'MOBILE_MONEY', 'CARD'],
+                        'enum': ['CASH', 'MOBILE_MONEY'],
                         'description': 'Payment method used'
                     },
                     'amount': {
