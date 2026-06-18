@@ -5,7 +5,6 @@ Handles asynchronous operations and automatic payment processing for FlexPaie
 
 from celery import shared_task
 from django.utils import timezone
-from django.db.models import Q
 import logging
 
 from .models import Payment
@@ -47,16 +46,16 @@ def verify_pending_flexpay_payments():
                     payment.status = 'COMPLETED'
                     payment.payment_date = timezone.now()
                     logger.info(f"Payment {payment.id} automatically marked as completed")
-                    
-                    # Trigger revenue creation if needed
-                    from .signals import payment_completed
-                    payment_completed.send(sender=Payment, payment=payment)
-                    
+
                 elif flexpay_status in ['failed', 'cancelled']:
                     payment.status = 'FAILED'
                     logger.warning(f"Payment {payment.id} failed: {flexpay_status}")
                 
                 payment.save()
+
+                if flexpay_status == 'completed':
+                    from notifications.tasks import notify_payment_received
+                    notify_payment_received(payment.id)
             else:
                 logger.error(f"Failed to verify payment {payment.id} with FlexPaie")
         
@@ -128,15 +127,3 @@ def cleanup_expired_flexpay_payments():
         logger.warning(f"Marked {count} expired FlexPaie payments as failed")
 
 
-# Signal handlers
-def handle_payment_status_update(sender, instance, created, **kwargs):
-    """
-    Signal handler for Payment model changes
-    Can trigger additional actions when payment status changes
-    """
-    if not created and instance.payment_gateway == 'flexpay':
-        if instance.status == 'COMPLETED':
-            logger.info(f"Payment {instance.id} completed - processing revenue...")
-            # Revenue creation is handled by existing signals
-        elif instance.status == 'FAILED':
-            logger.warning(f"Payment {instance.id} failed with FlexPaie")
