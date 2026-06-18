@@ -482,6 +482,8 @@ Response 204: No Content
 
 #### 1. Create Payment
 
+Creates a payment record. For MOBILE_MONEY, use `/payments/pay` afterwards to execute.
+
 ```
 POST /api/mobile/payments/create
 Authorization: Bearer <token>
@@ -489,41 +491,55 @@ Content-Type: application/json
 
 {
     "ride_id": 15,
-    "method": "MOBILE_MONEY",  // CASH, MOBILE_MONEY, or CARD
-    "phone": "243901234567"
+    "method": "MOBILE_MONEY"  // CASH or MOBILE_MONEY
 }
 
 Response 201:
 {
-    "id": 20,
-    "amount": 5000.00,
-    "status": "PENDING"
+    "message": "Payment created. Use /payments/pay to complete mobile money or driver to confirm cash.",
+    "payment": {
+        "payment_id": 20,
+        "amount": "5000.00",
+        "method": "MOBILE_MONEY",
+        "status": "PENDING",
+        "payment_gateway": "flexpay",
+        "flexpay_status": null,
+        "flexpay_order_id": null
+    }
 }
 ```
 
-#### 2. Initiate Mobile Money Payment (FlexPay)
+#### 2. Pay with FlexPay (Mobile Money)
+
+Executes a FlexPay mobile money payment for a previously created MOBILE_MONEY payment.
 
 ```
-POST /api/payments/flexpay/initiate_mobile_money/
+POST /api/mobile/payments/pay
 Authorization: Bearer <token>
 Content-Type: application/json
 
 {
     "payment_id": 20,
-    "phone_number": "243901234567",
-    "operator": "VODACOM"  // VODACOM, AIRTEL, ORANGE
+    "phone_number": "243901234567"
 }
 
-Response 201:
+Response 200:
 {
-    "success": true,
-    "order_id": "FP202405291200",
-    "status": "pending",
-    "amount": 5000.00
+    "message": "Mobile Money payment completed successfully.",
+    "receipt": {
+        "payment_id": 20,
+        "amount": "5000.00",
+        "method": "MOBILE_MONEY",
+        "status": "COMPLETED",
+        "payment_gateway": "flexpay",
+        "flexpay_order_id": "FP202405291200",
+        "flexpay_status": "completed",
+        "paid_at": "2026-06-18T12:00:00Z"
+    }
 }
 ```
 
-#### 3. Verify Payment Status
+#### 3. Verify Payment Status (Admin)
 
 ```
 POST /api/payments/flexpay/verify_payment/
@@ -543,7 +559,9 @@ Response 200:
 }
 ```
 
-#### 4. Confirm Cash Payment
+#### 4. Confirm Cash Payment (Driver)
+
+Driver confirms they received cash from the customer.
 
 ```
 PATCH /api/mobile/payments/20/confirm-cash
@@ -551,8 +569,29 @@ Authorization: Bearer <token>
 
 Response 200:
 {
-    "id": 20,
-    "status": "COMPLETED"
+    "message": "Cash payment confirmed",
+    "receipt": {
+        "payment_id": 20,
+        "amount": "5000.00",
+        "method": "CASH",
+        "status": "COMPLETED",
+        "payment_gateway": "cash"
+    }
+}
+```
+
+#### 5. Get Available Payment Methods
+
+```
+GET /api/mobile/payments/methods
+Authorization: Bearer <token>
+
+Response 200:
+{
+    "payment_methods": [
+        {"method": "CASH", "description": "Pay the driver in cash. Driver must confirm receipt."},
+        {"method": "MOBILE_MONEY", "description": "Pay via mobile money using FlexPay."}
+    ]
 }
 ```
 
@@ -667,14 +706,22 @@ FLEXPAY_SANDBOX_AUTO_SUCCESS=True  # For testing only
 - AIRTEL
 - ORANGE
 
-### Payment Flow
+### Payment Flow (Mobile Money)
 
-1. Customer creates payment record (`POST /api/mobile/payments/create`)
-2. Initiate FlexPay transaction (`POST /api/payments/flexpay/initiate_mobile_money/`)
+1. Customer creates payment record (`POST /api/mobile/payments/create` with `method: "MOBILE_MONEY"`)
+2. Customer executes payment via FlexPay (`POST /api/mobile/payments/pay` with `payment_id` + `phone_number`)
 3. FlexPay sends USSD prompt to customer's phone
 4. Customer completes payment on their device
-5. Poll verification endpoint (`POST /api/payments/flexpay/verify_payment/`)
-6. Payment status updated in database
+5. Payment marked COMPLETED automatically (sandbox) or via webhook/verification (production)
+6. Customer and driver receive push notifications
+
+### Payment Flow (Cash)
+
+1. Customer creates payment record (`POST /api/mobile/payments/create` with `method: "CASH"`)
+2. Customer pays driver in cash directly
+3. Driver confirms receipt (`PATCH /api/mobile/payments/{id}/confirm-cash`)
+4. Payment marked COMPLETED
+5. Customer receives confirmation notification
 
 ### Sandbox Testing
 
