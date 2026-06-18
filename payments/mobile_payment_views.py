@@ -9,7 +9,6 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from django_q.tasks import async_task
 
-from notifications.tasks import send_notification_async
 from rides.models import Delivery, Ride
 
 from .flexpay_gateway import get_flexpay_gateway
@@ -235,18 +234,29 @@ class MobilePayWithFlexPayView(APIView):
         payment.payment_date = timezone.now()
         payment.save()
 
+        customer_user = request.user
         driver = payment.ride.driver if payment.ride else payment.delivery.driver
+
+        async_task(
+            'notifications.tasks.send_notification_async',
+            customer_user.id,
+            'PAYMENT_RECEIVED',
+            'Paiement confirmé',
+            f'Votre paiement mobile money de {payment.amount} CDF a été confirmé.',
+            ride_id=getattr(payment.ride, 'id', None),
+            delivery_id=getattr(payment.delivery, 'id', None),
+        )
+
         if driver:
-            try:
-                async_task(
-                    'notifications.tasks.send_notification_async',
-                    driver.user.id,
-                    'PAYMENT_RECEIVED',
-                    'Paiement reçu',
-                    f'Paiement mobile money de {payment.amount} CDF reçu.'
-                )
-            except Exception:
-                pass
+            async_task(
+                'notifications.tasks.send_notification_async',
+                driver.user.id,
+                'PAYMENT_RECEIVED',
+                'Paiement reçu',
+                f'Paiement mobile money de {payment.amount} CDF reçu.',
+                ride_id=getattr(payment.ride, 'id', None),
+                delivery_id=getattr(payment.delivery, 'id', None),
+            )
 
         return Response(
             {
@@ -315,16 +325,26 @@ class MobileCashPaymentConfirmView(APIView):
         payment.save(update_fields=['status', 'payment_date', 'updated_at'])
 
         customer_user = payment.ride.customer.user if payment.ride else payment.delivery.customer.user
-        try:
-            async_task(
-                'notifications.tasks.send_notification_async',
-                customer_user.id,
-                'PAYMENT_CONFIRMED',
-                'Paiement confirme',
-                f'Votre paiement cash de {payment.amount} CDF a ete confirme.'
-            )
-        except Exception:
-            pass
+
+        async_task(
+            'notifications.tasks.send_notification_async',
+            customer_user.id,
+            'PAYMENT_CONFIRMED',
+            'Paiement confirmé',
+            f'Votre paiement cash de {payment.amount} CDF a été confirmé.',
+            ride_id=getattr(payment.ride, 'id', None),
+            delivery_id=getattr(payment.delivery, 'id', None),
+        )
+
+        async_task(
+            'notifications.tasks.send_notification_async',
+            driver.user.id,
+            'PAYMENT_CONFIRMED',
+            'Paiement confirmé',
+            f'Paiement cash de {payment.amount} CDF confirmé.',
+            ride_id=getattr(payment.ride, 'id', None),
+            delivery_id=getattr(payment.delivery, 'id', None),
+        )
 
         return Response(
             {'message': 'Cash payment confirmed', 'receipt': _payment_receipt(payment)},
