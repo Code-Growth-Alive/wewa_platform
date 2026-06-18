@@ -151,7 +151,6 @@ class Payment(models.Model):
     PAYMENT_METHODS = [
         ('CASH', 'Espèces'),
         ('MOBILE_MONEY', 'Mobile Money'),
-        ('CARD', 'Carte bancaire'),
     ]
 
     STATUS_CHOICES = [
