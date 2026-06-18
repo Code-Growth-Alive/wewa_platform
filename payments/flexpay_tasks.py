@@ -24,7 +24,7 @@ def verify_pending_flexpay_payments():
     pending_payments = Payment.objects.filter(
         payment_gateway='flexpay',
         status='PENDING',
-        flespay_order_id__isnull=False
+        flexpay_order_id__isnull=False
     )
     
     logger.info(f"Checking status of {pending_payments.count()} pending FlexPaie payments")
@@ -33,17 +33,17 @@ def verify_pending_flexpay_payments():
     
     for payment in pending_payments:
         try:
-            success, flespay_status, response_data = gateway.verify_transaction(
-                payment.flespay_order_id
+            success, flexpay_status, response_data = gateway.verify_transaction(
+                payment.flexpay_order_id
             )
             
             if success:
                 payment.last_flexpay_check = timezone.now()
-                payment.flespay_status = flespay_status
-                payment.flespay_response = response_data
+                payment.flexpay_status = flexpay_status
+                payment.flexpay_response = response_data
                 
                 # Update payment status based on FlexPaie status
-                if flespay_status == 'completed':
+                if flexpay_status == 'completed':
                     payment.status = 'COMPLETED'
                     payment.payment_date = timezone.now()
                     logger.info(f"Payment {payment.id} automatically marked as completed")
@@ -52,9 +52,9 @@ def verify_pending_flexpay_payments():
                     from .signals import payment_completed
                     payment_completed.send(sender=Payment, payment=payment)
                     
-                elif flespay_status in ['failed', 'cancelled']:
+                elif flexpay_status in ['failed', 'cancelled']:
                     payment.status = 'FAILED'
-                    logger.warning(f"Payment {payment.id} failed: {flespay_status}")
+                    logger.warning(f"Payment {payment.id} failed: {flexpay_status}")
                 
                 payment.save()
             else:
@@ -81,20 +81,20 @@ def refund_payment_task(payment_id, amount=None, reason=None):
         logger.error(f"Payment {payment_id} not found for refund")
         return
     
-    if not payment.flespay_order_id:
+    if not payment.flexpay_order_id:
         logger.error(f"Payment {payment_id} has no FlexPaie order to refund")
         return
     
     gateway = get_flexpay_gateway()
     success, refund_id, response_data = gateway.refund_transaction(
-        order_number=payment.flespay_order_id,
+        order_number=payment.flexpay_order_id,
         amount=amount,
         reason=reason or "Refund initiated by platform"
     )
     
     if success:
         payment.status = 'REFUNDED'
-        payment.flespay_response = response_data
+        payment.flexpay_response = response_data
         payment.save()
         logger.info(f"Payment {payment_id} refunded successfully: {refund_id}")
     else:
@@ -102,7 +102,7 @@ def refund_payment_task(payment_id, amount=None, reason=None):
 
 
 @shared_task
-def cleanup_expired_flespay_payments():
+def cleanup_expired_flexpay_payments():
     """
     Mark FlexPaie payments as failed if they haven't been verified in 24+ hours
     This prevents stuck pending payments
@@ -112,9 +112,9 @@ def cleanup_expired_flespay_payments():
     threshold_time = timezone.now() - timedelta(hours=24)
     
     expired_payments = Payment.objects.filter(
-        payment_gateway='flespay',
+        payment_gateway='flexpay',
         status='PENDING',
-        flespay_order_id__isnull=False,
+        flexpay_order_id__isnull=False,
         created_at__lt=threshold_time,
         last_flexpay_check__isnull=True
     )
@@ -134,7 +134,7 @@ def handle_payment_status_update(sender, instance, created, **kwargs):
     Signal handler for Payment model changes
     Can trigger additional actions when payment status changes
     """
-    if not created and instance.payment_gateway == 'flespay':
+    if not created and instance.payment_gateway == 'flexpay':
         if instance.status == 'COMPLETED':
             logger.info(f"Payment {instance.id} completed - processing revenue...")
             # Revenue creation is handled by existing signals
