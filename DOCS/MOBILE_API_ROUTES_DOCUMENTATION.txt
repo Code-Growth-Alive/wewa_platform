@@ -2,9 +2,9 @@
 WEWA PLATFORM - MOBILE API ROUTES DOCUMENTATION
 ====================================================================================================
 
-Total Mobile Routes: 48 (Core) + 30 (Additional Useful Routes) = 78 Total
+Total Mobile Routes: 50 (Core) + 30 (Additional Useful Routes) = 80 Total
 
-LAST UPDATED: 28 Mars 2026
+LAST UPDATED: 18 Juin 2026
 VERSION: 2.0.0 (Enhanced with Additional Useful Routes)
 BASE URL: http://localhost:8000/api/mobile/ or https://api.wewa-go.com/api/mobile/
 
@@ -18,7 +18,7 @@ MOBILE-SPECIFIC ROUTES:
 3. Mobile Auth (6 endpoints)
 4. Mobile Finance (5 endpoints)
 5. Mobile Passenger (7 endpoints)
-6. Mobile Payments (1 endpoints)
+6. Mobile Payments (3 endpoints)
 7. Mobile Pricing (1 endpoints)
 8. Mobile Rides (8 endpoints)
 9. Mobile Tracking (3 endpoints)
@@ -720,22 +720,74 @@ AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
 CATEGORY: Mobile Payments
 ====================================================================================================
 
-[36] POST /api/mobile/payments/confirm
+[36] POST /api/mobile/payments/create
 ----------------------------------------------------------------------------------------------------
 
 SUMMARY:
-  Confirm payment for completed ride
+  Create a payment record
 
 DESCRIPTION:
-  Customer confirms that payment has been made for a completed ride.         This sends a
-  notification to the driver.                  Required:         - User must be a customer
-  - Ride must belong to the customer         - Ride status must be COMPLETED
+  Creates a payment for a ride or delivery. Amount is auto-calculated.
+  For CASH, the driver must confirm later via confirm-cash.
+  For MOBILE_MONEY, use /payments/pay afterwards to execute FlexPay.
 
-OPERATION ID: mobile_payments_confirm_create
+  Required:
+    - User must be a CUSTOMER
+    - Provide exactly one of ride_id or delivery_id
+    - method must be CASH or MOBILE_MONEY
+    - Ride/Delivery must belong to the customer
 
 REQUEST BODY: Yes (JSON format)
+  {
+    "ride_id": 15,
+    "method": "MOBILE_MONEY"
+  }
+
+RESPONSE CODES: 201, 400, 403, 404, 409
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[37] POST /api/mobile/payments/pay
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Pay with FlexPay mobile money
+
+DESCRIPTION:
+  Initiate FlexPay mobile money payment for a pending MOBILE_MONEY payment.
+  Sends USSD prompt to customer's phone. On success, both customer and driver
+  receive PAYMENT_RECEIVED notifications.
+
+  Required:
+    - User must be a CUSTOMER
+    - Payment must belong to the customer
+    - Payment method must be MOBILE_MONEY
+    - Payment status must be PENDING
+
+REQUEST BODY: Yes (JSON format)
+  {
+    "payment_id": 20,
+    "phone_number": "243901234567"
+  }
 
 RESPONSE CODES: 200, 400, 403, 404
+
+AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
+
+
+[38] GET /api/mobile/payments/methods
+----------------------------------------------------------------------------------------------------
+
+SUMMARY:
+  Get available payment methods
+
+DESCRIPTION:
+  Returns the list of available payment methods.
+
+REQUEST BODY: No
+
+RESPONSE CODES: 200
 
 AUTHENTICATION REQUIRED: Yes (JWT Bearer Token)
 
@@ -1055,19 +1107,21 @@ QUICK REFERENCE - ALL MOBILE ROUTES
 33. [POST] /api/mobile/passengers/report-problem              - Report a problem
 34. [GET ] /api/mobile/passengers/statistics                  - Get passenger statistics
 35. [POST] /api/mobile/passengers/upload-photo                - Upload passenger photo
-36. [POST] /api/mobile/payments/confirm                       - Confirm payment for completed ride
-37. [POST] /api/mobile/pricing/estimate                       - Estimate ride price
+36. [POST] /api/mobile/payments/create                       - Create a payment record
+37. [POST] /api/mobile/payments/pay                          - Pay with FlexPay mobile money
+38. [GET ] /api/mobile/payments/methods                      - Get available payment methods
+39. [POST] /api/mobile/pricing/estimate                      - Estimate ride price
 38. [GET ] /api/mobile/rides/active                           - Get active rides
-39. [POST] /api/mobile/rides/cancel                           - Cancel a ride
-40. [POST] /api/mobile/rides/complete                         - Complete a ride
-41. [POST] /api/mobile/rides/create                           - Create a new ride
-42. [POST] /api/mobile/rides/driver-arrived                   - Notify driver arrival at pickup
-43. [GET ] /api/mobile/rides/history                          - Get ride history
-44. [POST] /api/mobile/rides/start                            - Start a ride
-45. [GET ] /api/mobile/rides/{ride_id}                        - Get ride details
-46. [GET ] /api/mobile/location/driver/{driver_id}            - Get driver location
-47. [GET ] /api/mobile/location/ride/{ride_id}                - Get ride location data
-48. [POST] /api/mobile/location/update                        - Update driver location
+40. [POST] /api/mobile/rides/cancel                           - Cancel a ride
+41. [POST] /api/mobile/rides/complete                         - Complete a ride
+42. [POST] /api/mobile/rides/create                           - Create a new ride
+43. [POST] /api/mobile/rides/driver-arrived                   - Notify driver arrival at pickup
+44. [GET ] /api/mobile/rides/history                          - Get ride history
+45. [POST] /api/mobile/rides/start                            - Start a ride
+46. [GET ] /api/mobile/rides/{ride_id}                        - Get ride details
+47. [GET ] /api/mobile/location/driver/{driver_id}            - Get driver location
+48. [GET ] /api/mobile/location/ride/{ride_id}                - Get ride location data
+49. [POST] /api/mobile/location/update                        - Update driver location
 
 ================================================================================
 ====================================================================================================

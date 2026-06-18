@@ -236,15 +236,21 @@ python manage.py qcluster  # Run task queue
 Complete documentation in `BACKEND_DOCUMENTATION.md`:
 
 **Supported Payment Methods:**
-- Mobile Money (VODACOM, AIRTEL, ORANGE)
-- Card Payments (Visa, MasterCard)
+- Mobile Money (VODACOM, AIRTEL, ORANGE) via FlexPay
 - Cash Payment
 
-**Endpoints:**
+**Mobile Endpoints:**
+1. `POST /api/mobile/payments/create` — Create a payment record (CASH or MOBILE_MONEY)
+2. `GET /api/mobile/payments/methods` — List available payment methods
+3. `POST /api/mobile/payments/pay` — Initiate FlexPay mobile money payment
+4. `PATCH /api/mobile/payments/{id}/confirm-cash` — Driver confirms cash receipt
+5. `GET /api/mobile/payments` — List payment history
+6. `GET /api/mobile/payments/{id}` — Payment detail
+
+**FlexPay Admin Endpoints:**
 1. `POST /api/payments/flexpay/initiate_mobile_money/`
-2. `POST /api/payments/flexpay/initiate_card_payment/`
-3. `POST /api/payments/flexpay/verify_payment/`
-4. `POST /api/payments/flexpay/refund/`
+2. `POST /api/payments/flexpay/verify_payment/`
+3. `POST /api/payments/flexpay/refund/`
 
 **Sandbox Testing:**
 - Set `FLEXPAY_ENVIRONMENT=sandbox`
