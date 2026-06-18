@@ -10,12 +10,8 @@ from drf_spectacular.utils import extend_schema
 
 from .models import Payment
 from .flexpay_serializers import (
-    FlexPayMobileMoneyPaymentSerializer,
-    FlexPayCardPaymentSerializer,
     FlexPayTransactionVerificationSerializer,
-    FlexPayTransactionStatusResponseSerializer,
     FlexPayRefundSerializer,
-    PaymentWithFlexPaySerializer,
     InitiateFlexPayPaymentSerializer,
 )
 from .flexpay_gateway import get_flexpay_gateway, FlexPayException
@@ -127,92 +123,6 @@ class FlexPayPaymentViewSet(viewsets.ViewSet):
             }, status=status.HTTP_201_CREATED)
         else:
             logger.error(f"Failed to initiate Mobile Money payment for payment {payment.id}")
-            return Response({
-                'error': 'Failed to initiate payment with FlexPaie',
-                'details': response_data.get('message') if response_data else 'Unknown error'
-            }, status=status.HTTP_400_BAD_REQUEST)
-    
-    @extend_schema(
-        tags=['FlexPaie Payments'],
-        summary='Initiate Card payment',
-        description='Initiate a Card payment via FlexPaie gateway. Requires email address.',
-        request=InitiateFlexPayPaymentSerializer,
-        responses={201: None}
-    )
-    @action(detail=False, methods=['post'])
-    def initiate_card_payment(self, request):
-        """
-        Initiate a Card payment via FlexPaie
-        
-        POST /api/payments/flexpay/initiate_card_payment/
-        {
-            "payment_id": 1,
-            "email": "customer@example.com",
-            "full_name": "John Doe"
-        }
-        """
-        serializer = InitiateFlexPayPaymentSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        
-        payment_id = serializer.validated_data.get('payment_id')
-        email = serializer.validated_data.get('email')
-        
-        try:
-            payment = self.get_queryset().get(id=payment_id)
-        except Payment.DoesNotExist:
-            return Response(
-                {'error': 'Payment not found'},
-                status=status.HTTP_404_NOT_FOUND
-            )
-        
-        if not email:
-            return Response(
-                {'error': 'Email is required for Card payment'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        
-        if payment.status != 'PENDING':
-            return Response(
-                {'error': f'Payment already {payment.status.lower()}'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        
-        # Get customer name
-        full_name = "WEWA Customer"
-        if payment.ride and payment.ride.customer:
-            full_name = payment.ride.customer.user.get_full_name() or "WEWA Customer"
-        elif payment.delivery and payment.delivery.customer:
-            full_name = payment.delivery.customer.user.get_full_name() or "WEWA Customer"
-        
-        # Initiate FlexPaie payment
-        gateway = get_flexpay_gateway()
-        success, order_id, response_data = gateway.initiate_card_payment(
-            amount=payment.amount,
-            email=email,
-            transaction_id=f"WEWA-{payment.id}",
-            full_name=full_name,
-            description=f"WEWA Payment #{payment.id}"
-        )
-        
-        if success:
-            # Update payment with FlexPaie info
-            payment.payment_gateway = 'flexpay'
-            payment.flexpay_order_id = order_id
-            payment.flexpay_status = 'pending'
-            payment.flexpay_response = response_data
-            payment.save()
-            
-            logger.info(f"Card payment initiated: {order_id} for payment {payment.id}")
-            
-            return Response({
-                'success': True,
-                'message': 'Paiement par carte effectué avec succès',
-                'payment_id': payment.id,
-                'amount': float(payment.amount),
-                'email': email,
-            }, status=status.HTTP_201_CREATED)
-        else:
-            logger.error(f"Failed to initiate Card payment for payment {payment.id}")
             return Response({
                 'error': 'Failed to initiate payment with FlexPaie',
                 'details': response_data.get('message') if response_data else 'Unknown error'
