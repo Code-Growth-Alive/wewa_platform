@@ -774,33 +774,48 @@ def notify_payment_received(payment_id):
     try:
         from payments.models import Payment
         
-        payment = Payment.objects.select_related('ride__customer__user', 'ride__driver__user').get(id=payment_id)
+        payment = Payment.objects.select_related(
+            'ride__customer__user', 'ride__driver__user',
+            'delivery__customer__user', 'delivery__driver__user'
+        ).get(id=payment_id)
+        
+        ride = payment.ride
+        delivery = payment.delivery
+        ride_id = ride.id if ride else None
+        delivery_id = delivery.id if delivery else None
+        ref = f"#{ride_id}" if ride else f"#{delivery_id}" if delivery else f"#{payment_id}"
         
         # Notify customer
-        async_task('notifications.tasks.send_notification_async', 
-            payment.ride.customer.user.id,
-            'PAYMENT_RECEIVED',
-            'Paiement confirmé',
-            f'Votre paiement de {payment.amount} CDF a été confirmé',
-            ride_id=payment.ride.id
-        )
+        customer = (ride.customer if ride else delivery.customer) if (ride or delivery) else None
+        if customer and customer.user:
+            async_task('notifications.tasks.send_notification_async', 
+                customer.user.id,
+                'PAYMENT_RECEIVED',
+                'Paiement confirmé',
+                f'Votre paiement de {payment.amount} CDF a été confirmé',
+                ride_id=ride_id,
+                delivery_id=delivery_id,
+            )
         
         # Notify driver
-        if payment.ride.driver:
+        driver = ride.driver if ride else delivery.driver if delivery else None
+        if driver and driver.user:
             async_task('notifications.tasks.send_notification_async', 
-                payment.ride.driver.user.id,
+                driver.user.id,
                 'PAYMENT_RECEIVED',
                 'Paiement reçu',
-                f'Paiement de {payment.amount} CDF reçu pour la course #{payment.ride.id}',
-                ride_id=payment.ride.id
+                f'Paiement de {payment.amount} CDF reçu pour {ref}',
+                ride_id=ride_id,
+                delivery_id=delivery_id,
             )
         
         # Notify admins about payment
         async_task('notifications.tasks.notify_all_admins', 
             'PAYMENT_RECEIVED',
             'Paiement reçu',
-            f'Paiement de {payment.amount} CDF confirmé pour la course #{payment.ride.id}. Méthode: {payment.get_method_display()}',
-            ride_id=payment.ride.id
+            f'Paiement de {payment.amount} CDF confirmé pour {ref}. Méthode: {payment.get_method_display()}',
+            ride_id=ride_id,
+            delivery_id=delivery_id,
         )
             
         logger.info(f"Payment {payment_id} notifications sent")
