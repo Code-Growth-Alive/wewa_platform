@@ -34,33 +34,6 @@ class FlexPayMobileMoneyPaymentSerializer(serializers.Serializer):
     )
 
 
-class FlexPayCardPaymentSerializer(serializers.Serializer):
-    """Serializer for initiating Card payments via FlexPaie"""
-    
-    email = serializers.EmailField(help_text="Customer email address")
-    amount = serializers.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        min_value=0.01,
-        help_text="Payment amount in CDF"
-    )
-    full_name = serializers.CharField(
-        max_length=255,
-        help_text="Customer full name"
-    )
-    description = serializers.CharField(
-        max_length=255,
-        required=False,
-        default="WEWA Platform Payment",
-        help_text="Payment description"
-    )
-    return_url = serializers.URLField(
-        required=False,
-        allow_null=True,
-        help_text="URL to redirect after payment"
-    )
-
-
 class FlexPayTransactionVerificationSerializer(serializers.Serializer):
     """Serializer for verifying FlexPaie transactions"""
     
@@ -134,7 +107,7 @@ class InitiateFlexPayPaymentSerializer(serializers.Serializer):
     
     payment_id = serializers.IntegerField(help_text="Payment ID to process")
     method = serializers.ChoiceField(
-        choices=['MOBILE_MONEY', 'CARD'],
+        choices=['MOBILE_MONEY'],
         help_text="Payment method"
     )
     expected_amount = serializers.DecimalField(
