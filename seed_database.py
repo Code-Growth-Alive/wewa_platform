@@ -274,7 +274,7 @@ def create_payments(rides, deliveries, promotions):
             p = Payment.objects.create(
                 ride=ride,
                 amount=ride.final_price or ride.estimated_price,
-                method=["CASH", "MOBILE_MONEY", "CARD"][ride.id % 3],
+                method=["CASH", "MOBILE_MONEY"][ride.id % 2],
                 status="COMPLETED",
                 transaction_id=f"TXN-{ride.id:06d}",
                 payment_date=ride.end_time or now,
