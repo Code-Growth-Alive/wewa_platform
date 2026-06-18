@@ -96,6 +96,11 @@ class RevenueStatsSerializer(serializers.Serializer):
     period_end = serializers.DateField()
 
 
+class FlexPayPaymentRequestSerializer(serializers.Serializer):
+    payment_id = serializers.IntegerField(help_text="Payment ID to process via FlexPay")
+    phone_number = serializers.CharField(max_length=20, help_text="Customer phone number (format: 243XXXXXXXXX)")
+
+
 class PriceEstimateRequestSerializer(serializers.Serializer):
     """Serializer simple pour estimation de prix (compatible avec Flutter)"""
     distance_km = serializers.FloatField(min_value=0.1, max_value=1000, help_text="Distance en kilomètres")
