@@ -820,7 +820,6 @@ def get_payment_method_label(method):
     labels = {
         'CASH': 'Espèces',
         'MOBILE_MONEY': 'Mobile Money',
-        'CARD': 'Carte bancaire'
     }
     return labels.get(method, method)
 
