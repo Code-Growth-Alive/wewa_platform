@@ -459,3 +459,58 @@ class MobilePaymentDetailView(APIView):
             return Response({'error': 'Accès non autorisé'}, status=status.HTTP_403_FORBIDDEN)
 
         return Response(_payment_receipt(payment))
+
+class MobilePaymentMethodsView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=['Mobile Payment'],
+        summary='Get available payment methods',
+        description='Returns the list of available payment methods for the mobile app.',
+    )
+    def get(self, request):
+        return Response({
+            'payment_methods': [
+                {'method': 'CASH', 'description': 'Pay the driver in cash. Driver must confirm receipt.'},
+                {'method': 'MOBILE_MONEY', 'description': 'Pay via mobile money using FlexPay.'},
+            ]
+        })
+
+
+class MobilePaymentMethodPatchView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=['Payment'],
+        summary='Update payment method',
+        description='Allows a customer to update the payment method for a pending payment.',
+    )
+    def patch(self, request, payment_id):
+        if request.user.role != 'CUSTOMER':
+            return Response({'error': 'Only customers can update payment methods'}, status=status.HTTP_403_FORBIDDEN)
+
+        new_method = request.data.get('method')
+        if new_method not in ['CASH', 'MOBILE_MONEY']:
+            return Response({'error': 'method must be CASH or MOBILE_MONEY'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            customer = request.user.customer_profile
+            payment = Payment.objects.select_related('ride__customer__user', 'delivery__customer__user').get(id=payment_id)
+        except Payment.DoesNotExist:
+            return Response({'error': 'Payment not found'}, status=status.HTTP_404_NOT_FOUND)
+        except Exception:
+            return Response({'error': 'Customer profile not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        own_ride = payment.ride and payment.ride.customer == customer
+        own_delivery = payment.delivery and payment.delivery.customer == customer
+        if not own_ride and not own_delivery:
+            return Response({'error': 'This payment does not belong to you'}, status=status.HTTP_403_FORBIDDEN)
+
+        if payment.status != 'PENDING':
+            return Response({'error': f'Payment already {payment.status.lower()}'}, status=status.HTTP_400_BAD_REQUEST)
+
+        payment.method = new_method
+        payment.payment_gateway = 'cash' if new_method == 'CASH' else 'flexpay'
+        payment.save(update_fields=['method', 'payment_gateway', 'updated_at'])
+
+        return Response({'message': 'Payment method updated', 'receipt': _payment_receipt(payment)}, status=status.HTTP_200_OK)
