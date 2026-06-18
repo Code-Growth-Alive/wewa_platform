@@ -68,6 +68,8 @@ from payments.mobile_payment_views import (
     MobilePayWithFlexPayView,
     MobilePaymentListView,
     MobilePaymentDetailView,
+    MobilePaymentMethodsView,
+    MobilePaymentMethodPatchView,
     MobileRidePaymentDetailView
 )
 from .driver_mobile_views import (
@@ -162,6 +164,8 @@ urlpatterns = [
     path('payments/confirm', MobilePaymentConfirmView.as_view(), name='mobile-payment-confirm'),
     path('payments/ride/<int:ride_id>', MobileRidePaymentDetailView.as_view(), name='mobile-ride-payment-detail'),
     path('payments/<int:payment_id>', MobilePaymentDetailView.as_view(), name='mobile-payment-detail'),
+    path('payments/methods', MobilePaymentMethodsView.as_view(), name='mobile-payment-methods'),
+    path('payments/<int:payment_id>/method', MobilePaymentMethodPatchView.as_view(), name='mobile-payment-method-patch'),
     path('payments/<int:payment_id>/confirm-cash', MobileCashPaymentConfirmView.as_view(), name='mobile-payment-confirm-cash'),
     path('cotations', CotationCreateView.as_view(), name='mobile-cotation-create'),
 
