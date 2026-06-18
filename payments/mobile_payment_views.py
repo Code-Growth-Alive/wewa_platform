@@ -399,7 +399,7 @@ class MobilePaymentListView(APIView):
     permission_classes = [IsAuthenticated]
 
     @extend_schema(
-        tags=['Payment'],
+        tags=['Mobile Payment'],
         summary='List payments for current user',
         description='Returns paginated payment history for the authenticated user (customer, driver, or admin).',
     )
@@ -436,7 +436,7 @@ class MobilePaymentDetailView(APIView):
     permission_classes = [IsAuthenticated]
 
     @extend_schema(
-        tags=['Payment'],
+        tags=['Mobile Payment'],
         summary='Get payment details',
         description='Returns payment details for a given payment ID.',
     )
@@ -481,9 +481,9 @@ class MobilePaymentMethodPatchView(APIView):
     permission_classes = [IsAuthenticated]
 
     @extend_schema(
-        tags=['Payment'],
+        tags=['Mobile Payment'],
         summary='Update payment method',
-        description='Allows a customer to update the payment method for a pending payment.',
+        description='Allows a customer to update the payment method for a pending payment. Cannot change method once payment is completed or failed.',
     )
     def patch(self, request, payment_id):
         if request.user.role != 'CUSTOMER':
