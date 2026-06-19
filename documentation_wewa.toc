@@ -96,6 +96,6 @@
 \contentsline {section}{\numberline {6.1}Points de sécurité identifiés}{32}{section.6.1}%
 \contentsline {section}{\numberline {6.2}Gestion des secrets}{32}{section.6.2}%
 \contentsline {chapter}{\numberline {A}Inventaire complet des endpoints API}{33}{appendix.A}%
-\contentsline {chapter}{\numberline {B}Index des fichiers: Application Mobile}{35}{appendix.B}%
-\contentsline {chapter}{\numberline {C}Matrice des dépendances mobiles}{37}{appendix.C}%
+\contentsline {chapter}{\numberline {B}Index des fichiers: Application Mobile}{41}{appendix.B}%
+\contentsline {chapter}{\numberline {C}Matrice des dépendances mobiles}{43}{appendix.C}%
 \contentsfinish 
