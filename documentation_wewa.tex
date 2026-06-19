@@ -262,46 +262,43 @@
 	
 	\section{Fonctionnalités principales}
 	
-	\begin{multicols}{2}
-		\begin{itemize}[leftmargin=1.2em]
-			\item Authentification par numéro de téléphone et OTP
-			\item Gestion de la relation chauffeur-propriétaire
-			\item Suivi de course et livraison en temps réel
-			\item Intégration FlexPay (Mobile Money)
-			\item Paiement en espèces avec confirmation chauffeur
-			\item Traitement de tâches asynchrones (Django-Q)
-			\item Notifications push et SMS
-			\item Tableaux de bord analytics
-			\item Export CSV/PDF
-			\item Répartition automatique des revenus
-		\end{itemize}
-	\end{multicols}
+	\begin{itemize}[leftmargin=1.2em]
+		\item Authentification par numéro de téléphone et OTP
+		\item Gestion de la relation chauffeur-propriétaire
+		\item Suivi de course et livraison en temps réel
+		\item Intégration FlexPay (Mobile Money)
+		\item Paiement en espèces avec confirmation chauffeur
+		\item Traitement de tâches asynchrones (Django-Q)
+		\item Notifications push et SMS
+		\item Tableaux de bord analytics
+		\item Export CSV/PDF
+		\item Répartition automatique des revenus
+	\end{itemize}
 	
 	\section{Architecture globale}
 	
 	\begin{lstlisting}[language=bash,caption={Vue d'ensemble de l'architecture système},numbers=none]
-		+--------------------------------------------+
-		|         Applications clientes              |
-		|   Application Mobile (Flutter)             |
-		|   Console Web (Next.js)                    |
-		|   Dashboard Admin (Next.js)                |
-		+-------------------+------------------------+
-		| HTTPS / REST API
-		v
-		+--------------------------------------------+
-		|         Django REST API                    |
-		|   Authentification (JWT + OTP)             |
-		|   Gestion des courses & livraisons         |
-		|   Traitement des paiements                 |
-		|   Notifications & SOS                      |
-		|   Gestion des utilisateurs                 |
-		+----------+----------------+----------------+
-		|                |
-		+------+------+  +------+------+
-		|  PostgreSQL  |  | Django-Q   |
-		|  (Base de    |  | + Redis    |
-		|   donnees)   |  | (Queue)    |
-		+--------------+  +------------+
+			+--------------------------------------------+
+			|         Applications clientes              |
+			|   Application Mobile (Flutter)             |
+			|   Console Web (Next.js)                    |
+			|   Dashboard Admin (Next.js)                |
+			+-------------------+------------------------+
+			|            HTTPS / REST API                |
+			+-------------------+------------------------+
+			|         Django REST API                    |
+			|   Authentification (JWT + OTP)             |
+			|   Gestion des courses & livraisons         |
+			|   Traitement des paiements                 |
+			|   Notifications & SOS                      |
+			|   Gestion des utilisateurs                 |
+			+------+-------+----------------+-----+------+
+			|      |       |                |     |      |
+			+------+-------+                +-----+------+
+			|   SQLlite    |                |  Django-Q  |
+			|  (Base de    |                |  + Redis   |
+			|   donnees)   |                |  (Queue)   |
+			+--------------+                +------------+
 	\end{lstlisting}
 	
 	% ============================================================================
@@ -381,7 +378,7 @@
 		FLEXPAY_API_TOKEN=your-token
 		FLEXPAY_MERCHANT_ID=your-merchant-id
 		FLEXPAY_MERCHANT_KEY=your-merchant-key
-		SITE_URL=https://wewa.cd
+		SITE_URL=https://site.url
 		PAYMENT_GATEWAY=flexpay
 		FLEXPAY_ENVIRONMENT=sandbox
 		FLEXPAY_SANDBOX_AUTO_SUCCESS=False
@@ -1374,12 +1371,12 @@
 			\normalfont Endpoint & Étape & Champs modifiés \\
 			\midrule
 			\endhead
-			POST /rides/create      & Création     & status->PENDING, estimated\_price, request\_time, customer \\
-			POST /rides/accept      & Acceptation  & status->ACCEPTED, driver, accepted\_time ; driver.is\_available->false \\
-			POST /rides/start       & Départ       & status->IN\_PROGRESS, start\_time \\
-			POST /rides/complete    & Complétion   & status->COMPLETED, end\_time, final\_price ; création Payment \\
-			PATCH /payments/confirm-cash & Paiement cash & payment.status->COMPLETED ; création Revenue \\
-			POST /rides/cancel      & Annulation   & status->CANCELLED, cancellation\_reason \\
+			POST /rides/create               & Création     & status->PENDING, estimated\_price, request\_time, customer \\
+			POST /rides/\{id\}/accept       & Acceptation  & status->ACCEPTED, driver, accepted\_time ; driver.is\_available->false \\
+			POST /rides/\{id\}/start        & Départ       & status->IN\_PROGRESS, start\_time \\
+			POST /rides/\{id\}/complete     & Complétion   & status->COMPLETED, end\_time, final\_price ; création Payment \\
+			PATCH /payments/\{id\}/confirm-cash & Paiement cash & payment.status->COMPLETED ; création Revenue \\
+			POST /rides/\{id\}/cancel       & Annulation   & status->CANCELLED, cancellation\_reason \\
 			\bottomrule
 		\end{longtable}
 	\end{center}
@@ -1415,10 +1412,10 @@
 			\endhead
 			POST /deliveries/create         & Création        & status->PENDING, cost, order\_time, customer, recipient\_* \\
 			POST /deliveries/\{id\}/accept  & Acceptation     & status->ACCEPTED, driver, accepted\_time \\
-			POST /\{id\}/confirm-pickup     & Ramassage       & status->PICKED\_UP, pickup\_confirmed\_by\_customer, pickup\_time \\
-			POST /\{id\}/signal-deposit     & Dépôt signalé   & status->IN\_TRANSIT, deposit\_signaled\_at \\
-			POST /\{id\}/confirm-deposit    & Dépôt confirmé  & status->DELIVERED, delivery\_time ; création Payment \\
-			POST /\{id\}/cancel             & Annulation      & status->CANCELLED \\
+			POST /deliveries/\{id\}/confirm-pickup     & Ramassage       & status->PICKED\_UP, pickup\_confirmed\_by\_customer, pickup\_time \\
+			POST /deliveries/\{id\}/signal-deposit     & Dépôt signalé   & status->IN\_TRANSIT, deposit\_signaled\_at \\
+			POST /deliveries/\{id\}/confirm-deposit    & Dépôt confirmé  & status->DELIVERED, delivery\_time ; création Payment \\
+			POST /deliveries/\{id\}/cancel             & Annulation      & status->CANCELLED \\
 			\bottomrule
 		\end{longtable}
 	\end{center}
@@ -1485,42 +1482,345 @@
 			\normalfont Méthode & \normalfont Endpoint & \normalfont Description \\
 			\midrule
 			\endhead
-			POST   & /passengers/login              & Authentification \\
-			POST   & /passengers/register           & Inscription \\
-			POST   & /passengers/forgot-password    & Demande reset \\
-			POST   & /passengers/reset-password     & Reset effectif \\
-			GET    & /passengers/me                 & Profil utilisateur \\
-			GET    & /passengers/stats              & Statistiques utilisateur \\
-			POST   & /passengers/update-password    & Changement de mot de passe \\
-			POST   & /passengers/update-email       & Changement d'email \\
-			DELETE & /passengers/delete-account     & Suppression de compte \\
+
+			\multicolumn{3}{l}{\textbf{Authentication}} \\
 			\midrule
-			POST   & /fares/estimate                & Estimation tarifaire \\
-			POST   & /rides/request                 & Demande de course \\
-			GET    & /rides/\{id\}                  & Détail d'une course \\
-			POST   & /rides/\{id\}/accept           & Acceptation (chauffeur) \\
-			POST   & /rides/\{id\}/start            & Démarrage \\
-			POST   & /rides/\{id\}/complete         & Fin de course \\
-			POST   & /rides/\{id\}/cancel           & Annulation \\
-			GET    & /rides/history                 & Historique \\
-			GET    & /rides/active                  & Courses actives (chauffeur) \\
-			GET    & /rides/pending                 & Courses en attente \\
+			POST   & /api/auth/change-password/         & Change password ADMIN/OWNER \\
+			POST   & /api/auth/forgot-password/          & Forgot password ADMIN/OWNER \\
+			POST   & /api/auth/login/                    & Login ADMIN/OWNER \\
+			POST   & /api/auth/logout/                   & Logout ADMIN/OWNER \\
+			POST   & /api/auth/register/                 & Créer un nouveau compte utilisateur \\
+			POST   & /api/auth/reset-password/           & Reset password \\
+			POST   & /api/auth/token/refresh/            & Refresh token \\
+			POST   & /api/auth/verify-otp/               & Verify OTP \\
 			\midrule
-			POST   & /drivers/location              & Mise à jour position GPS \\
-			GET    & /drivers/me                    & Profil chauffeur \\
-			GET    & /drivers/\{id\}                & Profil d'un chauffeur \\
-			POST   & /drivers/affiliation-request   & Demande d'affiliation \\
+
+			\multicolumn{3}{l}{\textbf{Users}} \\
 			\midrule
-			POST   & /api/mobile/payments/create    & Création paiement \\
-			POST   & /api/mobile/payments/pay       & Paiement FlexPay \\
-			PATCH  & /api/mobile/payments/\{id\}/confirm-cash & Confirmation espèces \\
-			GET    & /api/mobile/payments/methods   & Méthodes disponibles \\
-			POST   & /api/payments/flexpay/verify\_payment/ & Vérification paiement (admin) \\
+			POST   & /api/driver/availability/toggle/    & Changer la disponibilité \\
+			POST   & /api/driver/location/update/        & Mettre à jour la position GPS \\
+			POST   & /api/driver/motorcycle/             & Enregistrer sa propre moto \\
+			DELETE & /api/driver/motorcycle/delete/      & Supprimer sa moto \\
+			PUT    & /api/driver/motorcycle/update/      & Mettre à jour sa moto \\
+			GET    & /api/owner/affiliations/            & List affiliations for current owner \\
+			DELETE & /api/owner/affiliations/\{affiliation\_id\} & Delete affiliation \\
+			PATCH  & /api/owner/affiliations/\{affiliation\_id\}/assign-moto & Assign motorcycle to affiliation \\
+			PATCH  & /api/owner/affiliations/\{affiliation\_id\}/respond & Respond to affiliation request \\
+			GET    & /api/owner/profile/                & Obtenir le profil propriétaire avec statistiques \\
+			GET    & /api/profile/                      & Obtenir le profil complet \\
+			PUT    & /api/profile/                      & Mise à jour du profil \\
+			PATCH  & /api/profile/                      & Mettre à jour le profil \\
+			GET    & /api/profile/messages/             & Mes messages \\
+			GET    & /api/profile/notifications/        & Mes notifications \\
+			POST   & /api/profile/send-message/         & Envoyer un message \\
+			GET    & /api/profile/sos-alerts/           & Mes alertes SOS \\
+			POST   & /api/profile/trigger-sos/          & Déclencher une alerte SOS \\
+			GET    & /api/users/                        & Liste de tous les utilisateurs \\
+			GET    & /api/users/\{id\}/                 & Détails d'un utilisateur \\
+			GET    & /api/users/activity\_stats/        & Statistiques d'activité \\
+			GET    & /api/users/customer\_stats/        & Statistiques clients \\
+			GET    & /api/users/driver\_stats/          & Statistiques chauffeurs \\
+			GET    & /api/users/owner\_stats/           & Statistiques propriétaires \\
+			GET    & /api/users/stats/                  & Statistiques utilisateurs \\
 			\midrule
-			POST   & /api/ratings/create            & Notation d'un chauffeur \\
-			POST   & /api/admin/archives/generate   & Génération archives \\
-			GET    & /api/admin/archives/rides.csv  & Téléchargement archives \\
-			GET    & /api/finance/revenues          & Rapport de revenus \\
+
+			\multicolumn{3}{l}{\textbf{Rides}} \\
+			\midrule
+			GET    & /api/rides/                        & Liste des courses \\
+			POST   & /api/rides/                        & Create a ride request \\
+			GET    & /api/rides/\{id\}/                 & Détail d'une course \\
+			PUT    & /api/rides/\{id\}/                 & Mise à jour d'une course \\
+			PATCH  & /api/rides/\{id\}/                 & Mise à jour partielle d'une course \\
+			DELETE & /api/rides/\{id\}/                 & Supprimer une course \\
+			POST   & /api/rides/\{id\}/accept/          & Accept a ride (Driver) \\
+			POST   & /api/rides/\{id\}/cancel/          & Cancel a ride \\
+			POST   & /api/rides/\{id\}/complete/        & Complete a ride (Driver) \\
+			POST   & /api/rides/\{id\}/start/           & Start a ride (Driver) \\
+			GET    & /api/rides/available/              & List available rides (Driver) \\
+			POST   & /api/rides/cancel-pending-by-client & Cancel all pending rides for a client \\
+			POST   & /api/rides/cancel\_all\_pending/   & Cancel all pending rides (Admin) \\
+			POST   & /api/rides/cancel\_my\_pending/    & Cancel my pending rides (Customer) \\
+			POST   & /api/rides/estimate\_price/        & Estimate ride price \\
+			\midrule
+
+			\multicolumn{3}{l}{\textbf{Deliveries}} \\
+			\midrule
+			GET    & /api/deliveries/                   & Liste des livraisons \\
+			POST   & /api/deliveries/                   & Create a delivery request \\
+			GET    & /api/deliveries/\{delivery\_id\}   & Get delivery details \\
+			GET    & /api/deliveries/\{delivery\_id\}/accept & Get delivery acceptance details \\
+			POST   & /api/deliveries/\{delivery\_id\}/accept & Accept a delivery request \\
+			PATCH  & /api/deliveries/\{delivery\_id\}/accept & Accept a delivery request \\
+			GET    & /api/deliveries/\{delivery\_id\}/confirm-deposit & Get confirm deposit details \\
+			POST   & /api/deliveries/\{delivery\_id\}/confirm-deposit & Confirm deposit/delivery by customer \\
+			PATCH  & /api/deliveries/\{delivery\_id\}/confirm-deposit & Confirm deposit/delivery by customer \\
+			GET    & /api/deliveries/\{delivery\_id\}/confirm-pickup & Get confirm pickup details \\
+			POST   & /api/deliveries/\{delivery\_id\}/confirm-pickup & Confirm pickup by customer \\
+			PATCH  & /api/deliveries/\{delivery\_id\}/confirm-pickup & Confirm pickup by customer \\
+			GET    & /api/deliveries/\{delivery\_id\}/signal-deposit & Get signal deposit details \\
+			POST   & /api/deliveries/\{delivery\_id\}/signal-deposit & Signal deposit by driver \\
+			PATCH  & /api/deliveries/\{delivery\_id\}/signal-deposit & Signal deposit by driver \\
+			GET    & /api/deliveries/\{delivery\_id\}/tracking & Get tracking details for delivery \\
+			GET    & /api/deliveries/\{id\}/            & Détail d'une livraison \\
+			PUT    & /api/deliveries/\{id\}/            & Mise à jour d'une livraison \\
+			PATCH  & /api/deliveries/\{id\}/            & Mise à jour partielle d'une livraison \\
+			DELETE & /api/deliveries/\{id\}/            & Supprimer une livraison \\
+			POST   & /api/deliveries/\{id\}/accept/     & Accept a delivery (Driver) \\
+			POST   & /api/deliveries/\{id\}/deliver/    & Mark delivery as delivered (Driver) \\
+			POST   & /api/deliveries/\{id\}/pickup/     & Mark delivery as picked up (Driver) \\
+			POST   & /api/deliveries/create             & Create delivery request \\
+			\midrule
+
+			\multicolumn{3}{l}{\textbf{Payments}} \\
+			\midrule
+			POST   & /api/mobile/payments/confirm       & Confirm payment for completed ride \\
+			GET    & /api/payments/                     & Liste des paiements \\
+			POST   & /api/payments/                     & Créer un paiement \\
+			GET    & /api/payments/\{id\}/              & Détail d'un paiement \\
+			PUT    & /api/payments/\{id\}/              & Mise à jour d'un paiement \\
+			PATCH  & /api/payments/\{id\}/              & Mise à jour partielle d'un paiement \\
+			DELETE & /api/payments/\{id\}/              & Supprimer un paiement \\
+			POST   & /api/payments/\{id\}/process/      & Process a payment \\
+			GET    & /api/payments/stats/               & Payment statistics \\
+			PATCH  & /api/payments/\{payment\_id\}/confirm-cash & Confirm a cash payment \\
+			POST   & /api/payments/create               & Create a payment \\
+			GET    & /api/pricing-configs/              & Liste des configurations de prix \\
+			POST   & /api/pricing-configs/              & Créer une configuration de prix \\
+			GET    & /api/pricing-configs/\{id\}/      & Détail d'une configuration \\
+			PUT    & /api/pricing-configs/\{id\}/      & Mise à jour d'une configuration \\
+			PATCH  & /api/pricing-configs/\{id\}/      & Mise à jour partielle \\
+			DELETE & /api/pricing-configs/\{id\}/      & Supprimer une configuration \\
+			GET    & /api/pricing-configs/active/       & Get active pricing configuration \\
+			POST   & /api/pricing/calculate/            & Calculer le prix de la course \\
+			POST   & /api/pricing/calculate\_auto/      & Calculer le prix avec détection automatique \\
+			GET    & /api/revenues/                     & Liste des revenus \\
+			POST   & /api/revenues/                     & Créer un revenu \\
+			GET    & /api/revenues/\{id\}/              & Détail d'un revenu \\
+			PUT    & /api/revenues/\{id\}/              & Mise à jour d'un revenu \\
+			PATCH  & /api/revenues/\{id\}/              & Mise à jour partielle \\
+			DELETE & /api/revenues/\{id\}/              & Supprimer un revenu \\
+			GET    & /api/revenues/stats/               & Revenue statistics \\
+			\midrule
+
+			\multicolumn{3}{l}{\textbf{Motorcycles}} \\
+			\midrule
+			GET    & /api/fleet/                       & Liste de la flotte \\
+			POST   & /api/fleet/                       & Register a new motorcycle \\
+			GET    & /api/fleet/\{id\}/                & Détail d'une moto \\
+			PUT    & /api/fleet/\{id\}/                & Mise à jour d'une moto \\
+			PATCH  & /api/fleet/\{id\}/                & Mise à jour partielle \\
+			DELETE & /api/fleet/\{id\}/                & Supprimer une moto \\
+			POST   & /api/fleet/\{id\}/assign\_driver/ & Assign driver to motorcycle \\
+			POST   & /api/fleet/\{id\}/unassign\_driver/ & Unassign driver from motorcycle \\
+			GET    & /api/fleet/performance/           & Fleet performance \\
+			GET    & /api/fleet/stats/                 & Fleet statistics \\
+			GET    & /api/maintenance/                 & Liste des maintenances \\
+			POST   & /api/maintenance/                 & Schedule maintenance \\
+			GET    & /api/maintenance/\{id\}/          & Détail d'une maintenance \\
+			PUT    & /api/maintenance/\{id\}/          & Mise à jour d'une maintenance \\
+			PATCH  & /api/maintenance/\{id\}/          & Mise à jour partielle \\
+			DELETE & /api/maintenance/\{id\}/          & Supprimer une maintenance \\
+			POST   & /api/maintenance/\{id\}/complete/ & Complete maintenance \\
+			GET    & /api/maintenance/pending/         & List pending maintenance \\
+			GET    & /api/motorcycles/                 & Liste des motos \\
+			POST   & /api/motorcycles/                 & Create a motorcycle \\
+			GET    & /api/motorcycles/\{id\}/          & Détail d'une moto \\
+			PUT    & /api/motorcycles/\{id\}/          & Mise à jour d'une moto \\
+			PATCH  & /api/motorcycles/\{id\}/          & Mise à jour partielle \\
+			DELETE & /api/motorcycles/\{id\}/          & Supprimer une moto \\
+			POST   & /api/motorcycles/\{id\}/assign\_driver/ & Assign driver to motorcycle \\
+			POST   & /api/motorcycles/\{id\}/unassign\_driver/ & Unassign driver from motorcycle \\
+			GET    & /api/motorcycles/available/       & List available motorcycles \\
+			\midrule
+
+			\multicolumn{3}{l}{\textbf{Notifications}} \\
+			\midrule
+			GET    & /api/messages/                    & Liste des messages \\
+			POST   & /api/messages/                    & Envoyer un message \\
+			GET    & /api/messages/\{id\}/             & Détail d'un message \\
+			PUT    & /api/messages/\{id\}/             & Mise à jour d'un message \\
+			PATCH  & /api/messages/\{id\}/             & Mise à jour partielle \\
+			DELETE & /api/messages/\{id\}/             & Supprimer un message \\
+			POST   & /api/messages/\{id\}/mark\_read/  & Marquer un message comme lu \\
+			GET    & /api/messages/conversation\_with/ & Get conversation with user \\
+			GET    & /api/messages/conversations/      & Lister les conversations \\
+			GET    & /api/notifications/               & Liste des notifications \\
+			POST   & /api/notifications/               & Créer une notification \\
+			GET    & /api/notifications/\{id\}/        & Détail d'une notification \\
+			PUT    & /api/notifications/\{id\}/        & Mise à jour d'une notification \\
+			PATCH  & /api/notifications/\{id\}/        & Mise à jour partielle \\
+			DELETE & /api/notifications/\{id\}/        & Supprimer une notification \\
+			POST   & /api/notifications/\{id\}/mark\_read/ & Mark notification as read \\
+			POST   & /api/notifications/mark\_all\_read/ & Mark all notifications as read \\
+			GET    & /api/notifications/stats/         & Notification statistics \\
+			GET    & /api/notifications/unread/        & List unread notifications \\
+			GET    & /api/ratings/                     & Liste des évaluations \\
+			POST   & /api/ratings/                     & Create a rating \\
+			GET    & /api/ratings/\{id\}/              & Détail d'une évaluation \\
+			PUT    & /api/ratings/\{id\}/              & Mise à jour d'une évaluation \\
+			PATCH  & /api/ratings/\{id\}/              & Mise à jour partielle \\
+			DELETE & /api/ratings/\{id\}/              & Supprimer une évaluation \\
+			GET    & /api/ratings/my\_ratings/         & Get my received ratings \\
+			GET    & /api/ratings/stats/               & Rating statistics \\
+			GET    & /api/sos/                         & Liste des alertes SOS \\
+			POST   & /api/sos/                         & Déclencher une alerte SOS \\
+			GET    & /api/sos/\{id\}/                  & Détail d'une alerte SOS \\
+			PUT    & /api/sos/\{id\}/                  & Mise à jour d'une alerte SOS \\
+			PATCH  & /api/sos/\{id\}/                  & Mise à jour partielle \\
+			DELETE & /api/sos/\{id\}/                  & Supprimer une alerte SOS \\
+			POST   & /api/sos/\{id\}/false\_alarm/     & Marquer comme fausse alerte \\
+			POST   & /api/sos/\{id\}/resolve/          & Résoudre une alerte SOS \\
+			GET    & /api/sos/active/                  & Obtenir les alertes SOS actives \\
+			\midrule
+
+			\multicolumn{3}{l}{\textbf{History}} \\
+			\midrule
+			GET    & /api/history/motorcycles/\{id\}/motorcycle\_history/ & Get motorcycle history \\
+			GET    & /api/history/motorcycles/driver\_assignments/ & Get driver assignment history \\
+			GET    & /api/history/payments/\{id\}/payment\_history/ & Get payment history (Admin) \\
+			GET    & /api/history/payments/recent\_changes/ & Get recent payment changes (Admin) \\
+			GET    & /api/history/rides/\{id\}/ride\_history/ & Get ride history \\
+			GET    & /api/history/rides/status\_changes/ & Get ride status changes \\
+			GET    & /api/history/users/\{id\}/user\_history/ & Get user history by ID (Admin) \\
+			GET    & /api/history/users/my\_history/   & Get my user history \\
+			\midrule
+
+			\multicolumn{3}{l}{\textbf{Dashboard}} \\
+			\midrule
+			POST   & /api/admin/verify/               & Verify/Unverify Admin \\
+			POST   & /api/admin/verify-account/       & Verify/Unverify ADMIN/OWNER account \\
+			GET    & /api/analytics/                  & Statistiques \& Analytics --- Analyse détaillée \\
+			GET    & /api/dashboard/                  & Tableau de bord --- Vue complète en temps réel \\
+			\midrule
+
+			\multicolumn{3}{l}{\textbf{System}} \\
+			\midrule
+			GET    & /api/archives/\{dataset\}.\{file\_format\} & Download archive \\
+			POST   & /api/archives/generate           & Generate archives \\
+			POST   & /api/cotations                   & Create cotation/rating \\
+			PATCH  & /api/drivers/\{driver\_id\}/profile & Patch driver profile fields \\
+			GET    & /api/drivers/nearby              & Find nearby drivers \\
+			GET    & /api/health/                     & Health Check \\
+			\midrule
+
+			\multicolumn{3}{l}{\textbf{Mobile Authentication}} \\
+			\midrule
+			POST   & /api/mobile/auth/forgot-password & Request password reset \\
+			POST   & /api/mobile/auth/login           & Login CUSTOMER/DRIVER and get OTP \\
+			POST   & /api/mobile/auth/logout          & Logout user \\
+			POST   & /api/mobile/auth/register        & Register new user \\
+			POST   & /api/mobile/auth/reset-password  & Reset password with OTP \\
+			POST   & /api/mobile/auth/verify-otp      & Verify OTP and complete login \\
+			\midrule
+
+			\multicolumn{3}{l}{\textbf{Mobile Passenger}} \\
+			\midrule
+			GET    & /api/mobile/passengers/activities & Get passenger activities \\
+			POST   & /api/mobile/passengers/emergency-alert & Create emergency alert \\
+			GET    & /api/mobile/passengers/me        & Get passenger profile \\
+			PATCH  & /api/mobile/passengers/me        & Update passenger profile \\
+			POST   & /api/mobile/passengers/report-problem & Report a problem \\
+			GET    & /api/mobile/passengers/statistics & Get passenger statistics \\
+			POST   & /api/mobile/passengers/upload-photo & Upload passenger photo \\
+			\midrule
+
+			\multicolumn{3}{l}{\textbf{Mobile Drivers}} \\
+			\midrule
+			PATCH  & /api/mobile/drivers/\{driver\_id\}/profile & Patch driver profile fields \\
+			POST   & /api/mobile/drivers/accept-ride  & Accept Ride Request \\
+			GET    & /api/mobile/drivers/activities  & Get Driver Activities \\
+			POST   & /api/mobile/drivers/affiliations & Create an affiliation request \\
+			POST   & /api/mobile/drivers/confirm-code & Confirm Pickup/Dropoff Code \\
+			GET    & /api/mobile/drivers/me           & Get Driver Profile \\
+			PATCH  & /api/mobile/drivers/me/update    & Update Driver Profile \\
+			GET    & /api/mobile/drivers/nearby       & Find nearby drivers \\
+			POST   & /api/mobile/drivers/reject-ride  & Reject Ride Request \\
+			GET    & /api/mobile/drivers/requests     & Get Pending Ride Requests \\
+			GET    & /api/mobile/drivers/revenues     & Get Driver Revenues \\
+			POST   & /api/mobile/drivers/toggle-availability & Toggle Driver Availability \\
+			POST   & /api/mobile/drivers/update-picture & Update Driver Profile Picture \\
+			POST   & /api/mobile/drivers/upload-documents & Upload Driver Documents \\
+			\midrule
+
+			\multicolumn{3}{l}{\textbf{Mobile Rides}} \\
+			\midrule
+			DELETE & /api/courses/\{course\_id\}       & Cancel a course by ID \\
+			POST   & /api/mobile/cotations            & Create cotation/rating \\
+			DELETE & /api/mobile/courses/\{course\_id\} & Cancel a course by ID \\
+			GET    & /api/mobile/deliveries/\{delivery\_id\} & Get delivery details \\
+			GET    & /api/mobile/deliveries/\{delivery\_id\}/accept & Get delivery acceptance \\
+			POST   & /api/mobile/deliveries/\{delivery\_id\}/accept & Accept a delivery request \\
+			PATCH  & /api/mobile/deliveries/\{delivery\_id\}/accept & Accept a delivery request \\
+			GET    & /api/mobile/deliveries/\{delivery\_id\}/confirm-deposit & Get confirm deposit details \\
+			POST   & /api/mobile/deliveries/\{delivery\_id\}/confirm-deposit & Confirm deposit/delivery \\
+			PATCH  & /api/mobile/deliveries/\{delivery\_id\}/confirm-deposit & Confirm deposit/delivery \\
+			GET    & /api/mobile/deliveries/\{delivery\_id\}/confirm-pickup & Get confirm pickup details \\
+			POST   & /api/mobile/deliveries/\{delivery\_id\}/confirm-pickup & Confirm pickup by customer \\
+			PATCH  & /api/mobile/deliveries/\{delivery\_id\}/confirm-pickup & Confirm pickup by customer \\
+			GET    & /api/mobile/deliveries/\{delivery\_id\}/signal-deposit & Get signal deposit details \\
+			POST   & /api/mobile/deliveries/\{delivery\_id\}/signal-deposit & Signal deposit by driver \\
+			PATCH  & /api/mobile/deliveries/\{delivery\_id\}/signal-deposit & Signal deposit by driver \\
+			GET    & /api/mobile/deliveries/\{delivery\_id\}/tracking & Get tracking details \\
+			POST   & /api/mobile/deliveries/create    & Create delivery request \\
+			GET    & /api/mobile/notifications        & Get notifications \\
+			POST   & /api/mobile/notifications/\{notification\_id\}/mark-read & Mark notification as read \\
+			POST   & /api/mobile/notifications/mark-all-read & Mark all notifications as read \\
+			GET    & /api/mobile/notifications/unread-count & Unread notifications count \\
+			GET    & /api/mobile/owners/search        & Search owner by phone number \\
+			GET    & /api/mobile/rides/\{ride\_id\}   & Get ride details \\
+			GET    & /api/mobile/rides/active         & Get active rides \\
+			POST   & /api/mobile/rides/cancel         & Cancel a ride \\
+			POST   & /api/mobile/rides/complete       & Complete a ride \\
+			POST   & /api/mobile/rides/create        & Create a new ride \\
+			POST   & /api/mobile/rides/driver-arrived & Notify driver arrival at pickup \\
+			GET    & /api/mobile/rides/history        & Get ride history \\
+			POST   & /api/mobile/rides/start          & Start a ride \\
+			\midrule
+
+			\multicolumn{3}{l}{\textbf{Mobile Payments}} \\
+			\midrule
+			GET    & /api/mobile/payments            & List payments for current user \\
+			GET    & /api/mobile/payments/\{payment\_id\} & Get payment details \\
+			PATCH  & /api/mobile/payments/\{payment\_id\}/confirm-cash & Confirm a cash payment \\
+			PATCH  & /api/mobile/payments/\{payment\_id\}/method & Update payment method \\
+			POST   & /api/mobile/payments/create     & Create a payment \\
+			GET    & /api/mobile/payments/methods    & Get available payment methods \\
+			POST   & /api/mobile/payments/pay        & Pay with FlexPay mobile money \\
+			GET    & /api/mobile/payments/ride/\{ride\_id\} & Get payment for ride \\
+			\midrule
+
+			\multicolumn{3}{l}{\textbf{Mobile Pricing}} \\
+			\midrule
+			POST   & /api/mobile/pricing/estimate    & Estimate ride price \\
+			\midrule
+
+			\multicolumn{3}{l}{\textbf{Mobile Finance}} \\
+			\midrule
+			GET    & /api/finance/revenues           & Get revenue summary by role \\
+			GET    & /api/mobile/finance/driver/daily & Get driver daily earnings \\
+			GET    & /api/mobile/finance/driver/monthly & Get driver monthly earnings \\
+			GET    & /api/mobile/finance/driver/weekly & Get driver weekly earnings \\
+			GET    & /api/mobile/finance/platform/daily & Get platform daily revenue \\
+			GET    & /api/mobile/finance/platform/total & Get platform total revenue \\
+			GET    & /api/mobile/finance/revenues    & Get revenue summary by role \\
+			\midrule
+
+			\multicolumn{3}{l}{\textbf{Mobile Tracking}} \\
+			\midrule
+			GET    & /api/mobile/location/driver/\{driver\_id\} & Get driver location \\
+			GET    & /api/mobile/location/ride/\{ride\_id\} & Get ride location data \\
+			POST   & /api/mobile/location/update     & Update driver location \\
+			\midrule
+
+			\multicolumn{3}{l}{\textbf{Mobile Admin}} \\
+			\midrule
+			GET    & /api/mobile/admin/drivers       & Get All Drivers \\
+			PATCH  & /api/mobile/admin/drivers/\{driver\_id\}/suspend & Suspend/Unsuspend Driver \\
+			PATCH  & /api/mobile/admin/drivers/\{driver\_id\}/validate & Validate Driver \\
+			GET    & /api/mobile/admin/rides         & Get All Rides \\
+			PATCH  & /api/mobile/admin/settings/commission & Update Commission Settings \\
+			PATCH  & /api/mobile/admin/settings/pricing & Update Pricing Settings \\
+			GET    & /api/mobile/admin/statistics    & Get Platform Statistics \\
 			\bottomrule
 		\end{longtable}
 	\end{center}
@@ -1628,7 +1928,13 @@
 		\end{tikzpicture}\\[1em]
 		{\small Code, Growth Alive (CGA): Bukavu, République Démocratique du Congo}\\[0.3em]
 		{\small Juin 2026}\\[0.3em]
-		{\small \textit{Confidentiel: Usage interne}}
+		{\small \textit{Confidentiel: Usage interne uniquement}}\\[1em]
+		\begin{tikzpicture}
+			\draw[white, line width=1pt] (0,0) -- (8,0);
+		\end{tikzpicture}
+		{\small \textit{© 2026 Code, Growth Alive (CGA). Tous droits réservés.}}
+		{\small \textit{Toute reproduction, distribution ou divulgation sans autorisation est strictement interdite. Fait en Latex !}}
+		
 	\end{center}
 	\vspace*{\fill}
 	\nopagecolor
