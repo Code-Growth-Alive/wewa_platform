@@ -1,0 +1,1636 @@
+\documentclass[12pt,a4paper]{report}
+
+%: Packages ----------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{titletoc}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{mdframed}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{float}
+\usepackage{parskip}
+\usepackage{etoolbox}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{multicol}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+%: Page geometry -----------------------------------------------------------
+\geometry{
+	top=2.5cm, bottom=2.5cm,
+	left=2.8cm, right=2.8cm,
+	headheight=15pt
+}
+
+%: Colours -----------------------------------------------------------------
+\definecolor{wewaBlue}{HTML}{1A237E}
+\definecolor{wewaAccent}{HTML}{3F51B5}
+\definecolor{wewaLight}{HTML}{E8EAF6}
+\definecolor{wewaGray}{HTML}{626568}
+\definecolor{wewaRed}{HTML}{C62828}
+\definecolor{wewaGreen}{HTML}{2E7D32}
+\definecolor{wewaOrange}{HTML}{dcaf26}
+\definecolor{codebg}{HTML}{F5F5F5}
+\definecolor{codeframe}{HTML}{BDBDBD}
+\definecolor{commentcolor}{HTML}{546E7A}
+\definecolor{keywordcolor}{HTML}{1565C0}
+\definecolor{stringcolor}{HTML}{2E7D32}
+
+%: Hyperref ----------------------------------------------------------------
+\hypersetup{
+	colorlinks=true,
+	linkcolor=wewaBlue,
+	urlcolor=wewaAccent,
+	citecolor=wewaBlue,
+	pdftitle={Documentation Technique: Plateforme WEWA},
+	pdfauthor={Code, Growth Alive (CGA)},
+	pdfsubject={Documentation Technique},
+	bookmarksnumbered=true,
+	bookmarksopen=true
+}
+
+%: Listings (code) ---------------------------------------------------------
+\lstset{
+	literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {â}{{\^a}}1
+	{î}{{\^i}}1 {ô}{{\^o}}1 {û}{{\^u}}1 {ç}{{\c{c}}}1
+	{É}{{\'E}}1 {È}{{\`E}}1 {À}{{\`A}}1 {Î}{{\^I}}1,
+	basicstyle=\ttfamily\small,
+	backgroundcolor=\color{codebg},
+	frame=single,
+	rulecolor=\color{codeframe},
+	numbers=left,
+	numberstyle=\tiny\color{wewaGray},
+	numbersep=8pt,
+	breaklines=true,
+	breakatwhitespace=true,
+	showstringspaces=false,
+	tabsize=2,
+	captionpos=b,
+	commentstyle=\color{commentcolor}\itshape,
+	keywordstyle=\color{keywordcolor}\bfseries,
+	stringstyle=\color{stringcolor},
+	xleftmargin=1em,
+	xrightmargin=0.5em,
+	aboveskip=1em,
+	belowskip=0.5em,
+}
+
+\lstdefinelanguage{HTTP}{
+	morekeywords={GET,POST,PUT,PATCH,DELETE,HTTP,Content-Type,Authorization,Response},
+	sensitive=true,
+	morestring=[b]",
+	morecomment=[l]{//},
+}
+
+\lstdefinelanguage{EnvFile}{
+	morecomment=[l]{\#},
+	morestring=[b]",
+}
+
+%: tcolorbox styles --------------------------------------------------------
+\tcbuselibrary{skins,breakable,listings}
+
+\newtcolorbox{warningbox}{
+	colback=wewaOrange!10,
+	colframe=wewaOrange,
+	fonttitle=\bfseries,
+	title={[!] Avertissement},
+	breakable
+}
+
+\newtcolorbox{infobox}{
+	colback=wewaLight,
+	colframe=wewaAccent,
+	fonttitle=\bfseries,
+	title={[i] Note},
+	breakable
+}
+
+\newtcolorbox{successbox}{
+	colback=wewaGreen!8,
+	colframe=wewaGreen,
+	fonttitle=\bfseries,
+	title={[v] Important},
+	breakable
+}
+
+%: Section styling ---------------------------------------------------------
+\titleformat{\chapter}[display]
+{\normalfont\huge\bfseries\color{wewaBlue}}
+{\chaptertitlename\ \thechapter}{12pt}{\Huge}
+[\vspace{4pt}{\color{wewaAccent}\titlerule[1.5pt]}]
+
+\titleformat{\section}
+{\normalfont\Large\bfseries\color{wewaBlue}}
+{\thesection}{1em}{}
+[{\color{wewaLight}\titlerule[0.8pt]}]
+
+\titleformat{\subsection}
+{\normalfont\large\bfseries\color{wewaAccent}}
+{\thesubsection}{1em}{}
+
+\titleformat{\subsubsection}
+{\normalfont\normalsize\bfseries\color{wewaGray}}
+{\thesubsubsection}{1em}{}
+
+%: Header / Footer ---------------------------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{wewaGray}\textit{WEWA Platform}}
+\fancyhead[R]{\small\color{wewaGray}\textit{\leftmark}}
+\fancyfoot[C]{\small\color{wewaGray}\thepage}
+\fancyfoot[R]{\small\color{wewaGray}\textit{Code, Growth Alive}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+%: Table of contents styling -----------------------------------------------
+\setcounter{tocdepth}{3}
+\setcounter{secnumdepth}{3}
+
+%: Custom commands ---------------------------------------------------------
+\newcommand{\apiendpoint}[3]{%
+	\noindent\begin{tcolorbox}[colback=codebg,colframe=codeframe,arc=3pt,
+		left=6pt,right=6pt,top=4pt,bottom=4pt]
+		\texttt{\textbf{\color{keywordcolor}#1}}\enspace\texttt{#2}
+		\ifx&#3&\else\\\small\color{wewaGray}#3\fi
+	\end{tcolorbox}%
+}
+
+\newcommand{\rolebadge}[2]{%
+	\colorbox{#1!20}{\textcolor{#1}{\small\textbf{#2}}}%
+}
+
+% -----------------------------------------------------------------------------
+\begin{document}
+	
+	% ============================================================================
+	%  COVER PAGE
+	% ============================================================================
+	\begin{titlepage}
+		\pagecolor{wewaOrange}
+		\color{wewaGray}
+		\centering
+		\vspace*{3cm}
+		
+		{\Huge\bfseries WEWA GO}\\[0.8em]
+		{\Large\bfseries Documentation Technique Complète}\\[2em]
+		
+		\begin{tikzpicture}
+			\draw[white, line width=1.5pt] (0,0) -- (10,0);
+		\end{tikzpicture}
+		
+		\vspace{2em}
+		{\large Plateforme de transport moto-taxi \& livraison de colis}\\[0.5em]
+		{\normalsize République Démocratique du Congo}
+		
+		\vfill
+		
+		\begin{tabular}{ll}
+			\textbf{Version}     & 1.0.0 \\[0.3em]
+			\textbf{Date}        & Juin 2026 \\[0.3em]
+			\textbf{Auteur}      & Code, Growth Alive (CGA) \\[0.3em]
+			\textbf{Statut}      & Production Ready \\[0.3em]
+			\textbf{Couverture}  & Backend · Frontend Web · Application Mobile \\
+		\end{tabular}
+		
+		\vspace{2em}
+		\begin{tikzpicture}
+			\draw[white, line width=1.5pt] (0,0) -- (10,0);
+		\end{tikzpicture}
+		
+		\vspace{1.5em}
+		{\small Confidentiel: Usage interne \& équipe technique}
+		
+	\end{titlepage}
+	\nopagecolor
+	
+	% ============================================================================
+	%  TABLE OF CONTENTS
+	% ============================================================================
+	\tableofcontents
+	\clearpage
+	
+	% ============================================================================
+	%  CHAPITRE 0 : INTRODUCTION
+	% ============================================================================
+	\chapter{Présentation de la Plateforme}
+	
+	\section{Vue d'ensemble}
+	
+	WEWA Go est une plateforme intégrée de transport moto-taxi et de livraison de colis conçue pour les marchés d'Afrique centrale, avec un déploiement initial en République Démocratique du Congo. La plateforme repose sur trois composantes techniques interdépendantes :
+	
+	\begin{itemize}[leftmargin=1.5em]
+		\item \textbf{Backend REST}: API Django avec gestion des utilisateurs, courses, paiements et tâches asynchrones.
+		\item \textbf{Frontend Web}: Application Next.js servant le site public, le back-office administrateur et l'espace propriétaire de flotte.
+		\item \textbf{Application Mobile}: Application Flutter destinée aux clients et aux chauffeurs.
+	\end{itemize}
+	
+	\section{Rôles utilisateurs}
+	
+	La plateforme définit quatre rôles distincts :
+	
+	\begin{center}
+		\begin{tabularx}{\textwidth}{>{\bfseries}lX}
+			\toprule
+			Rôle & Description \\
+			\midrule
+			CUSTOMER & Client final qui commande des courses ou des livraisons via l'application mobile. \\
+			DRIVER   & Chauffeur moto-taxi qui exécute les courses et livraisons ; affilié à un propriétaire. \\
+			OWNER    & Propriétaire de flotte qui gère ses motos et ses chauffeurs affiliés via le back-office web. \\
+			ADMIN    & Administrateur global avec accès à l'ensemble des données, rapports et paramètres système. \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	\section{Fonctionnalités principales}
+	
+	\begin{multicols}{2}
+		\begin{itemize}[leftmargin=1.2em]
+			\item Authentification par numéro de téléphone et OTP
+			\item Gestion de la relation chauffeur-propriétaire
+			\item Suivi de course et livraison en temps réel
+			\item Intégration FlexPay (Mobile Money)
+			\item Paiement en espèces avec confirmation chauffeur
+			\item Traitement de tâches asynchrones (Django-Q)
+			\item Notifications push et SMS
+			\item Tableaux de bord analytics
+			\item Export CSV/PDF
+			\item Répartition automatique des revenus
+		\end{itemize}
+	\end{multicols}
+	
+	\section{Architecture globale}
+	
+	\begin{lstlisting}[language=bash,caption={Vue d'ensemble de l'architecture système},numbers=none]
+		+--------------------------------------------+
+		|         Applications clientes              |
+		|   Application Mobile (Flutter)             |
+		|   Console Web (Next.js)                    |
+		|   Dashboard Admin (Next.js)                |
+		+-------------------+------------------------+
+		| HTTPS / REST API
+		v
+		+--------------------------------------------+
+		|         Django REST API                    |
+		|   Authentification (JWT + OTP)             |
+		|   Gestion des courses & livraisons         |
+		|   Traitement des paiements                 |
+		|   Notifications & SOS                      |
+		|   Gestion des utilisateurs                 |
+		+----------+----------------+----------------+
+		|                |
+		+------+------+  +------+------+
+		|  PostgreSQL  |  | Django-Q   |
+		|  (Base de    |  | + Redis    |
+		|   donnees)   |  | (Queue)    |
+		+--------------+  +------------+
+	\end{lstlisting}
+	
+	% ============================================================================
+	%  CHAPITRE 1 : BACKEND
+	% ============================================================================
+	\chapter{Backend: API Django}
+	
+	\section{Stack technique}
+	
+	\begin{center}
+		\begin{tabular}{ll}
+			\toprule
+			Composant & Technologie \\
+			\midrule
+			Framework       & Django + Django REST Framework \\
+			Langage         & Python 3.8+ \\
+			Base de données & SQLite (dev) / PostgreSQL (prod) \\
+			Cache \& Queue  & Redis 4.0+ \\
+			Tâches async    & Django-Q \\
+			Tâches planif.  & Celery (serveur dédié) \\
+			OTP / SMS       & Twilio \\
+			Paiement        & FlexPay (Mobile Money, DRC) \\
+			Auth            & JWT (Simple JWT) \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\section{Installation et configuration}
+	
+	\subsection{Prérequis}
+	
+	\begin{itemize}
+		\item Python 3.8 ou supérieur
+		\item Redis 4.0 ou supérieur
+		\item SQLite (développement) ou PostgreSQL (production)
+		\item pip ou conda
+	\end{itemize}
+	
+	\subsection{Mise en place de l'environnement}
+	
+	\begin{lstlisting}[language=bash,caption={Installation de l'environnement de développement}]
+		git clone <repository-url>
+		cd wewa_platform
+		python -m venv env
+		source env/bin/activate   # Windows : env\Scripts\activate
+		pip install -r requirements.txt
+		cp .env.example .env
+		# Editer .env avec les valeurs appropriees
+		python manage.py migrate
+		python manage.py createsuperuser
+		python manage.py runserver
+	\end{lstlisting}
+	
+	\subsection{Variables d'environnement}
+	
+	\begin{lstlisting}[caption={Fichier .env.example complet},label={lst:envexample}]
+		# Django Core
+		DEBUG=False
+		SECRET_KEY=your-secret-key-change-in-production
+		ALLOWED_HOSTS=yourdomain.com,www.yourdomain.com
+		
+		# Base de donnees
+		DATABASE_URL=sqlite:///db.sqlite3
+		# PostgreSQL (production) :
+		# DATABASE_URL=postgresql://user:password@localhost:5432/wewa
+		
+		# Authentification
+		JWT_SECRET_KEY=your-jwt-secret
+		BYPASS_OTP=False
+		
+		# OTP / SMS (Twilio)
+		TWILIO_ACCOUNT_SID=your-account-sid
+		TWILIO_AUTH_TOKEN=your-auth-token
+		TWILIO_PHONE_NUMBER=+1234567890
+		
+		# Passerelle de paiement (FlexPay)
+		FLEXPAY_API_TOKEN=your-token
+		FLEXPAY_MERCHANT_ID=your-merchant-id
+		FLEXPAY_MERCHANT_KEY=your-merchant-key
+		SITE_URL=https://wewa.cd
+		PAYMENT_GATEWAY=flexpay
+		FLEXPAY_ENVIRONMENT=sandbox
+		FLEXPAY_SANDBOX_AUTO_SUCCESS=False
+		
+		# Redis
+		REDIS_HOST=127.0.0.1
+		REDIS_PORT=6379
+		REDIS_PASSWORD=
+		REDIS_DB=0
+		
+		# Email
+		EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend
+		EMAIL_HOST=smtp.gmail.com
+		EMAIL_PORT=587
+		EMAIL_HOST_USER=your-email@gmail.com
+		EMAIL_HOST_PASSWORD=your-app-password
+		
+		# Google Maps
+		GOOGLE_MAPS_API_KEY=your-api-key
+		
+		# CORS
+		CORS_ALLOWED_ORIGINS=http://localhost:3000,https://yourdomain.com
+	\end{lstlisting}
+	
+	\begin{warningbox}
+		Ne jamais committer les valeurs réelles du fichier \texttt{.env} dans le dépôt de code. Faire pivoter immédiatement les credentials si un tel fichier a été versionné accidentellement.
+	\end{warningbox}
+	
+	\section{Modèles de données}
+	
+	\subsection{Modèle utilisateur}
+	
+	\begin{lstlisting}[language=Python,caption={Modèle User (AbstractBaseUser)}]
+		class User(AbstractBaseUser, PermissionsMixin):
+		ROLE_CHOICES = [
+		('CUSTOMER', 'Client'),
+		('DRIVER',   'Chauffeur'),
+		('OWNER',    'Proprietaire'),
+		('ADMIN',    'Administrateur'),
+		]
+		username   = CharField(unique=True)
+		email      = EmailField(unique=True)
+		phone      = CharField(unique=True)   # +243... ou 0...
+		role       = CharField(choices=ROLE_CHOICES)
+		is_verified = BooleanField(default=False)
+		created_at  = DateTimeField(auto_now_add=True)
+	\end{lstlisting}
+	
+	\subsection{Modèles métier principaux}
+	
+	\begin{center}
+		\begin{tabularx}{\textwidth}{>{\bfseries}lX}
+			\toprule
+			Modèle & Champs clés \\
+			\midrule
+			Customer & \texttt{user}, \texttt{national\_id}, \texttt{photo}, \texttt{rating}, \texttt{total\_rides} \\
+			Driver   & \texttt{user}, \texttt{license\_number}, \texttt{is\_available}, \texttt{current\_location} (PointField), \texttt{rating} \\
+			Motorcycle & \texttt{owner}, \texttt{license\_plate}, \texttt{color}, \texttt{brand}, \texttt{is\_active}, \texttt{mileage} \\
+			OwnerDriverAffiliation & \texttt{owner}, \texttt{driver}, \texttt{motorcycle}, \texttt{accepted} \\
+			Ride  & \texttt{customer}, \texttt{driver}, \texttt{pickup\_location}, \texttt{dropoff\_location}, \texttt{status}, \texttt{distance}, \texttt{fare} \\
+			Delivery & \texttt{pickup\_point}, \texttt{delivery\_point}, \texttt{package\_description}, \texttt{recipient\_name}, \texttt{recipient\_phone}, \texttt{status} \\
+			Payment & \texttt{ride} ou \texttt{delivery}, \texttt{amount}, \texttt{method}, \texttt{status}, \texttt{flexpay\_order\_id} \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	\subsection{Énumérations}
+	
+	\begin{center}
+		\begin{tabular}{ll}
+			\toprule
+			Enumération & Valeurs \\
+			\midrule
+			RideStatus     & \texttt{PENDING}, \texttt{ACCEPTED}, \texttt{IN\_PROGRESS}, \texttt{COMPLETED}, \texttt{CANCELLED} \\
+			DeliveryStatus & \texttt{PENDING}, \texttt{ACCEPTED}, \texttt{PICKED\_UP}, \texttt{IN\_TRANSIT}, \texttt{DELIVERED}, \texttt{CANCELLED} \\
+			PaymentMethod  & \texttt{CASH}, \texttt{MOBILE\_MONEY}, \texttt{CARD} \\
+			PaymentStatus  & \texttt{PENDING}, \texttt{COMPLETED}, \texttt{FAILED}, \texttt{REFUNDED} \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\section{Endpoints API}
+	
+	\subsection{Structure des URLs}
+	
+	\begin{center}
+		\begin{tabular}{ll}
+			\toprule
+			Périmètre & Préfixe \\
+			\midrule
+			Administration Django & \texttt{/admin/} \\
+			Schéma API OpenAPI   & \texttt{/api/schema/} \\
+			API Mobile           & \texttt{/api/mobile/} \\
+			API Web/Admin        & \texttt{/api/} \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\subsection{Authentification}
+	
+	\subsubsection{Connexion avec OTP}
+	
+	\apiendpoint{POST}{/api/mobile/auth/login}{Initie la connexion et envoie un OTP par SMS}
+	
+	\begin{lstlisting}[language=HTTP,caption={Requête et réponse: Connexion}]
+		// Requete
+		POST /api/mobile/auth/login
+		{
+			"phone": "243901234567",
+			"password": "your_password"
+		}
+		
+		// Reponse 200
+		{
+			"otp_sent": true,
+			"message": "OTP sent to your phone",
+			"debug_otp": "123456"   // Uniquement si DEBUG=True
+		}
+	\end{lstlisting}
+	
+	\subsubsection{Vérification OTP}
+	
+	\apiendpoint{POST}{/api/mobile/auth/verify-otp}{Valide l'OTP et retourne les tokens JWT}
+	
+	\begin{lstlisting}[language=HTTP,caption={Réponse: Vérification OTP}]
+		// Reponse 200
+		{
+			"refresh": "eyJ0...",
+			"access":  "eyJ0...",
+			"user": {
+				"id":    1,
+				"phone": "243901234567",
+				"role":  "DRIVER"
+			}
+		}
+	\end{lstlisting}
+	
+	\subsubsection{Réinitialisation de mot de passe}
+	
+	\begin{lstlisting}[language=HTTP,caption={Flux reset password}]
+		// Etape 1 : demande
+		POST /api/mobile/auth/forgot-password
+		{ "phone": "243901234567" }
+		
+		// Reponse
+		{ "reset_token": "signed_token_...", "expires_in": 900 }
+		
+		// Etape 2 : changement (token valide 15 minutes, usage unique)
+		POST /api/mobile/auth/reset-password
+		{
+			"reset_token": "signed_token_...",
+			"new_password": "new_pass123"
+		}
+	\end{lstlisting}
+	
+	\subsection{Gestion des courses}
+	
+	\apiendpoint{POST}{/api/mobile/rides/create}{Crée une nouvelle course}
+	\apiendpoint{PATCH}{/api/mobile/rides/\{id\}/accept}{Le chauffeur accepte la course}
+	\apiendpoint{PATCH}{/api/mobile/rides/\{id\}/start}{Démarrage de la course}
+	\apiendpoint{PATCH}{/api/mobile/rides/\{id\}/complete}{Fin de la course}
+	\apiendpoint{DELETE}{/api/mobile/rides/\{id\}}{Annulation (PENDING ou ACCEPTED uniquement)}
+	\apiendpoint{GET}{/api/mobile/rides/nearby-drivers}{Recherche de chauffeurs à proximité}
+	\apiendpoint{GET}{/api/mobile/rides/active}{Courses en cours (PENDING/ACCEPTED/IN\_PROGRESS)}
+	\apiendpoint{GET}{/api/mobile/rides/history}{Historique (COMPLETED/CANCELLED)}
+	
+	\begin{lstlisting}[language=HTTP,caption={Exemple: Création d'une course}]
+		POST /api/mobile/rides/create
+		Authorization: Bearer <token>
+		
+		{
+			"pickup_latitude":  -4.3215,
+			"pickup_longitude": 15.3136,
+			"dropoff_latitude": -4.3400,
+			"dropoff_longitude":15.3300,
+			"ride_type": "MOTO"   // MOTO ou DELIVERY
+		}
+		
+		// Reponse 201
+		{
+			"id":       15,
+			"status":   "PENDING",
+			"fare":     5000.00,
+			"distance": 2.5
+		}
+	\end{lstlisting}
+	
+	\subsection{Gestion des livraisons}
+	
+	\apiendpoint{POST}{/api/deliveries/create}{Création d'une livraison}
+	\apiendpoint{POST}{/api/deliveries/\{id\}/accept}{Acceptation par un chauffeur}
+	\apiendpoint{POST}{/api/deliveries/\{id\}/confirm-pickup}{Client confirme la prise en charge du colis}
+	\apiendpoint{POST}{/api/deliveries/\{id\}/signal-deposit}{Chauffeur signale le dépôt}
+	\apiendpoint{POST}{/api/deliveries/\{id\}/confirm-deposit}{Client confirme la réception}
+	\apiendpoint{GET}{/api/deliveries/\{id\}/tracking}{Suivi en temps réel}
+	
+	\subsection{Paiements}
+	
+	\apiendpoint{POST}{/api/mobile/payments/create}{Crée un enregistrement de paiement}
+	\apiendpoint{POST}{/api/mobile/payments/pay}{Exécute un paiement Mobile Money via FlexPay}
+	\apiendpoint{PATCH}{/api/mobile/payments/\{id\}/confirm-cash}{Chauffeur confirme la réception d'espèces}
+	\apiendpoint{GET}{/api/mobile/payments/methods}{Liste des méthodes de paiement disponibles}
+	\apiendpoint{POST}{/api/payments/flexpay/verify\_payment/}{Vérification d'un paiement FlexPay (admin)}
+	
+	\subsection{Affiliation chauffeur-propriétaire}
+	
+	\apiendpoint{GET}{/api/drivers/owners/search?phone=...}{Recherche d'un propriétaire par téléphone}
+	\apiendpoint{POST}{/api/drivers/affiliations}{Demande d'affiliation}
+	\apiendpoint{PATCH}{/api/drivers/affiliations/\{id\}/respond}{Acceptation ou refus}
+	\apiendpoint{PATCH}{/api/drivers/affiliations/\{id\}/assign-motorcycle}{Assignation d'une moto}
+	
+	\subsection{Administration}
+	
+	\apiendpoint{POST}{/api/admin/archives/generate}{Génère les archives de données}
+	\apiendpoint{GET}{/api/admin/archives/rides.csv}{Téléchargement des archives}
+	\apiendpoint{GET}{/api/finance/revenues?period=daily}{Rapport de revenus (daily/monthly/yearly)}
+	
+	\section{Authentification et OTP}
+	
+	\subsection{Flux JWT}
+	
+	Les jetons JWT sont émis à la vérification OTP. Chaque requête protégée doit inclure~:
+	
+	\begin{lstlisting}[numbers=none]
+		Authorization: Bearer <access_token>
+	\end{lstlisting}
+	
+	Le refresh token permet de renouveler l'access token sans ré-authentification.
+	
+	\subsection{Mode bypass OTP (développement uniquement)}
+	
+	\begin{warningbox}
+		\texttt{BYPASS\_OTP=True} ne doit jamais être activé en production. Avec cette option, l'OTP est inclus dans la réponse de connexion et les tokens JWT sont retournés directement sans vérification SMS.
+	\end{warningbox}
+	
+	\section{Intégration FlexPay}
+	
+	\subsection{Opérateurs supportés}
+	
+	\begin{itemize}
+		\item VODACOM
+		\item AIRTEL
+		\item ORANGE
+	\end{itemize}
+	
+	\subsection{Flux de paiement Mobile Money}
+	
+	\begin{enumerate}
+		\item Le client crée un enregistrement paiement (\texttt{POST /payments/create}, \texttt{method: "MOBILE\_MONEY"}).
+		\item Le client exécute le paiement FlexPay (\texttt{POST /payments/pay} avec \texttt{payment\_id} + \texttt{phone\_number}).
+		\item FlexPay envoie une invite USSD sur le téléphone du client.
+		\item Le client valide sur son téléphone.
+		\item Le paiement passe à \texttt{COMPLETED} automatiquement (sandbox) ou via webhook (production).
+		\item Des notifications sont envoyées au client et au chauffeur.
+	\end{enumerate}
+	
+	\subsection{Flux de paiement en espèces}
+	
+	\begin{enumerate}
+		\item Le client crée un enregistrement paiement (\texttt{method: "CASH"}).
+		\item Le client remet les espèces au chauffeur.
+		\item Le chauffeur confirme la réception (\texttt{PATCH /payments/\{id\}/confirm-cash}).
+		\item Le paiement passe à \texttt{COMPLETED}.
+	\end{enumerate}
+	
+	\subsection{Répartition automatique des revenus}
+	
+	\begin{center}
+		\begin{tabular}{lc}
+			\toprule
+			Bénéficiaire & Part \\
+			\midrule
+			Chauffeur    & 75\% \\
+			Propriétaire & 15\% \\
+			Plateforme   & 10\% \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\section{Queue de tâches (Django-Q)}
+	
+	\subsection{Configuration}
+	
+	\begin{lstlisting}[language=Python,caption={Configuration Q\_CLUSTER dans settings.py}]
+		Q_CLUSTER = {
+			'name':         'wewa_platform',
+			'workers':      1,
+			'timeout':      90,
+			'retry':        120,
+			'queue_limit':  50,
+			'redis': {
+				'host': '127.0.0.1',
+				'port': 6379,
+				'db':   0,
+			},
+			'max_attempts':  3,
+			'ack_failures':  True,
+			'result_expires': 500,
+		}
+	\end{lstlisting}
+	
+	\subsection{Tâches principales}
+	
+	\begin{lstlisting}[language=Python,caption={Exemples de tâches asynchrones}]
+		from django_q.tasks import async_task
+		
+		# Envoi de notifications
+		async_task('notifications.tasks.send_ride_notifications', ride_id=15)
+		
+		# Verification des paiements FlexPay
+		async_task('payments.tasks.verify_flexpay_payments')
+		
+		# Archivage des donnees
+		async_task('notifications.tasks.archive_important_data')
+	\end{lstlisting}
+	
+	\subsection{Démarrage}
+	
+	\begin{lstlisting}[language=bash,caption={Lancement du worker}]
+		# Developpement
+		python manage.py qcluster
+		
+		# Production (cPanel: cron toutes les 5 minutes)
+		*/5 * * * * /path/to/env/bin/python /path/to/manage.py qcluster
+	\end{lstlisting}
+	
+	\section{Déploiement cPanel}
+	
+	\begin{enumerate}
+		\item Connexion SSH au serveur et clonage du dépôt.
+		\item Création de l'environnement virtuel et installation des dépendances.
+		\item Création du fichier \texttt{.env} à partir de \texttt{.env.example}.
+		\item Migrations et collecte des fichiers statiques.
+		\item Configuration des cron jobs (worker queue, vérification FlexPay, archivage).
+		\item Configuration Passenger/WSGI via \texttt{.htaccess}.
+		\item Vérification avec \texttt{python manage.py check}.
+	\end{enumerate}
+	
+	\begin{lstlisting}[language=bash,caption={Cron jobs cPanel}]
+		# Worker Django-Q (toutes les 5 minutes)
+		*/5 * * * * /home/user/wewa/env/bin/python \
+		/home/user/wewa/manage.py qcluster >> logs/qcluster.log 2>&1
+		
+		# Verification FlexPay (quotidienne a 2h)
+		0 2 * * * /home/user/wewa/env/bin/python \
+		/home/user/wewa/manage.py verify_flexpay_payments >> logs/flexpay.log 2>&1
+		
+		# Archivage (toutes les 12 heures)
+		0 */12 * * * /home/user/wewa/env/bin/python \
+		/home/user/wewa/manage.py archive_important_data >> logs/archive.log 2>&1
+	\end{lstlisting}
+	
+	\section{Tests}
+	
+	\begin{lstlisting}[language=bash,caption={Commandes de test}]
+		# Tous les tests
+		python manage.py test
+		
+		# Par application
+		python manage.py test users
+		python manage.py test rides
+		python manage.py test payments
+		
+		# Couverture de code
+		pip install coverage
+		coverage run --source='.' manage.py test
+		coverage report
+		coverage html
+	\end{lstlisting}
+	
+	\section{Dépannage}
+	
+	\begin{center}
+		\begin{tabularx}{\textwidth}{>{\bfseries}lX}
+			\toprule
+			Problème & Solution \\
+			\midrule
+			OTP non reçu & Vérifier les credentials Twilio, le format du numéro (\texttt{+243...}) et le solde du compte Twilio. \\
+			Queue inopérante & Vérifier la connexion Redis (\texttt{redis-cli ping}), consulter \texttt{logs/qcluster.log}. \\
+			Paiement FlexPay échoue & Vérifier les credentials marchands, l'environnement et le format du numéro de téléphone. \\
+			Fichiers statiques manquants & Exécuter \texttt{python manage.py collectstatic -{}-clear -{}-noinput}. \\
+			Base SQLite verrouillée & Supprimer \texttt{db.sqlite3-wal} et \texttt{db.sqlite3-shm} puis relancer les migrations. \\
+			Mémoire insuffisante (cPanel) & Réduire \texttt{Q\_CLUSTER['workers']} à 1, diminuer \texttt{timeout} et \texttt{queue\_limit}. \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	% ============================================================================
+	%  CHAPITRE 2 : FRONTEND WEB
+	% ============================================================================
+	\chapter{Frontend Web: Next.js}
+	
+	\section{Vue d'ensemble}
+	
+	Le frontend WEWA est une application web construite avec \textbf{Next.js 16 App Router}. Elle couvre trois périmètres~:
+	
+	\begin{itemize}
+		\item Un \textbf{site public} de présentation de WEWA Go.
+		\item Un \textbf{espace d'authentification} pour les comptes administrateur et propriétaire.
+		\item Deux \textbf{back-offices protégés}~: administration globale et espace propriétaire de flotte.
+	\end{itemize}
+	
+	L'application consomme l'API REST externe via Axios, dont l'URL de base est fournie par \texttt{NEXT\_PUBLIC\_API\_URL}.
+	
+	\section{Stack technique}
+	
+	\begin{center}
+		\begin{tabular}{ll}
+			\toprule
+			Composant & Technologie \\
+			\midrule
+			Framework  & Next.js 16 avec App Router \\
+			Langage    & TypeScript \\
+			UI         & React 19, Tailwind CSS, Radix UI \\
+			Icônes     & lucide-react \\
+			HTTP       & axios \\
+			Auth       & localStorage, cookies (js-cookie), middleware Next.js \\
+			Emails     & nodemailer \\
+			Graphiques & recharts \\
+			PDF        & jspdf, jspdf-autotable \\
+			Analytics  & @vercel/analytics \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\section{Scripts}
+	
+	\begin{lstlisting}[language=bash,caption={Scripts package.json}]
+		npm run dev     # Serveur de developpement Next.js
+		npm run build   # Build de production (next build)
+		npm run start   # Demarrage du serveur de production
+		npm run lint    # Verification ESLint
+	\end{lstlisting}
+	
+	\begin{infobox}
+		Le projet contient à la fois un \texttt{package-lock.json} et un \texttt{pnpm-lock.yaml}. Utiliser exclusivement \textbf{npm} et supprimer \texttt{pnpm-lock.yaml} pour éviter les divergences.
+	\end{infobox}
+	
+	\section{Structure des dossiers}
+	
+	\begin{lstlisting}[numbers=none,caption={Arborescence du projet}]
+		actions/              Fonctions d'acces API et actions metier
+		app/                  Routes Next.js App Router
+		components/admin/     Composants du back-office administrateur
+		components/landing/   Sections du site public
+		components/owner/     Composants de l'espace proprietaire
+		components/ui/        Bibliotheque UI locale (Radix/shadcn)
+		hooks/                Hooks React transverses
+		lib/                  Clients, helpers, emails, PDF, utilitaires
+		public/               Assets statiques
+		styles/               Styles globaux
+		types/                Types TypeScript metier
+		middleware.ts         Protection middleware des routes admin/owner
+		next.config.mjs       Configuration Next.js
+		tsconfig.json         Configuration TypeScript
+	\end{lstlisting}
+	
+	\section{Routage applicatif}
+	
+	\subsection{Routes publiques}
+	
+	\begin{center}
+		\begin{tabular}{ll}
+			\toprule
+			Route & Description \\
+			\midrule
+			\texttt{/}      & Landing page (Header, Hero, Features, HowItWorks, Driver, Stats, FAQ, CTA, Footer) \\
+			\texttt{/about} & Page d'information \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\subsection{Authentification}
+	
+	\begin{center}
+		\begin{tabular}{ll}
+			\toprule
+			Route & Description \\
+			\midrule
+			\texttt{/auth/login}           & Connexion des utilisateurs \\
+			\texttt{/auth/forgot-password} & Demande de réinitialisation par email \\
+			\texttt{/auth/verify-otp}      & Saisie du reset\_token reçu par email \\
+			\texttt{/auth/reset-password}  & Nouveau mot de passe et confirmation \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\subsection{Administration (\texttt{/admin/*})}
+	
+	Protégé par \texttt{app/admin/layout.tsx} avec rôle \texttt{ADMIN}.
+	
+	\begin{center}
+		\begin{tabular}{ll}
+			\toprule
+			Route & Description \\
+			\midrule
+			\texttt{/admin/dashboard}     & Indicateurs globaux, courses récentes, carte chauffeurs actifs \\
+			\texttt{/admin/analytics}     & Statistiques par période, revenus, zones, top chauffeurs \\
+			\texttt{/admin/deliveries}    & Gestion des livraisons \\
+			\texttt{/admin/payments}      & Paiements, statistiques, traitement, export PDF \\
+			\texttt{/admin/rides}         & Gestion des courses \\
+			\texttt{/admin/users}         & Gestion des utilisateurs et activation/désactivation \\
+			\texttt{/admin/notifications} & Centre de notifications \\
+			\texttt{/admin/support}       & Support et alertes SOS/tickets \\
+			\texttt{/admin/settings}      & Paramètres globaux \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\subsection{Espace propriétaire (\texttt{/owner/*})}
+	
+	Protégé par \texttt{app/owner/layout.tsx} avec rôle \texttt{OWNER}.
+	
+	\begin{center}
+		\begin{tabular}{ll}
+			\toprule
+			Route & Description \\
+			\midrule
+			\texttt{/owner/dashboard}   & Synthèse de flotte, chauffeurs, courses, revenus \\
+			\texttt{/owner/drivers}     & Gestion des chauffeurs affiliés \\
+			\texttt{/owner/motorcycles} & Gestion CRUD des motos \\
+			\texttt{/owner/rides}       & Courses liées à la flotte \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\section{Authentification et autorisation}
+	
+	\subsection{Flux de connexion}
+	
+	\begin{enumerate}
+		\item \texttt{POST /api/auth/login/}
+		\item Stockage de \texttt{tokens.access}, \texttt{tokens.refresh} et \texttt{user} dans \texttt{localStorage}.
+		\item Création du cookie \texttt{accessToken}.
+		\item Redirection selon le rôle~: \texttt{ADMIN} -> \texttt{/admin/dashboard}, \texttt{OWNER} -> \texttt{/owner/dashboard}.
+	\end{enumerate}
+	
+	\subsection{Protection des routes}
+	
+	Deux niveaux de protection coexistent~:
+	
+	\begin{itemize}
+		\item \textbf{Middleware} (\texttt{middleware.ts})~: vérifie la présence du cookie \texttt{accessToken} pour \texttt{/admin/*} et \texttt{/owner/*}.
+		\item \textbf{ProtectedRoute} (côté client)~: vérifie le token, appelle \texttt{/api/profile/}, contrôle le rôle, tente un refresh, puis redirige si nécessaire.
+	\end{itemize}
+	
+	\subsection{Client Axios (\texttt{lib/axios.ts})}
+	
+	\begin{lstlisting}[language=java,caption={Configuration du client Axios}]
+		const api = axios.create({
+			baseURL:         process.env.NEXT_PUBLIC_API_URL,
+			withCredentials: true,
+			headers: { 'Content-Type': 'application/json' },
+		});
+		
+		// Intercepteur requete : ajout du Bearer token
+		api.interceptors.request.use(config => {
+			const token = localStorage.getItem('accessToken');
+			if (token) config.headers.Authorization = `Bearer ${token}`;
+			return config;
+		});
+		
+		// Intercepteur reponse : refresh sur 401
+		api.interceptors.response.use(
+		response => response,
+		async error => {
+			if (error.response?.status === 401) {
+				// Tentative de refresh token
+				await refreshToken();
+			}
+			return Promise.reject(error);
+		}
+		);
+	\end{lstlisting}
+	
+	\begin{warningbox}
+		Une divergence d'endpoint de refresh token existe entre \texttt{lib/axios.ts} (appelle \texttt{/api/auth/refresh/}) et \texttt{ProtectedRoute.tsx} / \texttt{hooks/useAuth.ts} (appellent \texttt{/api/auth/token/refresh/}). À clarifier avec le backend avant la mise en production.
+	\end{warningbox}
+	
+	\section{Actions API}
+	
+	\subsection{Inventaire des fonctions par domaine}
+	
+	\begin{center}
+		\begin{tabularx}{\textwidth}{>{\ttfamily}l>{\ttfamily}lX}
+			\toprule
+			\normalfont Fichier & \normalfont Fonction & \normalfont Endpoint \\
+			\midrule
+			actions/auth.ts    & connexion         & POST /api/auth/login/ \\
+			& register          & POST /api/auth/register/ \\
+			& forgotPassword    & POST /api/auth/forgot-password/ \\
+			& resetPassword     & POST /api/auth/reset-password/ \\
+			& logout            & POST /api/auth/logout/ \\
+			\midrule
+			actions/users.ts   & getAllUsers        & GET /api/users/ \\
+			& createUser        & POST /api/auth/register/ \\
+			& verifyUser        & POST /api/admin/verify-account/ \\
+			\midrule
+			actions/ride.ts    & getAllRides        & GET /api/rides/ \\
+			& createRide        & POST /api/rides/ \\
+			& updateRide        & PATCH /api/rides/\{id\}/ \\
+			& deleteRide        & DELETE /api/rides/\{id\}/ \\
+			\midrule
+			actions/deliveries.ts & getDeliveries  & GET /api/deliveries/ \\
+			& createDelivery    & POST /api/deliveries/ \\
+			\midrule
+			actions/payments.ts & getPayments      & GET /api/payments/ \\
+			& createPayment     & POST /api/payments/ \\
+			& processPayment    & POST /api/payments/\{id\}/process\_payment/ \\
+			& getPaymentStats   & GET /api/payments/stats/ \\
+			\midrule
+			actions/owner.ts   & getAllMotorcycles  & GET /api/motorcycles/ \\
+			& createMotorcycle  & POST /api/motorcycles/ \\
+			& updateMotorcycle  & PATCH /api/motorcycles/\{id\}/ \\
+			& deleteMotorcycle  & DELETE /api/motorcycles/\{id\}/ \\
+			\midrule
+			actions/pricing.ts & getActivePricingConfig & GET /api/pricing-configs/active/ \\
+			& createPricingConfig    & POST /api/pricing-configs/ \\
+			& updatePricingConfig    & PATCH /api/pricing-configs/\{id\}/ \\
+			\midrule
+			actions/sos.ts     & getSOSList        & GET /api/sos/ \\
+			& resolveSOS        & POST /api/sos/\{id\}/resolve/ \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	\section{Emails}
+	
+	Les emails sont envoyés côté serveur via \texttt{lib/email-actions.ts} utilisant \texttt{nodemailer}.
+	
+	\begin{center}
+		\begin{tabular}{ll}
+			\toprule
+			Fonction & Déclencheur \\
+			\midrule
+			\texttt{sendPasswordResetTokenEmail} & Demande de réinitialisation \\
+			\texttt{sendPasswordChangedEmail}    & Confirmation de changement \\
+			\texttt{sendUserWelcomeEmail}        & Création d'un compte utilisateur \\
+			\texttt{sendDriverWelcomeEmail}      & Création d'un compte chauffeur \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	Le transport SMTP utilise les variables \texttt{EMAIL\_HOST}, \texttt{EMAIL} et \texttt{EMAIL\_PASSWORD}.
+	
+	\section{Variables d'environnement Frontend}
+	
+	\begin{lstlisting}[caption={.env.example: Frontend}]
+		NEXT_PUBLIC_API_URL=
+		EMAIL_HOST=
+		EMAIL=
+		EMAIL_PASSWORD=
+		DEFAULT_PASSWD=
+		NEXT_PUBLIC_DEFAULT_PASSWD=
+	\end{lstlisting}
+	
+	\begin{warningbox}
+		La variable \texttt{NEXT\_PUBLIC\_DEFAULT\_PASSWD} expose un mot de passe côté navigateur. Évaluer si cette exposition est acceptable ou migrer vers une approche serveur uniquement.
+	\end{warningbox}
+	
+	\section{Configuration et points d'attention}
+	
+	\subsection{next.config.mjs}
+	
+	\begin{itemize}
+		\item \texttt{typescript.ignoreBuildErrors: true}: \textbf{À retirer avant tout déploiement de production.}
+		\item \texttt{images.unoptimized: true}: Évaluer si l'optimisation d'images Next.js peut être activée.
+	\end{itemize}
+	
+	\subsection{Sécurité à renforcer}
+	
+	\begin{itemize}
+		\item Valider et vérifier le JWT côté middleware (pas seulement la présence du cookie).
+		\item Ne pas dépendre uniquement de \texttt{localStorage} pour les décisions de sécurité.
+		\item Harmoniser les endpoints de refresh token.
+		\item Ajouter du rate limiting côté backend sur login, reset password et emails.
+		\item Corriger \texttt{isAuthenticated()} qui compare actuellement \texttt{accessToken === "true"} au lieu de valider un JWT.
+	\end{itemize}
+	
+	\section{Guide de contribution}
+	
+	\subsection{Ajouter une page}
+	
+	\begin{enumerate}
+		\item Créer un dossier dans \texttt{app/}.
+		\item Ajouter \texttt{page.tsx}.
+		\item Si protégée, placer sous \texttt{admin/} ou \texttt{owner/}.
+		\item Ajouter une entrée dans la sidebar correspondante.
+		\item Créer ou réutiliser les actions dans \texttt{actions/}.
+	\end{enumerate}
+	
+	\subsection{Ajouter un appel API}
+	
+	\begin{enumerate}
+		\item Ajouter une fonction dans le fichier \texttt{actions/} du domaine.
+		\item Utiliser l'instance \texttt{api} de \texttt{lib/axios.ts}.
+		\item Typer la réponse avec \texttt{types/type.ts}.
+		\item Retourner \texttt{res.data}.
+		\item Transformer les erreurs Axios en messages UI exploitables.
+	\end{enumerate}
+	
+	\subsection{Ajouter un modèle TypeScript}
+	
+	\begin{enumerate}
+		\item Ajouter l'interface dans \texttt{types/type.ts}.
+		\item Réutiliser \texttt{PaginatedResponse<T>} si l'API renvoie une pagination.
+		\item Vérifier les champs réellement renvoyés par le backend.
+	\end{enumerate}
+	
+	\section{Checklist de déploiement}
+	
+	\begin{itemize}
+		\item[$\square$] Installer les dépendances avec le gestionnaire choisi (\texttt{npm}).
+		\item[$\square$] Créer \texttt{.env} à partir de \texttt{.env.example}.
+		\item[$\square$] Vérifier que \texttt{NEXT\_PUBLIC\_API\_URL} pointe vers l'API correcte.
+		\item[$\square$] Retirer \texttt{typescript.ignoreBuildErrors} de \texttt{next.config.mjs}.
+		\item[$\square$] Corriger toutes les erreurs TypeScript.
+		\item[$\square$] Exécuter \texttt{npm run build} et vérifier l'absence d'erreurs.
+		\item[$\square$] Tester les flux login, reset password, admin dashboard, owner dashboard et export PDF.
+	\end{itemize}
+	
+	% ============================================================================
+	%  CHAPITRE 3 : APPLICATION MOBILE
+	% ============================================================================
+	\chapter{Application Mobile: Flutter}
+	
+	\section{Vue d'ensemble}
+	
+	L'application mobile WEWA Go cible les \textbf{clients} et les \textbf{chauffeurs}. Elle est développée avec Flutter et utilise GoRouter pour la navigation et Riverpod pour l'injection de dépendances.
+	
+	\begin{center}
+		\begin{tabular}{ll}
+			\toprule
+			Propriété & Valeur \\
+			\midrule
+			Version      & 1.0.0+1 \\
+			SDK Flutter  & \^{}3.10.7 \\
+			SDK Dart     & \^{}3.10.7 \\
+			Mise à jour  & 19 juin 2026 \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\section{Stack technique}
+	
+	\begin{center}
+		\begin{tabularx}{\textwidth}{lX}
+			\toprule
+			Package & Rôle \\
+			\midrule
+			flutter\_riverpod         & Injection de dépendances et gestion d'état \\
+			go\_router                & Navigation déclarative \\
+			google\_maps\_flutter     & Cartographie et suivi de position \\
+			geolocator               & Géolocalisation \\
+			http                     & Appels HTTP à l'API REST \\
+			flutter\_polyline\_points & Tracé d'itinéraires sur carte \\
+			shared\_preferences      & Stockage local des préférences \\
+			image\_picker            & Sélection de photos (profil) \\
+			avatar\_glow             & Effet de pulsation sur avatar \\
+			url\_launcher            & Ouverture de liens externes \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	\begin{warningbox}
+		Plusieurs packages sont déclarés dans \texttt{pubspec.yaml} mais non utilisés dans le code~: \texttt{retrofit}, \texttt{dio}, \texttt{freezed\_annotation}, \texttt{json\_annotation}, \texttt{intl}, \texttt{flutter\_secure\_storage}. Les supprimer ou les intégrer selon la feuille de route.
+	\end{warningbox}
+	
+	\section{Point d'entrée}
+	
+	\begin{lstlisting}[language=bash,caption={main.dart: Point d'entrée applicatif}]
+		void main() {
+			runApp(const ProviderScope(child: MainWidget()));
+		}
+		
+		class MainWidget extends ConsumerWidget {
+			Widget build(BuildContext context, WidgetRef ref) {
+				final router = ref.watch(goRouterProvider);
+				return MaterialApp.router(
+				title:        'wewa_go',
+				theme:        ThemeData(colorSchemeSeed: Color(0xFF1A237E)),
+				darkTheme:    ThemeData.dark(),
+				themeMode:    ThemeMode.system,
+				routerConfig: router,
+				);
+			}
+		}
+	\end{lstlisting}
+	
+	L'application utilise Material 3 avec la couleur primaire \textbf{Indigo} (\texttt{\#1A237E}) et respecte le mode clair/sombre du système.
+	
+	\section{Système de navigation}
+	
+	\subsection{Routes définies}
+	
+	L'application déclare 17 routes via un \texttt{Provider<GoRouter>} Riverpod. La route initiale est \texttt{/splash}.
+	
+	\begin{center}
+		\begin{longtable}{lll}
+			\toprule
+			Constante & Chemin & Écran \\
+			\midrule
+			\endfirsthead
+			\multicolumn{3}{c}{\small\textit{(suite)}} \\
+			\toprule
+			Constante & Chemin & Écran \\
+			\midrule
+			\endhead
+			\texttt{splashRoute}           & \texttt{/splash}           & SplashScreen \\
+			\texttt{welcomeRoute}          & \texttt{/welcome}          & WelcomeScreen \\
+			\texttt{loginRoute}            & \texttt{/login}            & LoginScreen \\
+			\texttt{registerRoute}         & \texttt{/register}         & RegisterScreen \\
+			\texttt{resetPasswordRoute}    & \texttt{/reset-password}   & ResetPasswordScreen \\
+			\texttt{customerRoute}         & \texttt{/customer}         & HomeCustomer \\
+			\texttt{driverRoute}           & \texttt{/driver}           & HomeDriver \\
+			\texttt{mapRoute}              & \texttt{/map}              & MapScreenView (\textit{placeholder}) \\
+			\texttt{settingRoute}          & \texttt{/setting}          & SettingScreen \\
+			\texttt{paymentRoute}          & \texttt{/payment}          & PaymentScreen (\textit{placeholder}) \\
+			\texttt{riderRoute}            & \texttt{/rider}            & RiderScreen (\textit{placeholder}) \\
+			\texttt{riderhuserRoute}       & \texttt{/riderhuser}       & RiderHistoryUser \\
+			\texttt{riderhudriverRoute}    & \texttt{/riderhdriver}     & RiderHistoryDriver (\textit{placeholder}) \\
+			\texttt{driverMessagesRoute}   & \texttt{/driver-messages}  & DriverMessagesScreen \\
+			\texttt{driverNotificationsRoute} & \texttt{/driver-notifications} & DriverNotificationScreen \\
+			\texttt{deliveryCustomerRoute} & \texttt{/delivery-customer}& Delivery (\textit{placeholder}) \\
+			\texttt{ridesCustomerRoute}    & \texttt{/rides-customer}   & Rides (avec rideData extra) \\
+			\bottomrule
+		\end{longtable}
+	\end{center}
+	
+	\subsection{Patterns de navigation}
+	
+	\begin{lstlisting}[language=bash,caption={Exemples de navigation GoRouter}]
+		// Navigation avec donnees supplementaires
+		context.pushNamed('rides-customer', extra: rideData);
+		
+		// Remplacement de la pile de navigation
+		context.goNamed('customer');
+		context.goNamed('driver');
+		
+		// Navigation par chemin
+		context.push('/setting');
+	\end{lstlisting}
+	
+	\section{Stockage local}
+	
+	\begin{center}
+		\begin{tabular}{lll}
+			\toprule
+			Fichier & Stockage & Données \\
+			\midrule
+			\texttt{token\_api.dart}   & SharedPreferences & JWT access \& refresh tokens \\
+			\texttt{user\_storage.dart} & SharedPreferences & Données utilisateur sérialisées \\
+			\texttt{app\_preferences.dart} & SharedPreferences & Langue, thème, préférences UI \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\begin{warningbox}
+		Les tokens sont actuellement stockés dans \texttt{SharedPreferences}. Migrer vers \texttt{flutter\_secure\_storage} pour la production afin de chiffrer les données sensibles.
+	\end{warningbox}
+	
+	\section{Service API}
+	
+	\texttt{lib/core/data/network/api\_service.dart} centralise les appels HTTP. Les requêtes utilisent le package \texttt{http} natif. Toutes les erreurs sont gérées via des blocs \texttt{try/catch} avec affichage de messages en français via \texttt{SnackBar}.
+	
+	\subsection{Inventaire des endpoints mobiles}
+	
+	\begin{lstlisting}[numbers=none,caption={Endpoints consommés par l'application mobile}]
+		POST   /passengers/login                # Authentification
+		POST   /passengers/register             # Inscription
+		POST   /passengers/forgot-password      # Demande reset
+		POST   /passengers/reset-password       # Reset effectif
+		GET    /passengers/me                   # Profil utilisateur
+		GET    /passengers/stats                # Statistiques
+		
+		POST   /fares/estimate                  # Estimation tarifaire
+		POST   /rides/request                   # Demande de course
+		GET    /rides/{id}                      # Detail d'une course
+		POST   /rides/{id}/accept               # Acceptation (chauffeur)
+		POST   /rides/{id}/start                # Demarrage
+		POST   /rides/{id}/complete             # Fin de course
+		POST   /rides/{id}/cancel               # Annulation
+		GET    /rides/history                   # Historique
+		GET    /rides/active                    # Courses actives (chauffeur)
+		
+		POST   /drivers/location                # Mise a jour position GPS
+		POST   /drivers/affiliation-request     # Demande d'affiliation
+	\end{lstlisting}
+	
+	\section{Gestion des assets}
+	
+	\begin{center}
+		\begin{tabular}{lll}
+			\toprule
+			Fichier & Description & Utilisé dans \\
+			\midrule
+			\texttt{black.png}     & Logo variante noire & SplashScreen, WelcomeScreen \\
+			\texttt{white.png}     & Logo variante blanche & SplashScreen (thème sombre) \\
+			\texttt{full.png}      & Logo complet & LoginScreen, SettingScreen \\
+			\texttt{blue\_logo.png} & Logo variante bleue & WelcomeScreen \\
+			\texttt{full\_text.png} & Logo avec texte & Non référencé (spare) \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\section{État de développement}
+	
+	\subsection{Écrans à implémenter}
+	
+	Les écrans suivants sont des placeholders vides à développer~:
+	
+	\begin{itemize}
+		\item \texttt{MapScreenView}: carte principale de suivi
+		\item \texttt{PaymentScreen}: interface de paiement
+		\item \texttt{RiderScreen}: écran chauffeur principal
+		\item \texttt{RiderHistoryDriver}: historique chauffeur
+		\item \texttt{Delivery} (customer): interface livraison client
+	\end{itemize}
+	
+	\subsection{État de la génération de code}
+	
+	Malgré 5 dépendances de génération de code déclarées, aucun fichier généré n'existe~:
+	
+	\begin{itemize}
+		\item Aucun fichier \texttt{*.g.dart} (json\_serializable)
+		\item Aucun fichier \texttt{*.freezed.dart} (freezed)
+		\item Aucun provider Riverpod généré
+		\item \texttt{build\_runner} n'a jamais été exécuté
+	\end{itemize}
+	
+	Tous les modèles utilisent \texttt{Map<String, dynamic>} avec des clés string. La génération de code est recommandée pour la prochaine itération.
+	
+	\section{Recommandations de refactorisation}
+	
+	\subsection{Priorité haute (faible effort, fort impact)}
+	
+	\begin{enumerate}
+		\item Implémenter les écrans placeholders.
+		\item Externaliser la clé API Google Maps via \texttt{--dart-define} ou \texttt{flutter\_dotenv}.
+		\item Migrer le stockage des tokens vers \texttt{flutter\_secure\_storage}.
+	\end{enumerate}
+	
+	\subsection{Priorité moyenne}
+	
+	\begin{enumerate}
+		\item Implémenter les providers Riverpod (\texttt{FutureProvider}, \texttt{StateNotifierProvider}).
+		\item Générer les modèles avec \texttt{freezed} + \texttt{json\_serializable}.
+		\item Configurer Retrofit/Dio pour les services API typés.
+		\item Intégrer \texttt{intl} avec fichiers ARB pour l'internationalisation.
+	\end{enumerate}
+	
+	\subsection{Priorité long terme}
+	
+	\begin{enumerate}
+		\item Ajouter les tests (unitaires, widget, intégration).
+		\item Intégrer un service de crash reporting (Sentry ou Firebase Crashlytics).
+		\item Remplacer le polling par WebSocket ou Firebase pour le suivi en temps réel.
+		\item Mettre en place un pipeline CI/CD.
+	\end{enumerate}
+	
+	% ============================================================================
+	%  CHAPITRE 4 : FLUX MÉTIER
+	% ============================================================================
+	\chapter{Flux Métier}
+	
+	\section{Cycle de vie d'une course}
+	
+	\subsection{États et transitions}
+	
+	\begin{lstlisting}[numbers=none,caption={Machine d'états: Course}]
+		PENDING
+		|-- (accept)    --> ACCEPTED
+		|                     |-- (start)    --> IN_PROGRESS
+		|                     |                    |-- (complete) --> COMPLETED
+		|                     |                                        |
+		|-- (cancel)   --> CANCELLED <-- (cancel) --+                 v
+		PAYMENT
+	\end{lstlisting}
+	
+	\subsection{Champs modifiés par étape}
+	
+	\begin{center}
+		\begin{longtable}{>{\ttfamily\footnotesize}lp{4cm}p{7cm}}
+			\toprule
+			\normalfont Endpoint & Étape & Champs modifiés \\
+			\midrule
+			\endfirsthead
+			\multicolumn{3}{c}{\small\textit{(suite)}} \\
+			\toprule
+			\normalfont Endpoint & Étape & Champs modifiés \\
+			\midrule
+			\endhead
+			POST /rides/create      & Création     & status->PENDING, estimated\_price, request\_time, customer \\
+			POST /rides/accept      & Acceptation  & status->ACCEPTED, driver, accepted\_time ; driver.is\_available->false \\
+			POST /rides/start       & Départ       & status->IN\_PROGRESS, start\_time \\
+			POST /rides/complete    & Complétion   & status->COMPLETED, end\_time, final\_price ; création Payment \\
+			PATCH /payments/confirm-cash & Paiement cash & payment.status->COMPLETED ; création Revenue \\
+			POST /rides/cancel      & Annulation   & status->CANCELLED, cancellation\_reason \\
+			\bottomrule
+		\end{longtable}
+	\end{center}
+	
+	\section{Cycle de vie d'une livraison}
+	
+	\subsection{États et transitions}
+	
+	\begin{lstlisting}[numbers=none,caption={Machine d'états: Livraison}]
+		PENDING
+		|-- (accept)         --> ACCEPTED
+		|                          |-- (confirm-pickup) --> PICKED_UP
+		|                          |                         |
+		|-- (cancel) --> CANCELLED |                         |-- (signal-deposit) --> IN_TRANSIT
+		|                                                      |
+		|                                                      |-- (confirm-deposit) --> DELIVERED
+		|                                                                                    |
+		+-- (cancel)                                                                    PAYMENT
+	\end{lstlisting}
+	
+	\subsection{Champs modifiés par étape}
+	
+	\begin{center}
+		\begin{longtable}{>{\ttfamily\footnotesize}lp{4cm}p{7cm}}
+			\toprule
+			\normalfont Endpoint & Étape & Champs modifiés \\
+			\midrule
+			\endfirsthead
+			\multicolumn{3}{c}{\small\textit{(suite)}} \\
+			\toprule
+			\normalfont Endpoint & Étape & Champs modifiés \\
+			\midrule
+			\endhead
+			POST /deliveries/create         & Création        & status->PENDING, cost, order\_time, customer, recipient\_* \\
+			POST /deliveries/\{id\}/accept  & Acceptation     & status->ACCEPTED, driver, accepted\_time \\
+			POST /\{id\}/confirm-pickup     & Ramassage       & status->PICKED\_UP, pickup\_confirmed\_by\_customer, pickup\_time \\
+			POST /\{id\}/signal-deposit     & Dépôt signalé   & status->IN\_TRANSIT, deposit\_signaled\_at \\
+			POST /\{id\}/confirm-deposit    & Dépôt confirmé  & status->DELIVERED, delivery\_time ; création Payment \\
+			POST /\{id\}/cancel             & Annulation      & status->CANCELLED \\
+			\bottomrule
+		\end{longtable}
+	\end{center}
+	
+	\section{Endpoints par rôle}
+	
+	\begin{center}
+		\begin{tabular}{lll}
+			\toprule
+			Rôle & Course & Livraison \\
+			\midrule
+			\textbf{Client}   & create, cancel, history   & create, confirm-pickup, confirm-deposit \\
+			\textbf{Chauffeur}& accept, start, complete   & accept, signal-deposit \\
+			\textbf{Les deux} & active, detail            & tracking, detail \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	% ============================================================================
+	%  CHAPITRE 5 : SÉCURITÉ
+	% ============================================================================
+	\chapter{Sécurité et Bonnes Pratiques}
+	
+	\section{Points de sécurité identifiés}
+	
+	\begin{center}
+		\begin{tabularx}{\textwidth}{>{\bfseries}lX}
+			\toprule
+			Point & Recommandation \\
+			\midrule
+			Validation JWT middleware & Vérifier la signature et l'expiration du JWT côté middleware Next.js, pas seulement la présence du cookie. \\
+			localStorage & Ne pas utiliser \texttt{localStorage} comme seule source de vérité pour les décisions d'autorisation. \\
+			Refresh token & Harmoniser les endpoints de refresh entre \texttt{lib/axios.ts} et \texttt{ProtectedRoute.tsx}. \\
+			CSRF & Ajouter une protection CSRF si l'API utilise des cookies de session. \\
+			Rate limiting & Limiter les tentatives sur login, reset password et envoi d'emails. \\
+			BYPASS\_OTP & Désactiver impérativement en production. \\
+			Secrets & Ne jamais committer \texttt{.env} ; utiliser des variables d'environnement de la plateforme d'hébergement. \\
+			Stockage tokens mobile & Migrer de \texttt{SharedPreferences} vers \texttt{flutter\_secure\_storage}. \\
+			TypeScript & Retirer \texttt{ignoreBuildErrors} de \texttt{next.config.mjs}. \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	\section{Gestion des secrets}
+	
+	\begin{successbox}
+		Toujours utiliser un fichier \texttt{.env.example} sans valeurs réelles pour documenter les variables requises. Les valeurs de production doivent être injectées via les variables d'environnement de la plateforme d'hébergement (cPanel, Vercel, etc.).
+	\end{successbox}
+	
+	% ============================================================================
+	%  ANNEXES
+	% ============================================================================
+	\appendix
+	\chapter{Inventaire complet des endpoints API}
+	
+	\begin{center}
+		\begin{longtable}{>{\ttfamily\small}l>{\ttfamily\small}lp{7cm}}
+			\toprule
+			\normalfont Méthode & \normalfont Endpoint & \normalfont Description \\
+			\midrule
+			\endfirsthead
+			\multicolumn{3}{c}{\small\textit{(suite)}} \\
+			\toprule
+			\normalfont Méthode & \normalfont Endpoint & \normalfont Description \\
+			\midrule
+			\endhead
+			POST   & /passengers/login              & Authentification \\
+			POST   & /passengers/register           & Inscription \\
+			POST   & /passengers/forgot-password    & Demande reset \\
+			POST   & /passengers/reset-password     & Reset effectif \\
+			GET    & /passengers/me                 & Profil utilisateur \\
+			GET    & /passengers/stats              & Statistiques utilisateur \\
+			POST   & /passengers/update-password    & Changement de mot de passe \\
+			POST   & /passengers/update-email       & Changement d'email \\
+			DELETE & /passengers/delete-account     & Suppression de compte \\
+			\midrule
+			POST   & /fares/estimate                & Estimation tarifaire \\
+			POST   & /rides/request                 & Demande de course \\
+			GET    & /rides/\{id\}                  & Détail d'une course \\
+			POST   & /rides/\{id\}/accept           & Acceptation (chauffeur) \\
+			POST   & /rides/\{id\}/start            & Démarrage \\
+			POST   & /rides/\{id\}/complete         & Fin de course \\
+			POST   & /rides/\{id\}/cancel           & Annulation \\
+			GET    & /rides/history                 & Historique \\
+			GET    & /rides/active                  & Courses actives (chauffeur) \\
+			GET    & /rides/pending                 & Courses en attente \\
+			\midrule
+			POST   & /drivers/location              & Mise à jour position GPS \\
+			GET    & /drivers/me                    & Profil chauffeur \\
+			GET    & /drivers/\{id\}                & Profil d'un chauffeur \\
+			POST   & /drivers/affiliation-request   & Demande d'affiliation \\
+			\midrule
+			POST   & /api/mobile/payments/create    & Création paiement \\
+			POST   & /api/mobile/payments/pay       & Paiement FlexPay \\
+			PATCH  & /api/mobile/payments/\{id\}/confirm-cash & Confirmation espèces \\
+			GET    & /api/mobile/payments/methods   & Méthodes disponibles \\
+			POST   & /api/payments/flexpay/verify\_payment/ & Vérification paiement (admin) \\
+			\midrule
+			POST   & /api/ratings/create            & Notation d'un chauffeur \\
+			POST   & /api/admin/archives/generate   & Génération archives \\
+			GET    & /api/admin/archives/rides.csv  & Téléchargement archives \\
+			GET    & /api/finance/revenues          & Rapport de revenus \\
+			\bottomrule
+		\end{longtable}
+	\end{center}
+	
+	\chapter{Index des fichiers: Application Mobile}
+	
+	\begin{lstlisting}[numbers=none,caption={Structure complète des fichiers Dart (39 fichiers)}]
+		lib/
+		main.dart
+		main_widget.dart
+		core/
+		data/
+		local/
+		app_preferences.dart
+		token_api.dart
+		user_storage.dart
+		network/
+		api_service.dart
+		route/
+		go_router_provider.dart
+		route_name.dart
+		features/
+		home/presentation/ui/
+		splash_screen.dart
+		welcome_screen.dart
+		home_screen.dart
+		widget/buildOnboardingCart.dart
+		login/presentation/ui/
+		login_screen.dart
+		reset_password.dart
+		widget/login_widgets.dart
+		register/presentation/ui/
+		register_screen.dart
+		widget/register_widgets.dart
+		map/presentation/ui/
+		home_customer.dart
+		home_driver.dart
+		map_screen_view.dart          [placeholder]
+		biker_activities_screen.dart
+		rating_dialog.dart
+		widget/
+		customer/rides.dart
+		customer/delivery.dart      [placeholder]
+		driver/driver_rides.dart
+		driver/actives_rides.dart
+		driver/driver_messages.dart
+		driver/driver_notification.dart
+		driver/biker_profile.dart
+		driver/data_affiliation.dart
+		payment/presentation/ui/
+		payment_screen.dart           [placeholder]
+		rider/presentation/ui/
+		rider_user.dart
+		rider_history_user.dart
+		rider_history_driver.dart     [placeholder]
+		setting/presentation/ui/
+		setting_screen.dart
+		widget/
+		personalinfo_screen.dart
+		langage_screen.dart
+		about_screen.dart
+		update_credentials_screen.dart
+	\end{lstlisting}
+	
+	\chapter{Matrice des dépendances mobiles}
+	
+	\begin{center}
+		\begin{tabular}{lccc}
+			\toprule
+			Package & Déclaré & Importé & Actif \\
+			\midrule
+			flutter\_riverpod        & \checkmark & \checkmark & Partiel \\
+			go\_router               & \checkmark & \checkmark & \checkmark \\
+			google\_maps\_flutter    & \checkmark & \checkmark & \checkmark \\
+			geolocator              & \checkmark & \checkmark & \checkmark \\
+			http                    & \checkmark & \checkmark & \checkmark \\
+			flutter\_polyline\_points & \checkmark & \checkmark & \checkmark \\
+			shared\_preferences     & \checkmark & \checkmark & \checkmark \\
+			image\_picker           & \checkmark & \checkmark & \checkmark \\
+			avatar\_glow            & \checkmark & \checkmark & \checkmark \\
+			url\_launcher           & \checkmark & \checkmark & \checkmark \\
+			\midrule
+			cupertino\_icons        & \checkmark & \(\times\) & \(\times\) \\
+			retrofit                & \checkmark & \(\times\) & \(\times\) \\
+			dio                     & \checkmark & \(\times\) & \(\times\) \\
+			freezed\_annotation     & \checkmark & \(\times\) & \(\times\) \\
+			json\_annotation        & \checkmark & \(\times\) & \(\times\) \\
+			intl                    & \checkmark & \(\times\) & \(\times\) \\
+			flutter\_secure\_storage & \checkmark & \(\times\) & \(\times\) \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	%: Final page --------------------------------------------------------------
+	\clearpage
+	\thispagestyle{empty}
+	\pagecolor{wewaBlue}
+	\color{white}
+	\vspace*{\fill}
+	\begin{center}
+		{\Large\bfseries WEWA GO}\\[0.5em]
+		{\normalsize Documentation Technique: Version 1.0.0}\\[1.5em]
+		\begin{tikzpicture}
+			\draw[white, line width=1pt] (0,0) -- (8,0);
+		\end{tikzpicture}\\[1em]
+		{\small Code, Growth Alive (CGA): Bukavu, République Démocratique du Congo}\\[0.3em]
+		{\small Juin 2026}\\[0.3em]
+		{\small \textit{Confidentiel: Usage interne}}
+	\end{center}
+	\vspace*{\fill}
+	\nopagecolor
+	
+\end{document}
