@@ -186,7 +186,7 @@
 	% ============================================================================
 	\begin{titlepage}
 		\pagecolor{wewaOrange}
-		\color{wewaGray}
+		\color{black}
 		\centering
 		\vspace*{3cm}
 		
@@ -1471,8 +1471,14 @@
 	\appendix
 	\chapter{Inventaire complet des endpoints API}
 	
+	\textbf{Remarque:} Les endpoints listés ci-dessous sont ceux actuellement implémentés côté backend. Certains peuvent ne pas être utilisés par l'application mobile ou le frontend web. L'url est: \texttt{https://api.wewa-go.com/}. Et la documentation Swagger est disponible à \texttt{https://api.wewa-go.com/api/docs} pour le web et pour le mobile à \texttt{https://api.wewa-go.com/api/mobile/docs}.
+	
 	\begin{center}
-		\begin{longtable}{>{\ttfamily\small}l>{\ttfamily\small}lp{7cm}}
+		\begin{longtable}{
+				>{\ttfamily\small}p{1.8cm}
+				>{\ttfamily\small\raggedright\arraybackslash}p{8cm}
+				>{\raggedright\arraybackslash}p{6cm}
+			}
 			\toprule
 			\normalfont Méthode & \normalfont Endpoint & \normalfont Description \\
 			\midrule
@@ -1483,7 +1489,7 @@
 			\midrule
 			\endhead
 
-			\multicolumn{3}{l}{\textbf{Authentication}} \\
+			\multicolumn{3}{c}{\textbf{Authentication}} \\
 			\midrule
 			POST   & /api/auth/change-password/         & Change password ADMIN/OWNER \\
 			POST   & /api/auth/forgot-password/          & Forgot password ADMIN/OWNER \\
@@ -1917,26 +1923,45 @@
 	%: Final page --------------------------------------------------------------
 	\clearpage
 	\thispagestyle{empty}
-	\pagecolor{wewaBlue}
-	\color{white}
+	\pagecolor{wewaOrange}
+	\color{black}
+	
 	\vspace*{\fill}
+	
 	\begin{center}
+	
 		{\Large\bfseries WEWA GO}\\[0.5em]
-		{\normalsize Documentation Technique: Version 1.0.0}\\[1.5em]
-		\begin{tikzpicture}
-			\draw[white, line width=1pt] (0,0) -- (8,0);
-		\end{tikzpicture}\\[1em]
-		{\small Code, Growth Alive (CGA): Bukavu, République Démocratique du Congo}\\[0.3em]
-		{\small Juin 2026}\\[0.3em]
-		{\small \textit{Confidentiel: Usage interne uniquement}}\\[1em]
-		\begin{tikzpicture}
-			\draw[white, line width=1pt] (0,0) -- (8,0);
-		\end{tikzpicture}
-		{\small \textit{© 2026 Code, Growth Alive (CGA). Tous droits réservés.}}
-		{\small \textit{Toute reproduction, distribution ou divulgation sans autorisation est strictement interdite. Fait en Latex !}}
 		
+		{\normalsize Documentation Technique}\\[0.3em]
+		{\small Version 1.0.0}\\[1.5em]
+			
+		\begin{tikzpicture}
+		    \draw[white, line width=1pt] (0,0) -- (8,0);
+		\end{tikzpicture}
+		
+		\vspace{1em}
+		
+		{\small Code, Growth Alive (CGA)}\\
+		{\small Bukavu, République Démocratique du Congo}\\[0.3em]
+		
+		{\small Juin 2026}\\[0.3em]
+		
+		{\small \textit{Confidentiel: Usage interne uniquement}}\\[1em]
+		
+		\begin{tikzpicture}
+		    \draw[white, line width=1pt] (0,0) -- (8,0);
+		\end{tikzpicture}
+		
+		\vspace{1em}
+		
+		{\small \textit{© 2026 Code, Growth Alive (CGA). Tous droits réservés.}}\\[0.4em]
+		
+		{\small \textit{Toute reproduction, distribution ou divulgation sans autorisation est strictement interdite.}}\\
+		
+		{\small \textit{Conçu et composé avec \LaTeX.}}
+	
 	\end{center}
+	
 	\vspace*{\fill}
-	\nopagecolor
 	
 \end{document}
