@@ -20,6 +20,7 @@ phonenumbers
 channels
 channels-redis
 django-q2[redis]
+celery
 django-redis
 redis
 
